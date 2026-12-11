@@ -1332,6 +1332,157 @@
     },
     "ima27RationaleNote": "2026.3Q 말 3사 IMA 부채가 4.09조 원(한투 3.08조·NH 0.64조·미래에셋 0.38조)에 도달했으나, 가장 적극적으로 익스포저를 늘려온 한국투자증권조차 최근 1.5개월당 약 2,000억 원(연환산 약 1.6조 원) 페이스에 머물러 있고 내년도(2027.12 1호 1.10조 등) 상환·차환 도래 물량을 감안할 때 순증 확대가 쉽지 않아 2027E IMA 전망은 5.0조 원을 유지합니다."
   },
+  "promissoryNoteSpecialOffers2026": {
+    "checkedAt": "2026-12-11",
+    "licensed2026": [
+      {
+        "name": "삼성증권",
+        "headline": "1년물 1,000억 원, 이틀 반 만에 완판",
+        "offers": [
+          {
+            "saleStart": "2026-09-21",
+            "term": "1년",
+            "annualPct": 4.3,
+            "issueLimitEok": 1000,
+            "customerTerms": "종합계좌 고객, 1인 100만~3억 원. 당시 일반 1년물 연 3.95%보다 35bp 높았습니다."
+          },
+          {
+            "saleStart": "2026-09-21",
+            "term": "2~90일",
+            "annualPct": 5.5,
+            "issueLimitEok": 100,
+            "customerTerms": "9월 이후 신규 고객 또는 8월 말 잔고 100만 원 미만 고객, 1인 최대 100만 원."
+          }
+        ],
+        "sources": [
+          {
+            "label": "연합뉴스 · 출시 조건",
+            "url": "https://www.yna.co.kr/view/AKR20260917123600008"
+          },
+          {
+            "label": "CNB뉴스 · 1년물 완판",
+            "url": "https://www.cnbnews.com/news/articleView.html?idxno=1017152"
+          }
+        ]
+      },
+      {
+        "name": "메리츠증권",
+        "headline": "영업점 6개월물에 이어 앱 전용 1년물 출시",
+        "offers": [
+          {
+            "saleStart": "2026-10-27",
+            "term": "6개월",
+            "annualPct": 5,
+            "issueLimitEok": 100,
+            "customerTerms": "영업점 신규 개인 고객, 1인 3,000만~1억 원."
+          },
+          {
+            "saleStart": "2026-11-23",
+            "term": "1년",
+            "annualPct": 5.9,
+            "issueLimitEok": 100,
+            "customerTerms": "모음(MOUM) 앱 전용, 1인 100만~300만 원. 11월 23일 이후 첫 계좌 개설 고객과 9월 1일~11월 22일 모음에서 첫 계좌를 만든 고객이 대상이었습니다."
+          }
+        ],
+        "sources": [
+          {
+            "label": "머니투데이 · 영업점 특판",
+            "url": "https://www.mt.co.kr/stock/2026/10/27/2026102715494959534"
+          },
+          {
+            "label": "메리츠증권 · 모음 특판 공지",
+            "url": "https://m.blog.naver.com/meritz_securities/224484728672"
+          }
+        ]
+      }
+    ],
+    "licensed2025": [
+      {
+        "name": "하나증권",
+        "headline": "새 앱에서 1인 500만 원까지 모집",
+        "offers": [
+          {
+            "saleStart": "2026-10-15",
+            "term": "1년",
+            "annualPct": 5.7,
+            "issueLimitEok": 500,
+            "customerTerms": "하나증권V 전용. 7월 이후 최초 계좌 개설 또는 9월 말 직전 6개월 평균잔고 100만 원 미만 등 조건이 있었고, 최근 6개월 어음 가입 이력도 확인했습니다."
+          }
+        ],
+        "sources": [
+          {
+            "label": "조선비즈 · 가입 조건",
+            "url": "https://biz.chosun.com/stock/stock_general/2026/10/19/HTNZGNLI5ZDHXIDQKTV5BLVAWY/"
+          }
+        ]
+      },
+      {
+        "name": "키움증권",
+        "headline": "두 차례 모집한 200억 원, 8일 만에 완판",
+        "offers": [
+          {
+            "saleStart": "2026-11-09",
+            "term": "3개월",
+            "annualPct": 5.7,
+            "issueLimitEok": 200,
+            "customerTerms": "계좌 보유 고객, 두 차례 합산 1인 최대 1,000만 원. 11월 9~16일 각각 100억 원씩 판매했습니다."
+          }
+        ],
+        "sources": [
+          {
+            "label": "이데일리 · 금리와 완판 결과",
+            "url": "https://www.edaily.co.kr/News/Read?newsId=04618246645646704"
+          }
+        ]
+      },
+      {
+        "name": "신한투자증권",
+        "headline": "은행·증권 통합 앱 고객 대상 특판",
+        "offers": [
+          {
+            "saleStart": "2026-11-27",
+            "term": "1년",
+            "annualPct": 5,
+            "issueLimitEok": 100,
+            "customerTerms": "신한 슈퍼SOL 앱에서 개설한 SOL LINK 계좌 고객, 1인 100만~500만 원."
+          }
+        ],
+        "sources": [
+          {
+            "label": "연합뉴스 · 슈퍼SOL 판매 조건",
+            "url": "https://www.yna.co.kr/view/AKR20261127057600008"
+          }
+        ]
+      }
+    ]
+  },
+  "nationalGrowthFundP5Loan2026": {
+    "project": "삼성전자 평택 P5 반도체 공장 1단계",
+    "approvedOn": "2026-02-26",
+    "approvedEok": 25000,
+    "fundShareEok": 20000,
+    "bankShareEok": 5000,
+    "balanceAsOf": "2026-09-30",
+    "drawnEok": 5000,
+    "rateLowPct": 3.8,
+    "rateHighPct": 4.5,
+    "tenorYears": 5,
+    "maturesOn": "2031-09-16",
+    "sources": [
+      {
+        "label": "금융위 · 승인 조건",
+        "url": "https://www.fsc.go.kr/no010101/86341"
+      },
+      {
+        "label": "삼성전자 분기보고서 · 별도 주석 9, 134~135쪽",
+        "url": "https://images.samsung.com/kdp/ir/business-report/2026_3Q_Interim_Business_Report_kr.pdf#page=137"
+      },
+      {
+        "label": "한겨레 · P5 인출 내역 확인",
+        "url": "https://www.hani.co.kr/arti/economy/finance/1287680.html"
+      }
+    ]
+  },
   "ib9FirmsCuriosityChain": [
     {
       "key": "kis",

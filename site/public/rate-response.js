@@ -183,6 +183,58 @@ function renderBacktest(D) {
   </article>`;
 }
 
+function renderSpecialOfferEvidence(issues) {
+  if (!issues) return '';
+  function issuerCard(issuer) {
+    return `<article class="rr-offer-card">
+      <h4>${issuer.name}</h4>
+      <p class="rr-offer-highpoint">${issuer.headline}</p>
+      <dl class="rr-offer-terms">
+        ${issuer.offers.map(o => `<div>
+          <dt><strong>연 ${fmt(o.annualPct)}%</strong><span>${o.term}</span></dt>
+          <dd><time datetime="${o.saleStart}">${o.saleStart.replaceAll('-', '.')}</time> 모집 시작 · 판매 한도 ${fmt(o.issueLimitEok, 0)}억 원</dd>
+          <dd>${o.customerTerms}</dd>
+        </div>`).join('')}
+      </dl>
+      <p class="rr-source">${issuer.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a>`).join(' · ')}</p>
+    </article>`;
+  }
+
+  return `<section id="rr-note-promo-evidence" class="rr-inset rr-evidence" aria-labelledby="rr-promo-title">
+    <h3 id="rr-promo-title">2026년 신규 인가사들은 실제로 얼마에 모집했나?</h3>
+    <p>판매 당시 세전 연 금리입니다. 차환 경쟁을 가늠하려면 금리가 적용된 기간과 모집 한도를 함께 봐야 합니다. 발행사 전체 조달원가에 미치는 영향은 이 조건으로 실제 유치한 금액에 달려 있습니다.</p>
+    <div class="rr-evidence-grid">${issues.licensed2026.map(issuerCard).join('')}</div>
+    <details id="rr-earlier-issuers" class="rr-disclosure">
+      <summary>2025년 말 인가받은 하나·키움·신한의 2026년 특판 보기</summary>
+      <div class="rr-evidence-grid">${issues.licensed2025.map(issuerCard).join('')}</div>
+    </details>
+  </section>`;
+}
+
+function renderGrowthFundLoan(loan) {
+  if (!loan) return '';
+  const drawPct = loan.drawnEok / loan.approvedEok * 100;
+  const date = value => value.replaceAll('-', '.');
+  return `<article id="rr-growth-fund-loan" class="rr-inset rr-evidence" aria-labelledby="rr-growth-loan-title">
+    <h3 id="rr-growth-loan-title">국민성장펀드의 저리대출, 실제로 얼마를 빌렸을까?</h3>
+    <p>${loan.project}에서는 승인부터 첫 차입까지 약 일곱 달이 걸렸습니다.</p>
+    <dl class="rr-loan-stages">
+      <div>
+        <dt><time datetime="${loan.approvedOn}">${date(loan.approvedOn)}</time> · 금융위 승인액</dt>
+        <dd><strong>${fmt(loan.approvedEok / 10000, 1)}조 원</strong></dd>
+        <dd>첨단전략산업기금 ${fmt(loan.fundShareEok / 10000, 0)}조 원은 국고채 수준, 5대 시중은행 ${fmt(loan.bankShareEok, 0)}억 원은 연 3%대로 공급하는 조건이었습니다.</dd>
+      </div>
+      <div>
+        <dt><time datetime="${loan.balanceAsOf}">${date(loan.balanceAsOf)}</time> · 실제 차입잔액</dt>
+        <dd><strong>${fmt(loan.drawnEok, 0)}억 원</strong> · 승인액의 ${fmt(drawPct, 0)}%</dd>
+        <dd>삼성전자 별도 공시상 ‘한국산업은행 등’ 차입금의 연이자율은 ${fmt(loan.rateLowPct, 1)}~${fmt(loan.rateHighPct, 1)}%, 만기는 ${loan.tenorYears}년(${date(loan.maturesOn)})입니다. 공시는 대주별 인출액이나 금리를 나누어 표시하지 않습니다.</dd>
+      </div>
+    </dl>
+    <p class="rr-source">${loan.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a>`).join(' · ')}</p>
+    <p class="rr-evidence-note"><b>기업여신 경쟁에 주는 의미</b> 우량 기업에 장기 정책자금 약정이 있으면, 증권사가 같은 사업에 새로 대출할 때 차주가 비교할 금리가 생깁니다. 승인 한도 가운데 차주가 실제로 인출하는 시점과 규모를 보면 경쟁 압력이 언제 나타날지 가늠할 수 있습니다.</p>
+  </article>`;
+}
+
 function renderRatePaths() {
   const paths = [[0,'현재 기준선'],[1,'기본 전망'],[2,'기본 전망'],[3,'상방 예시'],[4,'상방 예시']];
   return `<article class="rr-inset" id="rr-rate-paths"><h3>내년에 인상이 두 차례를 넘으면?</h3>
@@ -526,6 +578,7 @@ export function renderRateResponseReport(D) {
           </div>
         </div>
       </div>
+      ${renderSpecialOfferEvidence(D?.promissoryNoteSpecialOffers2026)}
       <details id="rr-pension" class="rr-disclosure"><summary>퇴직연금으로 수신 경로가 열릴 가능성은?</summary>
         <p>사업자별로 발행어음 편입이 확대되면 만기 자금의 재예치와 신규 고객 유치 경로가 넓어질 수 있습니다. 실제 편입 여부는 계좌 유형, 사업자의 상품 목록과 약관을 확인해야 합니다. 위 전망에는 연금 유입분을 별도로 가산하지 않았습니다.</p>
         <a href="?q=guide-pension-eligibility#questions">퇴직연금 편입 가능 여부 Q&amp;A</a>
@@ -615,9 +668,10 @@ export function renderRateResponseReport(D) {
               </tbody>
             </table>
           </div>
-          <p class="muted" style="font-size:11.3px;margin-top:8px">¹ <b>산출 기준:</b> ③ 법인(소호 제외) = 기업자금대출 − 개인사업자대출 = 대기업 + 중소법인. 국민성장펀드(150조) 저리 자금까지 가세해 목표 기업여신 스프레드를 압착합니다.</p>
+          <p class="muted" style="font-size:11.3px;margin-top:8px">③ 법인 대출은 기업자금대출에서 개인사업자대출을 뺀 잔액입니다. 대기업과 중소법인을 합산했습니다.</p>
         </div>
       </div>
+      ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
     </section>
 
     <section class="panel rr-section" data-rr-panel="4" id="rr-sec-4">

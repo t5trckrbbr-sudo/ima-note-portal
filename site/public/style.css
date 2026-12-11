@@ -860,6 +860,26 @@ tr[data-xray]{cursor:pointer}
 .rr-page .rr-opt-card p,.rr-page .rr-step-item p{font-size:14px;line-height:1.65}
 .rr-inset{background:#f6f9fd;border:1px solid #d8e3ef;border-radius:10px;padding:18px;min-width:0}
 .rr-section>.rr-inset,.rr-page .rr-sim-controls,.rr-page .rr-sim-title{margin-top:18px}
+.rr-evidence-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.75rem; margin-top:.8rem}
+.rr-section .rr-evidence h3 {font-size:1.1rem}
+.rr-evidence > p, .rr-evidence .rr-evidence-note {font-size:1rem; line-height:1.6}
+.rr-offer-card {min-width:0; padding:1rem; border:1px solid #d3dfec; border-radius:8px; background:#fff; color:#172e48}
+.rr-offer-card h4 {margin:0; font-size:1.05rem; color:#133b63}
+.rr-offer-card .rr-offer-highpoint {margin:.25rem 0 .65rem; color:#213f5d; font-size:1rem; font-weight:650}
+.rr-offer-terms {display:grid; gap:.7rem; margin:0}
+.rr-offer-terms > div {padding-top:.55rem; border-top:1px solid #dde6ef}
+.rr-offer-terms dt {display:flex; align-items:baseline; flex-wrap:wrap; gap:.55rem; color:#31516c; font-size:.95rem}
+.rr-offer-terms dt strong {color:#004984; font-size:1.25rem; font-variant-numeric:tabular-nums}
+.rr-offer-terms dd {margin:.25rem 0 0; font-size:1rem; line-height:1.55}
+.rr-offer-terms dd:first-of-type {color:#425a70; font-size:.875rem}
+.rr-loan-stages {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.8rem; margin:.8rem 0}
+.rr-loan-stages > div {padding:.85rem 1rem; background:#fff; border:1px solid #d3dfec; border-top:3px solid #657f99; border-radius:8px}
+.rr-loan-stages > div:last-child {border-top-color:#047564}
+.rr-loan-stages dt {color:#425a70; font-size:.9rem}
+.rr-loan-stages dd {margin:.3rem 0 0; font-size:1rem; line-height:1.55}
+.rr-loan-stages strong {color:#173e64; font-size:1.35rem; font-variant-numeric:tabular-nums}
+.rr-evidence .rr-evidence-note {margin:.8rem 0 0; padding-top:.7rem; border-top:1px solid #d3dfec}
+.rr-offer-card .rr-source {margin:.65rem 0 0; font-size:.875rem}
 .rr-inset h3,.rr-basis h3,.rr-effects h3{font-size:16px;line-height:1.4;color:#122c49}
 .rr-inset p,.rr-basis p,.rr-disclosure p,.rr-total p,.rr-effects p,.rr-emphasis{font-size:14px;line-height:1.72}
 .rr-inset p,.rr-basis p,.rr-effects p,.rr-disclosure p{margin:8px 0}

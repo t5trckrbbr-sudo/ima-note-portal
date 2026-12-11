@@ -84,6 +84,39 @@ test('the qualitative overview connects flattening and loan spreads to all three
   for (const id of ['85432', '85692', '88337']) assert.ok(sources[1].includes('https://www.fsc.go.kr/no010101/' + id));
 });
 
+test('step three distinguishes licence years and shows the actual price, term, volume and sources of each promotion', () => {
+  const html = renderRateResponseReport(D);
+  const step = html.slice(html.indexOf('id="rr-sec-2"'), html.indexOf('id="rr-sec-3"'));
+  const panelStart = step.indexOf('id="rr-note-promo-evidence"');
+  const earlierStart = step.indexOf('<details id="rr-earlier-issuers"');
+  const pensionStart = step.indexOf('<details id="rr-pension"');
+  assert.ok(panelStart > 0 && panelStart < earlierStart && earlierStart < pensionStart);
+  const current = step.slice(panelStart, earlierStart);
+  const earlier = step.slice(earlierStart, pensionStart);
+  assert.match(current, /삼성증권[\s\S]*?연 4\.30%[\s\S]*?1,000억 원[\s\S]*?3\.95%보다 35bp[\s\S]*?연 5\.50%[\s\S]*?2~90일/);
+  assert.match(current, /메리츠증권[\s\S]*?연 5\.00%[\s\S]*?6개월[\s\S]*?연 5\.90%[\s\S]*?1년[\s\S]*?100만~300만 원/);
+  assert.deepEqual([...earlier.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m => m[1]), ['하나증권','키움증권','신한투자증권']);
+  for (const firm of [...D.promissoryNoteSpecialOffers2026.licensed2026, ...D.promissoryNoteSpecialOffers2026.licensed2025]) {
+    const card = step.split('<h4>' + firm.name + '</h4>')[1].split('</article>')[0];
+    for (const offer of firm.offers) {
+      assert.ok(card.includes('<time datetime="' + offer.saleStart + '">') && card.includes(offer.term));
+      assert.ok(card.includes(offer.customerTerms) && card.includes(offer.issueLimitEok.toLocaleString('ko-KR') + '억 원'));
+    }
+    for (const source of firm.sources) assert.ok(card.includes('href="' + source.url + '"'));
+  }
+});
+
+test('step four keeps the P5 approval, the drawn loan and the interest rate in the disclosure distinct', () => {
+  const html = renderRateResponseReport(D);
+  const step = html.slice(html.indexOf('id="rr-sec-3"'), html.indexOf('id="rr-sec-4"'));
+  assert.ok(step.includes('id="rr-growth-fund-loan"'));
+  assert.match(step, /삼성전자 평택 P5[\s\S]*?2026-02-26[\s\S]*?승인액[\s\S]*?2\.5조 원[\s\S]*?국고채 수준/);
+  assert.match(step, /2026-09-30[\s\S]*?실제 차입잔액[\s\S]*?5,000억 원[\s\S]*?승인액의 20%[\s\S]*?한국산업은행 등[\s\S]*?3\.8~4\.5%[\s\S]*?2031\.09\.16/);
+  const loan = D.nationalGrowthFundP5Loan2026;
+  assert.equal(loan.fundShareEok + loan.bankShareEok, loan.approvedEok);
+  for (const source of loan.sources) assert.ok(step.includes('href="' + source.url + '"'));
+});
+
 test('backtest aligns quarterly standalone note funding costs with calendar-day BOK averages', () => {
   const result = backtestFundingRate(D);
   assert.equal(result.rows.length, 34);
