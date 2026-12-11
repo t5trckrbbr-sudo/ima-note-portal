@@ -909,7 +909,7 @@ tr[data-xray]{cursor:pointer}
   scroll-margin-top: 5rem;
 }
 .rr-overview figcaption {word-break: keep-all; text-wrap: balance; margin-bottom: 1rem; color: #142d49; font-size: 1.18rem; font-weight: 750}
-.rr-overview-flow {display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr) minmax(0,1fr); align-items: center; gap: var(--rr-gap); word-break: keep-all}
+.rr-overview-flow {display: grid; grid-template-columns: minmax(0,2.2fr) minmax(0,1.05fr) minmax(0,1fr); align-items: center; gap: var(--rr-gap); word-break: keep-all}
 .rr-overview-drivers, .rr-overview-choices {display: grid; gap: var(--rr-row-gap)}
 .rr-overview-choices {margin: 0; padding: 0; list-style: none}
 .rr-overview-driver, .rr-overview-margin, .rr-overview-choices li {position: relative; border-radius: 8px}
@@ -918,6 +918,10 @@ tr[data-xray]{cursor:pointer}
 .rr-overview-driver p, .rr-overview-margin p {margin: .3rem 0 0; font-size: .88rem; line-height: 1.55}
 .rr-overview-curve {display: grid; grid-template-columns: minmax(0,1fr) 6.8rem; align-items: center; gap: .6rem}
 .rr-overview-curve svg {display: block; width: 100%; height: auto}
+.rr-overview-factors {display: grid; gap: .6rem; margin: .35rem 0 0}
+.rr-overview-factors dt {color: #00477f; font-size: .9rem; font-weight: 750; line-height: 1.45}
+.rr-overview-factors dd {margin: .15rem 0 0; color: #334b61; font-size: .9rem; line-height: 1.55}
+.rr-overview-sources ul {margin: .35rem 0 0; padding-left: 1.25rem; line-height: 1.65}
 .rr-overview-curve text {font-family: inherit; font-size: 14px}
 .rr-overview-margin {padding: 1rem; background: #133453; color: #fff}
 .rr-overview-margin p {color: #e1ebf4}

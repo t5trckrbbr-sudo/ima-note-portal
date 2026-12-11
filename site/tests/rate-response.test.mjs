@@ -73,6 +73,15 @@ test('the qualitative overview connects flattening and loan spreads to all three
   assert.match(figure, /①<\/span> 운용자산 교체[\s\S]*②<\/span> 외형 확대 속도 조절[\s\S]*③<\/span> 수시물 비중 확대/);
   assert.doesNotMatch(figure.replace(/<[^>]*>/g, ''), /[\d.]+\s*(%|bp|억|조 원)/i);
   assert.equal((figure.match(/<svg /g) || []).length, 1);
+  const factors = Object.fromEntries([...figure.matchAll(/<dt>([^<]+)<\/dt>\s*<dd>([^<]+)<\/dd>/g)].map(match => [match[1], match[2]]));
+  assert.match(factors['단기금리 상승'], /전쟁.*반도체.*2026~2027년.*한국은행.*매파/);
+  assert.match(factors['장기금리 상승 제한'], /호황의 지속 여부.*중장기 물가.*안정/);
+  assert.match(factors['가계대출 억제 · 기업금융 확대'], /주택담보대출 위험가중치 하한.*생산적 금융.*모험자본 공급 의무/);
+  assert.match(factors['저리 지원 · 운용 경쟁 심화'], /국민성장펀드의 저리대출.*은행·증권사.*가산금리/);
+  assert.match(figure, /단기 어음 차환비용.*장단기 금리차.*기업여신 가산금리.*조달비 상승분/);
+  const sources = /<details class="rr-disclosure rr-overview-sources">([\s\S]*?)<\/details>/.exec(figure);
+  assert.ok(sources);
+  for (const id of ['85432', '85692', '88337']) assert.ok(sources[1].includes('https://www.fsc.go.kr/no010101/' + id));
 });
 
 test('backtest aligns quarterly standalone note funding costs with calendar-day BOK averages', () => {

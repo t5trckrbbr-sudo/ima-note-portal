@@ -276,16 +276,15 @@ export function renderRateResponseReport(D) {
     <section class="rr-hero">
       <div class="rr-hero-eyebrow">한국투자증권 · 2027년 상반기 리스크점검</div>
       <h1>금리 환경에 따른 발행어음 대응</h1>
-      <p class="rr-hero-sub">어음을 다시 조달하는 금리는 먼저 오르고, 이미 집행한 대출의 이자는 천천히 바뀝니다. 이 간격이 길어지면 운용과 조달을 어떻게 바꿀 수 있을까요?</p>
+      <p class="rr-hero-sub">단기 발행어음의 차환금리는 오르는데, 기업에 장기로 빌려줄 때 받을 수 있는 금리는 덜 오른다면 어떨까요? 금리곡선과 기업대출 경쟁을 함께 놓고 대응을 살펴봅니다.</p>
     </section>
     <figure id="rr-rate-overview" class="panel rr-overview" aria-labelledby="rr-overview-caption">
-      <figcaption id="rr-overview-caption">장단기 금리차가 좁아지면 어떤 대응이 나올까?</figcaption>
+      <figcaption id="rr-overview-caption">장단기 금리차가 좁아질 때, 왜 발행어음 마진은 더 눌릴까?</figcaption>
       <div class="rr-overview-flow">
         <div class="rr-overview-drivers">
           <div class="rr-overview-driver">
-            <strong>금리곡선 평탄화</strong>
             <div class="rr-overview-curve">
-              <p>물가 압력으로 단기금리는 오르고, 성장 둔화 우려와 안전자산 선호로 장기금리는 덜 오르는 국면입니다.</p>
+              <strong>금리곡선 평탄화</strong>
               <svg viewBox="0 0 136 80" role="img" aria-label="평탄화 전과 후의 수익률곡선 개념도. 단기금리가 장기금리보다 더 올라 기울기가 완만해집니다.">
                 <path d="M11 8V60H129" fill="none" stroke="#a3b3c4"/>
                 <path d="M15 54L124 21" fill="none" stroke="#687b90" stroke-width="2" stroke-dasharray="4 3"/>
@@ -295,15 +294,34 @@ export function renderRateResponseReport(D) {
                 <text x="10" y="75" fill="#4a5c70">단기</text><text x="128" y="75" text-anchor="end" fill="#4a5c70">장기</text>
               </svg>
             </div>
+            <dl class="rr-overview-factors">
+              <div>
+                <dt>단기금리 상승</dt>
+                <dd>전쟁으로 에너지·물류비가 오르고 반도체 호황으로 2026~2027년 경기가 강하면, 한국은행이 매파적 기조를 이어갈 것이란 기대가 단기금리를 밀어 올립니다.</dd>
+              </div>
+              <div>
+                <dt>장기금리 상승 제한</dt>
+                <dd>반도체 호황의 지속 여부는 불확실합니다. 중장기 물가가 안정될 것이란 기대까지 더해지면 장기금리는 단기금리만큼 오르기 어렵습니다.</dd>
+              </div>
+            </dl>
           </div>
           <div class="rr-overview-driver">
             <strong>기업여신 가산금리 압박</strong>
-            <p>은행·정책자금과 같은 우량 차주를 두고 경쟁하면 신규 여신에 받을 수 있는 금리도 낮아집니다.</p>
+            <dl class="rr-overview-factors">
+              <div>
+                <dt>가계대출 억제 · 기업금융 확대</dt>
+                <dd>주택담보대출 위험가중치 하한이 높아지면 은행은 같은 대출에도 자본을 더 써야 합니다. 생산적 금융 정책은 은행의 기업대출 확대를 유도하고, 발행어음·IMA 사업자에게는 모험자본 공급 의무를 부과합니다.</dd>
+              </div>
+              <div>
+                <dt>저리 지원 · 운용 경쟁 심화</dt>
+                <dd>국민성장펀드의 저리대출은 지원 대상 기업의 이자 부담을 덜어줍니다. 은행·증권사가 같은 우량 기업을 두고 경쟁하면 신규 여신의 가산금리도 낮아집니다.</dd>
+              </div>
+            </dl>
           </div>
         </div>
         <div class="rr-overview-margin">
           <strong>순이자마진(NIM)<br> 하락 압력</strong>
-          <p>만기를 늘려 얻는 추가 수익이 줄고, 운용수익이 조달비 상승을 따라가기 어려워집니다.</p>
+          <p>단기 어음 차환비용은 먼저 오릅니다. 장단기 금리차가 줄고 기업여신 가산금리까지 낮아지면 장기로 운용해도 조달비 상승분을 만회하기 어렵습니다.</p>
         </div>
         <ol class="rr-overview-choices" aria-label="마진 압박에 대응하는 세 가지 선택지">
           <li><span aria-hidden="true">①</span> 운용자산 교체</li>
@@ -311,6 +329,14 @@ export function renderRateResponseReport(D) {
           <li><span aria-hidden="true">③</span> 수시물 비중 확대</li>
         </ol>
       </div>
+      <details class="rr-disclosure rr-overview-sources">
+        <summary>금융위원회 정책 근거 보기</summary>
+        <ul>
+          <li><a href="https://www.fsc.go.kr/no010101/85432" target="_blank" rel="noopener">가계부채 관리와 은행 주택담보대출 위험가중치 하한 상향</a></li>
+          <li><a href="https://www.fsc.go.kr/no010101/85692" target="_blank" rel="noopener">생산적 금융 전환과 종합금융투자사업자의 모험자본 공급 의무</a></li>
+          <li><a href="https://www.fsc.go.kr/no010101/88337" target="_blank" rel="noopener">국민성장펀드의 저리대출과 2027년 운용 방향</a></li>
+        </ul>
+      </details>
     </figure>
     <section class="panel rr-section" data-rr-panel="0" id="rr-sec-0">
       <div class="panel-head"><div><div class="eyebrow">STEP 01 · 대응 선택지</div><h2>무엇을 운용할지, 얼마나 조달할지, 어떤 만기로 받을지</h2></div><span class="badge">01 / 09</span></div>
