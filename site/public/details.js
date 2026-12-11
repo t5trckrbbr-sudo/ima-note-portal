@@ -14,7 +14,7 @@ const answer=(title,body)=>`<div class="callout"><b>${title}</b><p>${body}</p></
 const next=(id,text)=>`<a class="btn" href="#${id}" style="margin-top:20px">다음 질문 · ${text} →</a>`;
 const riskData=[
 ['상','모험자본 조달 병목','의무비율 20%와 중견·A급 인정 상한 30%가 동시에 적용되는 시나리오입니다.','인정 가능한 투자처와 실제 순운용스프레드','모험자본 소싱 가용량에 맞춰 수신 규모 검토','invest','guide-sizing-growth','venture-sourcing'],
-['상','금리 환경에 따른 대응','기준금리 인상(3.25%)·국고채 기간스프레드 압축(베어 플랫)과 후발·신규 5사 진입에 따른 수신 경쟁(27E 89조), 은행권 법인여신 쏠림(78.4%)이 동시에 NIM을 압박하는 시나리오입니다.','국고 3Y−1Y 스프레드 · 후발 5사(+17.7조) 특판금리 · 당사 수시물 비중 및 원화(7%)·외화국채(3%) 유동성 버퍼','선택지 ①(만기도래 자산 교체)·③(특판 불참·외형 유지) 병행 하에 수시물 확대 및 외화국채(≤3%) 인정 기준 점검','funding','#rate-response','rate-env-response'],
+['상','금리 환경에 따른 대응','조달금리가 운용수익률보다 먼저 오르면 발행어음 마진이 좁아집니다. 운용자산 교체, 발행 속도 조절, 수시물 확대를 검토합니다.','단기금리와 실효조달금리 · 신규사 특판 · 수시물 비중과 원화 당일 지급 여력','시장성 채권 편입과 외형 조절은 기존 한도에서 관리하고, 수시물 확대 시 필요한 당일 유동성 기준을 점검','funding','#rate-response','rate-env-response'],
 ['상','IMA 만기 집중','원문 초기 1~4호 2.60조 원이 2027.12~2028.04에 만기 도래합니다.','회차·월별 상환 예정액과 기초자산 회수 일정','만기별 현금흐름 대조와 차환 계획 점검','ima-maturity','guide-ima-maturity','ima-maturity'],
 ['중','자본효율과 수신 한도','발행어음 한도 소진과 IMA의 위험액 산정 특례를 함께 비교합니다.','자본 대비 어음 잔액·NCR·유동성 여력','투자자산 만기에 맞는 조달 수단 검토','pnl','guide-sizing-growth','capital-efficiency'],
 ['중','부동산·단일 자산 집중','원문은 2027년 부동산 한도 10%와 소규모 회차의 집중 위험을 제시합니다.','부동산 비중·회차 내 단일 딜 비중','회차별 분산과 기초자산 회수 가능성 점검','pnl','guide-real-estate-concentration','asset-concentration']
@@ -162,7 +162,7 @@ export function bindDetail(id,D,onNavigate=tab=>{location.hash=tab;}){
  if(id==='ima-maturity'){bindIma3FirmsComparisonPanel(D);bindImaPayoffPanel();bindImaOldNcr();}
  if(id==='ib-funding')bindIbSynchronizedExplorer(D,onNavigate);
  if(id==='kis-mirae')document.querySelectorAll('[data-ledger]').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('[data-ledger]').forEach(x=>x.classList.toggle('active',x===el));document.getElementById('ledger-detail').innerHTML=ledger(D,el.dataset.ledger);}));
- if(id==='rate-response')bindRateResponseReport(D);
+ if(id==='rate-response')bindRateResponseReport();
  if(id==='pension-risk'){
  const fiveRiskOrder=['venture-sourcing','funding-competition','ima-maturity','capital-efficiency','asset-concentration'];
  const sixRiskOrder=['venture-sourcing','funding-competition','bear-flattening','ima-maturity','capital-efficiency','asset-concentration'];

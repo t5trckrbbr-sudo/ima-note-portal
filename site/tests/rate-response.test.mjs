@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderDetail } from '../public/details.js';
 import {
+  backtestFundingRate,
   RATE_RESPONSE_DEFAULTS,
   computeRateResponseSim,
   renderRateResponseReport
@@ -41,8 +42,8 @@ test('#rate-response storyline report renders all 9 steps, 2027 89T forecast com
     '66.3%',
     '78.4%',
     '개인사업자 제외',
-    '판정: 시간이 걸림',
-    '판정: 추가 이익 0원',
+    '선택지 ② · 발행 총량',
+    '선택지 ③ · 조달 구성',
     '?q=제4-102조의8#regulations',
     'href="#pension-risk"'
   ]) {
@@ -51,26 +52,70 @@ test('#rate-response storyline report renders all 9 steps, 2027 89T forecast com
   assert.doesNotMatch(html, /\b(?:undefined|NaN)\b/);
 });
 
-test('computeRateResponseSim calculates demand shift and foreign sovereign 3% buffer recognition accurately', () => {
-  const base = computeRateResponseSim();
-  assert.equal(base.totalTril, RATE_RESPONSE_DEFAULTS.totalNoteTril);
-  assert.equal(base.targetDemandTril.toFixed(3), '14.682');
-  assert.equal(Math.round(base.fxRecognizedEok), 4405);
-  assert.equal(base.netShiftWeightedEok.toFixed(1), '178.7');
-  assert.equal(base.netShiftOneYrEok.toFixed(1), '269.2');
-  assert.equal(base.fxAddonEok.toFixed(1), '44.0');
-  assert.equal(base.combinedWeightedEok.toFixed(1), '222.8');
-  assert.equal(base.combinedOneYrEok.toFixed(1), '313.2');
+test('opening leaves amounts for later, pension is collapsed and the legal basis precedes the calculator', () => {
+  const html = renderRateResponseReport(D);
+  const opening = html.slice(html.indexOf('<section class="rr-hero">'), html.indexOf('<!-- STEP 02'));
+  assert.doesNotMatch(opening, /[\d.]+\s*(%|bp|조 원|억 원)/i);
+  assert.match(opening, /선택지 ① · 자산 운용[\s\S]*선택지 ② · 발행 총량[\s\S]*선택지 ③ · 조달 구성/);
+  assert.match(html, /<details id="rr-pension" class="rr-disclosure"><summary>퇴직연금/);
+  assert(html.indexOf('id="rr-liquidity-basis"') < html.indexOf('id="rr-note-total"'));
+  assert.match(html, /제4-102조의8 제6항/);
+  assert.match(html, /기타예금.*지급준비율/);
+  assert.doesNotMatch(html, /추가 이익 0원|판정: 시간이 걸림|②-A|②-B/);
+});
 
-  const custom = computeRateResponseSim({
-    totalNoteTril: 24.47,
-    baseDemandPct: 50,
-    targetDemandPct: 55,
-    bufferTotalPct: 10,
-    fxCapPct: 3,
-    fxPickupBp: 100
-  });
-  assert.equal(Math.round(custom.fxRecognizedEok), 4038);
-  assert.equal(custom.combinedWeightedEok.toFixed(1), '129.7');
-  assert.equal(custom.combinedOneYrEok.toFixed(1), '175.0');
+test('backtest aligns quarterly standalone note funding costs with calendar-day BOK averages', () => {
+  const result = backtestFundingRate(D);
+  assert.equal(result.rows.length, 34);
+  assert.equal(result.rows[0].quarter, '201803');
+  assert.equal(result.rows.at(-1).quarter, '202606');
+  assert.equal(result.median.toFixed(1), '32.0');
+  assert.equal(result.mean.toFixed(1), '35.2');
+  assert.equal(result.mae.toFixed(1), '14.7');
+  const transition = result.rows.find(r => r.quarter === '202303');
+  assert.equal(transition.actual, 4.29);
+  assert.equal(transition.policy.toFixed(4), ((12*3.25+78*3.5)/90).toFixed(4));
+  assert.equal(transition.spread.toFixed(1), '82.3');
+  const absent = {fundingRate10YrDataset2016_2026:{quarterlyFirmRates:[{baseMonth:'202606',notePct:{kis:null}}]}};
+  assert.deepEqual(backtestFundingRate(absent), {rows:[]});
+  const html = renderRateResponseReport(D);
+  for (const expected of ['3.80%', '4.05%', '4.30%', '4.55%', '625억 원']) assert(html.includes(expected));
+});
+
+test('25T example reconciles funding savings, buffer carry and the independent 400bp sovereign return', () => {
+  const s = computeRateResponseSim();
+  assert.equal(s.totalTril, RATE_RESPONSE_DEFAULTS.totalNoteTril);
+  assert.equal(s.targetDemandTril, 15);
+  assert.equal(s.shiftedTril, 2.5);
+  assert.equal(s.onePctEok, 1500);
+  assert.equal(s.totalBufferEok, 15000);
+  assert.equal(s.krwFloorEok, 10500);
+  assert.equal(s.fxRecognizedEok, 4500);
+  assert.equal(s.fxAddonEok, 180);
+  assert.equal(Math.round(s.fxMarketValueEok), 4737);
+  assert.equal(s.weightedSavingBp.toFixed(1), '8.3');
+  assert.equal(s.oneYearSavingBp.toFixed(1), '12.0');
+  assert.equal(s.grossWeightedEok.toFixed(1), '207.6');
+  assert.equal(s.grossOneYrEok.toFixed(1), '300.0');
+  assert.equal(s.extraCashDragEok, 25);
+  assert.equal(s.combinedWeightedEok.toFixed(1), '362.6');
+  assert.equal(s.combinedOneYrEok.toFixed(1), '455.0');
+});
+
+test('mix and buffer effects can each be isolated; controls preserve 7% KRW and 10% total', () => {
+  const onlyMix = computeRateResponseSim({fxCapPct:0});
+  assert.equal(onlyMix.fxAddonEok, 0);
+  assert.equal(onlyMix.combinedWeightedEok, onlyMix.netShiftWeightedEok);
+  assert.equal(onlyMix.krwFloorEok, onlyMix.totalBufferEok);
+  const onlyAsset = computeRateResponseSim({targetDemandPct:50});
+  assert.equal(onlyAsset.grossWeightedEok, 0);
+  assert.equal(onlyAsset.extraCashDragEok, 0);
+  assert.equal(onlyAsset.combinedOneYrEok, onlyAsset.fxAddonEok);
+  const noPickup = computeRateResponseSim({fxPickupBp:0});
+  assert.equal(noPickup.fxAddonEok, 0);
+  const capped = computeRateResponseSim({totalNoteTril:20,targetDemandPct:55,fxCapPct:10});
+  assert.equal(capped.targetDemandTril, 11);
+  assert.equal(capped.fxRecognizedEok, 3300);
+  assert.equal(capped.krwFloorEok, 7700);
+  assert.deepEqual(computeRateResponseSim({totalNoteTril:'',targetDemandPct:NaN,fxPickupBp:'bad'}), computeRateResponseSim());
 });
