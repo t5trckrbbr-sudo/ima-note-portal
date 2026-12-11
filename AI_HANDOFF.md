@@ -53,7 +53,7 @@
 5. `#ib-funding`의 9사 칩·조달표·실효금리·수익성 표는 같은 회사 선택으로 동기화합니다. 회사 이동 후 `#funding` 펼친 행과 `#invest` 계산기도 선택을 이어갑니다.
 6. `#invest`는 AAA 은행채 3년 대체 금리와 비용 계산을 유지합니다. 투자처 부족 질문은 2027·2028 필요 잔액, 금융위 인정 잔액, 중기부 벤처투자 누적 집행액을 구분합니다. 집행 가능한 적격 물량을 확인하고 성장기업에 신규 자금이 유입되는 인정자산의 확대를 건의하는 방향입니다. 관련 Q&A는 `guide-sizing-growth`입니다.
 7. `#pnl`의 9대 고유 규제 매트릭스는 카테고리 필터와 `reg-rule:0..8` X-Ray를 유지합니다. 원화 1·3개월 ≥100%와 외화 ≥80%를 구분하고, 보고·복구·제재 출처를 표시합니다.
-8. `#pension-risk` 탭 이름은 **리스크점검**입니다. 주요 위험 6개를 유지하고 퇴직연금은 Q&A 수준에서 다룹니다.
+8. `#pension-risk` 탭 이름은 **리스크점검**입니다. 주요 위험 5개(`조달금리 경쟁`과 `베어 플랫 · 기간스프레드 압축`은 **`금리 환경에 따른 대응`** 단일 항목으로 통합되어 `#rate-response` 전용 스토리라인 보고서 페이지로 이동)를 유지하고 퇴직연금은 Q&A 수준에서 다룹니다.
 
 - 베어 플랫의 `#funding-bear-strategy`는 국고 3년–1년 금리차 축소를 보여줍니다. 3개월 이하 비중은 업권 기준입니다. 당사 한도 사용률과 IMA 1호 만기 여건을 별도로 표시하고 하반기 수신 확대는 단기 조달비용·고객 잔액·적격 투자처의 확인을 전제로 둡니다.
 - `#invest`의 `#vc-market-sizes`에서 7개 인정자산군의 최근 시장 지표와 2027~28년 추정 범위를 비교합니다. 발행액·결성액·잔액은 기준이 달라 합산하지 않습니다. 종투사 실제 배정액과 종합 수급 결론은 표에서 추정하지 않습니다.
@@ -80,14 +80,13 @@
 
 미래에셋의 발행어음 확대 속도는 `guide-mirae-note-growth`(Q20)에서 다룹니다. 양사 별도 공시의 같은 기간 어음·RP 변동을 비교하고, 기존 RP 거래망과 장기 회사채의 만기 구조가 조달 선택에 미치는 영향을 설명합니다.
 
-| 리스크 | Q&A ID |
+| 리스크 | 연결 경로 / Q&A ID |
 | --- | --- |
-| 모험자본 조달 병목 | `guide-sizing-growth` |
-| 조달금리 경쟁 | `guide-2027-funding-outlook-bear-flattening` |
-| 베어 플랫 · 기간스프레드 압축 | `guide-2027-funding-outlook-bear-flattening` |
-| IMA 만기 집중 | `guide-ima-maturity` |
-| 자본효율과 수신 한도 | `guide-sizing-growth` |
-| 부동산·단일 자산 집중 | `guide-real-estate-concentration` |
+| 모험자본 조달 병목 | `guide-sizing-growth` (`#questions`) |
+| 금리 환경에 따른 대응 | `#rate-response` (전용 스토리라인 보고서 · Q&A `guide-2027-funding-outlook-bear-flattening`은 검색·해설용 보존) |
+| IMA 만기 집중 | `guide-ima-maturity` (`#questions`) |
+| 자본효율과 수신 한도 | `guide-sizing-growth` (`#questions`) |
+| 부동산·단일 자산 집중 | `guide-real-estate-concentration` (`#questions`) |
 
 딥링크는 `?q=<id>#questions` 형식이며 타 탭 이동 시 질문 쿼리를 정리합니다. `public/qa-visuals.js`는 9개 가이드의 최신 답변에 근거 수치와 관련 탭을 연결합니다. 질문 제목 아래에는 가이드의 `answerSummary` 또는 최근 검토 답변의 요약을 표시하고, 사용자 답변은 미리보기로 표시합니다. 기존 본문, 시각 자료, 출처와 검토 이력은 아래에 표시합니다. 가이드 요약은 `worker/seeds.js`에서 원문과 함께 관리합니다.
 

@@ -1,5 +1,6 @@
 import {renderImaOldNcr,bindImaOldNcr} from './ima-ncr.js';
 import {renderImaPayoffPanel,bindImaPayoffPanel} from './ima-payoff.js';
+import {renderRateResponseReport,bindRateResponseReport} from './rate-response.js';
 import {setExplorerFirmByName,renderIbSynchronizedExplorer,bindIbSynchronizedExplorer,renderRegulatoryCompliancePanel,bindRegulatoryCompliancePanel,renderIma3FirmsComparisonPanel,bindIma3FirmsComparisonPanel} from './curiosity.js';
 const REPO='https://github.com/t5trckrbbr-sudo/ima-note-portal';
 const f=(n,d=2)=>Number(n).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -13,8 +14,7 @@ const answer=(title,body)=>`<div class="callout"><b>${title}</b><p>${body}</p></
 const next=(id,text)=>`<a class="btn" href="#${id}" style="margin-top:20px">다음 질문 · ${text} →</a>`;
 const riskData=[
 ['상','모험자본 조달 병목','의무비율 20%와 중견·A급 인정 상한 30%가 동시에 적용되는 시나리오입니다.','인정 가능한 투자처와 실제 순운용스프레드','모험자본 소싱 가용량에 맞춰 수신 규모 검토','invest','guide-sizing-growth','venture-sourcing'],
-['상','조달금리 경쟁','신규 진입사의 특판 경쟁이 조달비용을 높일 수 있습니다.','회사·만기별 특판금리와 실효조달금리','법인 수시형·기간형 조달의 만기와 비용 분산','funding','guide-2027-funding-outlook-bear-flattening','funding-competition'],
-['상','베어 플랫 · 기간스프레드 압축','기준금리 인상기 단기 조달금리가 중기 운용금리보다 빠르게 오르며 기간 캐리가 증발하고 1년물 특판 역마진 위험이 커지는 시나리오입니다.','국고·회사채 3Y−1Y 스프레드(+11bp→0bp) 및 1년물 고금리 약정 비중','상반기 고점 1년물 특판 자제 · 단기(≤3M) 조달 유지 및 피크 금리 우량 중기 자산 선제 확보','funding','guide-2027-funding-outlook-bear-flattening','bear-flattening'],
+['상','금리 환경에 따른 대응','기준금리 인상(3.25%)·국고채 기간스프레드 압축(베어 플랫)과 후발·신규 5사 진입에 따른 수신 경쟁(27E 89조), 은행권 법인여신 쏠림(78.4%)이 동시에 NIM을 압박하는 시나리오입니다.','국고 3Y−1Y 스프레드 · 후발 5사(+17.7조) 특판금리 · 당사 수시물 비중 및 원화(7%)·외화국채(3%) 유동성 버퍼','선택지 ①(만기도래 자산 교체)·③(특판 불참·외형 유지) 병행 하에 수시물 확대 및 외화국채(≤3%) 인정 기준 점검','funding','#rate-response','rate-env-response'],
 ['상','IMA 만기 집중','원문 초기 1~4호 2.60조 원이 2027.12~2028.04에 만기 도래합니다.','회차·월별 상환 예정액과 기초자산 회수 일정','만기별 현금흐름 대조와 차환 계획 점검','ima-maturity','guide-ima-maturity','ima-maturity'],
 ['중','자본효율과 수신 한도','발행어음 한도 소진과 IMA의 위험액 산정 특례를 함께 비교합니다.','자본 대비 어음 잔액·NCR·유동성 여력','투자자산 만기에 맞는 조달 수단 검토','pnl','guide-sizing-growth','capital-efficiency'],
 ['중','부동산·단일 자산 집중','원문은 2027년 부동산 한도 10%와 소규모 회차의 집중 위험을 제시합니다.','부동산 비중·회차 내 단일 딜 비중','회차별 분산과 기초자산 회수 가능성 점검','pnl','guide-real-estate-concentration','asset-concentration']
@@ -25,6 +25,7 @@ export function renderDetail(id,D){
  if(id==='ib-funding')return funding(D);
  if(id==='kis-mirae')return compare(D);
  if(id==='pension-risk')return risk(D);
+ if(id==='rate-response')return renderRateResponseReport(D);
  if(id==='sources')return sources(D);
  return '';
 }
@@ -141,8 +142,8 @@ function compare(D){
  panel('별도 ROE 시계열 · 연간과 반기 구분',table(['기간','한국투자 별도 ROE','미래에셋 별도 ROE','비교 시 유의점'],D.kisVsMiraeComparison.annualTrajectory.map(r=>[r.period,r.kisStandaloneRoe+'%',r.miraeStandaloneRoe+'%',r.period==='2023'?'한국투자 일회성 배당 포함':r.period==='2026.1H'?'반기 연환산':r.period==='2025'?'연결 ROE 19.7% / 12.4%와 구분':'연간 별도 기준'])),'저장소 Module F-3. 연결·별도 ROE와 반기 연환산치를 혼합하지 않으며, ROE 차이를 단일 조달수단의 효과로 단정하지 않습니다.')+next('pension-risk','2027년 무엇을 점검할까?');
 }
 function ledger(D,period){const l=D.kisVsMiraeComparison.nimLedgerSf321Eok[period];return table(['항목 / 억 원','한국투자증권','미래에셋증권'],[['이자수익 합계','intInc'],['채권이자','bondInt'],['기업여신·CP이자','corpLoanCpInt'],['리테일 신용공여이자','retailCreditInt'],['기타 이자수익','otherIntInc'],['이자비용 합계','intExp'],['RP 이자비용','rpExp'],['발행어음 이자비용','promNoteExp'],['사채 이자비용','bondExp'],['차입금 이자비용','borrExp'],['기타 이자비용','otherIntExp'],['전사 순이자손익 (원문)','netInt'],['리테일 이자 차감 잔여액 (원문)','netIntExRetail']].map(([label,k])=>[label,f(l.kis[k],0),f(l.mirae[k],0)]))+(period==='2026_1H'?'<div class="callout"><b>원문 산술 불일치 · 재확인 필요</b><p>미래에셋 12,026 − 9,816 = 2,210억이나 원문 순이자는 2,209억입니다. 원문 2,209 − 3,085 = −876억이나 잔여액은 −875억으로 수록되어 있습니다. 표는 원문을 보존합니다.</p></div>':'');}
-function risk(D){return answer('수신 확대·운용수익·상환에 영향을 주는 주요 위험을 점검합니다.','강조할 리스크를 선별한 체크리스트입니다. 각 항목의 상세 해설은 연결된 Q&A에서 확인하고, 질문·답변에서도 같은 항목명으로 검색할 수 있습니다. 점검 상태는 이 브라우저에 저장됩니다.')+
- panel('2027년 주요 리스크 체크리스트',`<div class="panel-head"><div class="chips" role="group" aria-label="위험도 필터"><button class="chip active" data-risk="all">전체 ${riskData.length}</button><button class="chip" data-risk="상">높음 ${riskData.filter(r=>r[0]==='상').length}</button><button class="chip" data-risk="중">보통 ${riskData.filter(r=>r[0]==='중').length}</button></div><span id="risk-progress" class="badge">0 / ${riskData.length} 점검</span></div><div id="risk-list">${riskData.map((r)=>`<article data-risk-row="${r[0]}" data-risk-id="${r[7]}" style="border-top:1px solid #e4eaf1;padding:21px 0"><div class="panel-head"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-check="${r[7]}" style="width:18px;height:18px;accent-color:#295dd8"><b>${r[1]}</b></label>${badge(r[0]==='상'?'높음':'보통',r[0]==='상'?'amber':'blue')}</div><p>${r[2]}</p><div class="grid2"><div><small class="muted">모니터링</small><p>${r[3]}</p></div><div><small class="muted">확인할 행동</small><p>${r[4]}</p></div></div><div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12px;margin-top:8px"><a href="#${r[5]}" style="color:var(--teal);font-weight:600">관련 데이터 확인 →</a><a href="?q=${r[6]}#questions" data-qa-jump="${r[6]}" style="color:#295dd8;font-weight:600">관련 Q&A 해설 →</a></div></article>`).join('')}</div><button class="btn" id="reset-checks">점검 초기화</button>`,'저장소 Module G-2의 위험도와 관리 가정. +50bp, 회차 집중 기준 등은 사내 관리 경보 기준이며 일률적인 법정 한도가 아닙니다.')+
+function risk(D){return answer('수신 확대·운용수익·상환에 영향을 주는 주요 위험을 점검합니다.','강조할 리스크를 선별한 체크리스트입니다. 금리 환경 대응은 전용 스토리라인 보고서로 바로 이동하며, 나머지 항목의 상세 해설은 연결된 Q&A에서 확인할 수 있습니다. 점검 상태는 이 브라우저에 저장됩니다.')+
+ panel('2027년 주요 리스크 체크리스트',`<div class="panel-head"><div class="chips" role="group" aria-label="위험도 필터"><button class="chip active" data-risk="all">전체 ${riskData.length}</button><button class="chip" data-risk="상">높음 ${riskData.filter(r=>r[0]==='상').length}</button><button class="chip" data-risk="중">보통 ${riskData.filter(r=>r[0]==='중').length}</button></div><span id="risk-progress" class="badge">0 / ${riskData.length} 점검</span></div><div id="risk-list">${riskData.map((r)=>{const isReport=r[6].startsWith('#');return `<article data-risk-row="${r[0]}" data-risk-id="${r[7]}" style="border-top:1px solid #e4eaf1;padding:21px 0"><div class="panel-head"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-check="${r[7]}" style="width:18px;height:18px;accent-color:#295dd8">${isReport?`<a href="${r[6]}" style="color:inherit;text-decoration:none"><b>${r[1]}</b></a>`:`<b>${r[1]}</b>`}</label>${isReport?'<span class="badge green">스토리라인 보고서</span>':''}</div>${badge(r[0]==='상'?'높음':'보통',r[0]==='상'?'amber':'blue')}</div><p>${r[2]}</p><div class="grid2"><div><small class="muted">모니터링</small><p>${r[3]}</p></div><div><small class="muted">확인할 행동</small><p>${r[4]}</p></div></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;margin-top:10px">${isReport?`<a class="btn primary" href="${r[6]}" style="padding:6px 13px;font-size:12px">금리 환경 대응 보고서 열기 →</a><a href="#${r[5]}" style="color:var(--teal);font-weight:600">관련 데이터 확인 →</a>`:`<a href="#${r[5]}" style="color:var(--teal);font-weight:600">관련 데이터 확인 →</a><a href="?q=${r[6]}#questions" data-qa-jump="${r[6]}" style="color:#295dd8;font-weight:600">관련 Q&A 해설 →</a>`}</div></article>`;}).join('')}</div><button class="btn" id="reset-checks">점검 초기화</button>`,'저장소 Module G-2의 위험도와 관리 가정. 회차 집중 기준·수시물 버퍼 비중 등은 사내 관리 기준이며 일률적인 법정 한도가 아닙니다.')+
  next('sources','숫자와 규정의 근거는?');}
 function sources(D){return answer('숫자의 출처, 기준일, 해석 범위를 함께 확인하세요.','이 사이트는 ima-note-portal의 제공 데이터를 재구성했습니다. 저장소가 “검증”으로 명명한 자료이며, 사이트 제작 과정에서 모든 공시 원장을 독립적으로 재검증한 것은 아닙니다.')+
  panel('이 대시보드의 데이터 기준',`<div class="grid3">${metric('재무·발행어음·IMA','2026.3Q','OpenDART 9대 종투사 분기보고서 확정')}${metric('세부원장·자금순환','2026.2Q','FISIS 202606 · 한은 ECOS 281Y002 병기')}${metric('시장금리 · 전망','2026.11 / 2027E',`KOFIA 민평(11.13) · ${f(D.globalKpis.promNoteIma27EstTril,0)}조 전망`)}</div><div class="chips"><a class="btn" href="./source-guide.md" download>원문 기획서 내려받기 ↓</a><a class="btn" href="./data.json" download="ima-note-data.json">전체 데이터 내려받기 ↓</a><a class="btn" href="${REPO}/blob/32a997602ee354aaea36e64d0346449435340d21/SITE_BUILD_GUIDE.md" target="_blank" rel="noopener">마스터 기획서 ↗</a><a class="btn" href="${REPO}" target="_blank" rel="noopener">GitHub 저장소 ↗</a></div>`,'OpenDART 2026.3Q 확정 분기보고서(117개 원문 SHA-256 검증)와 FISIS 202606·ECOS·KOFIA 원장을 출처 경계별로 구분 표시합니다.')+
@@ -161,9 +162,23 @@ export function bindDetail(id,D,onNavigate=tab=>{location.hash=tab;}){
  if(id==='ima-maturity'){bindIma3FirmsComparisonPanel(D);bindImaPayoffPanel();bindImaOldNcr();}
  if(id==='ib-funding')bindIbSynchronizedExplorer(D,onNavigate);
  if(id==='kis-mirae')document.querySelectorAll('[data-ledger]').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('[data-ledger]').forEach(x=>x.classList.toggle('active',x===el));document.getElementById('ledger-detail').innerHTML=ledger(D,el.dataset.ledger);}));
+ if(id==='rate-response')bindRateResponseReport(D);
  if(id==='pension-risk'){
- const legacyOrder=['venture-sourcing','funding-competition','ima-maturity','capital-efficiency','asset-concentration'];
- let saved={};try{const val=JSON.parse(localStorage.getItem('ima-risk-checks')||'null');if(Array.isArray(val)){const order=val.length===riskData.length?riskData.map(r=>r[7]):legacyOrder;saved=Object.fromEntries(order.map((key,i)=>[key,val[i]===true]));}else if(val?.version===2&&val.checked&&typeof val.checked==='object'&&!Array.isArray(val.checked))saved=val.checked;}catch{}
+ const fiveRiskOrder=['venture-sourcing','funding-competition','ima-maturity','capital-efficiency','asset-concentration'];
+ const sixRiskOrder=['venture-sourcing','funding-competition','bear-flattening','ima-maturity','capital-efficiency','asset-concentration'];
+ let saved={};
+ try {
+   const val=JSON.parse(localStorage.getItem('ima-risk-checks')||'null');
+   if(Array.isArray(val)){
+     const order=val.length===6?sixRiskOrder:fiveRiskOrder;
+     saved=Object.fromEntries(order.map((key,i)=>[key,val[i]===true]));
+   }else if(val?.version===2&&val.checked&&typeof val.checked==='object'&&!Array.isArray(val.checked)){
+     saved={...val.checked};
+   }
+   if(saved['rate-env-response']===undefined){
+     saved['rate-env-response']=saved['funding-competition']===true||saved['bear-flattening']===true;
+   }
+ }catch{}
  const checks=[...document.querySelectorAll('[data-check]')];const update=()=>{document.getElementById('risk-progress').textContent=`${checks.filter(x=>x.checked).length} / ${checks.length} 점검`;try{localStorage.setItem('ima-risk-checks',JSON.stringify({version:2,checked:Object.fromEntries(checks.map(x=>[x.dataset.check,x.checked]))}));}catch{document.getElementById('risk-progress').title='이 브라우저에서 저장을 지원하지 않습니다.';}};
  checks.forEach(el=>{el.checked=saved[el.dataset.check]===true;el.addEventListener('change',update);});update();
  document.querySelectorAll('[data-risk]').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('[data-risk]').forEach(x=>x.classList.toggle('active',x===el));document.querySelectorAll('[data-risk-row]').forEach(x=>x.hidden=el.dataset.risk!=='all'&&x.dataset.riskRow!==el.dataset.risk);}));
