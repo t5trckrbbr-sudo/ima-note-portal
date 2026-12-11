@@ -897,3 +897,62 @@ tr[data-xray]{cursor:pointer}
 .rr-total p{color:#e1ebf3;margin:4px 0 0}.rr-foot-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:880px){.rr-basis{grid-template-columns:1fr;gap:4px}.rr-basis section{padding:10px 0}}
 @media(max-width:640px){.rr-money-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-inset{padding:13px}.rr-page .rr-step-nav{position:static}.rr-page .rr-sim-controls label{width:100%;justify-content:space-between}.rr-grid2{min-width:0}}
+
+/* 보고서 개요도: 두 가지 마진 압박 요인에서 세 가지 대응으로 이어지는 분기. */
+.rr-overview {
+  --rr-gap: 2.25rem;
+  --rr-join: calc(var(--rr-gap) / 2);
+  --rr-row-gap: .65rem;
+  --rr-wire: #748aa1;
+  container-type: inline-size;
+  margin: 0;
+  scroll-margin-top: 5rem;
+}
+.rr-overview figcaption {word-break: keep-all; text-wrap: balance; margin-bottom: 1rem; color: #142d49; font-size: 1.18rem; font-weight: 750}
+.rr-overview-flow {display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr) minmax(0,1fr); align-items: center; gap: var(--rr-gap); word-break: keep-all}
+.rr-overview-drivers, .rr-overview-choices {display: grid; gap: var(--rr-row-gap)}
+.rr-overview-choices {margin: 0; padding: 0; list-style: none}
+.rr-overview-driver, .rr-overview-margin, .rr-overview-choices li {position: relative; border-radius: 8px}
+.rr-overview-driver {padding: .75rem .9rem; border: 1px solid #ccdae7; background: #f5f9fc; color: #193b5e}
+.rr-overview-driver strong, .rr-overview-margin strong {line-height: 1.35; font-size: 1.02rem}
+.rr-overview-driver p, .rr-overview-margin p {margin: .3rem 0 0; font-size: .88rem; line-height: 1.55}
+.rr-overview-curve {display: grid; grid-template-columns: minmax(0,1fr) 6.8rem; align-items: center; gap: .6rem}
+.rr-overview-curve svg {display: block; width: 100%; height: auto}
+.rr-overview-curve text {font-family: inherit; font-size: 14px}
+.rr-overview-margin {padding: 1rem; background: #133453; color: #fff}
+.rr-overview-margin p {color: #e1ebf4}
+.rr-overview-choices li {display: flex; align-items: center; gap: .5rem; padding: .65rem .8rem; border: 1px solid #d6e0ea; border-left: 3px solid #004ea2; color: #172e48; background: #fff; font-size: .94rem; font-weight: 700}
+.rr-overview-choices li:nth-child(2) {border-left-color: #b16a15}
+.rr-overview-choices li:nth-child(3) {border-left-color: #0c725e}
+.rr-overview-choices span {font-size: 1.05rem}
+.rr-overview-driver::before, .rr-overview-margin::after {
+  content: ''; position: absolute; left: 100%; top: 50%; width: var(--rr-join); border-top: 1.5px solid var(--rr-wire);
+}
+.rr-overview-driver::after, .rr-overview-choices li::after {
+  content: ''; position: absolute; top: calc(var(--rr-row-gap) / -2 - 1px); bottom: calc(var(--rr-row-gap) / -2 - 1px); border-left: 1.5px solid var(--rr-wire);
+}
+.rr-overview-driver::after {left: calc(100% + var(--rr-join))}
+.rr-overview-choices li::after {right: calc(100% + var(--rr-join))}
+.rr-overview-driver:first-child::after, .rr-overview-choices li:first-child::after {top: 50%}
+.rr-overview-driver:last-child::after, .rr-overview-choices li:last-child::after {bottom: 50%}
+.rr-overview-margin::before, .rr-overview-choices li::before {
+  content: ''; position: absolute; right: 100%; top: calc(50% - 4px); width: var(--rr-join); height: 8px;
+  background: var(--rr-wire); clip-path: polygon(0 42%,calc(100% - 6px) 42%,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,calc(100% - 6px) 58%,0 58%);
+}
+@container (max-width: 42rem) {
+  .rr-overview-flow {grid-template-columns: minmax(0,1fr); gap: 1.45rem}
+  .rr-overview-drivers {grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+  .rr-overview-driver::before, .rr-overview-driver::after, .rr-overview-choices li::before, .rr-overview-choices li::after {display: none}
+  .rr-overview-margin {text-align: center}
+  .rr-overview-margin br {display: none}
+  .rr-overview-margin::before, .rr-overview-margin::after {
+    left: calc(50% - 4px); right: auto; width: 8px; height: 1.1rem; border: 0; background: var(--rr-wire);
+    clip-path: polygon(42% 0,58% 0,58% calc(100% - 5px),100% calc(100% - 5px),50% 100%,0 calc(100% - 5px),42% calc(100% - 5px));
+  }
+  .rr-overview-margin::before {top: -1.3rem}
+  .rr-overview-margin::after {top: calc(100% + .16rem)}
+  .rr-overview-choices {grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem}
+  .rr-overview-choices li {flex-direction: column; justify-content: center; gap: .15rem; padding: .45rem .3rem; border-left-width: 1px; border-top: 3px solid #004ea2; text-align: center; line-height: 1.4; font-size: .875rem}
+  .rr-overview-choices li:nth-child(2) {border-top-color: #b16a15}
+  .rr-overview-choices li:nth-child(3) {border-top-color: #0c725e}
+}

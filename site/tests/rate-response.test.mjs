@@ -64,6 +64,17 @@ test('opening leaves amounts for later, pension is collapsed and the legal basis
   assert.doesNotMatch(html, /추가 이익 0원|판정: 시간이 걸림|②-A|②-B/);
 });
 
+test('the qualitative overview connects flattening and loan spreads to all three choices before step one', () => {
+  const html = renderRateResponseReport(D);
+  const layout = /<section class="rr-hero">[\s\S]*?<\/section>\s*<figure id="rr-rate-overview"[^>]*>([\s\S]*?)<\/figure>\s*<section[^>]*data-rr-panel="0"/.exec(html);
+  assert.ok(layout, 'the overview belongs between the report title and step one');
+  const figure = layout[1];
+  assert.match(figure, /금리곡선 평탄화[\s\S]*기업여신 가산금리 압박[\s\S]*순이자마진\(NIM\)[\s\S]*하락 압력/);
+  assert.match(figure, /①<\/span> 운용자산 교체[\s\S]*②<\/span> 외형 확대 속도 조절[\s\S]*③<\/span> 수시물 비중 확대/);
+  assert.doesNotMatch(figure.replace(/<[^>]*>/g, ''), /[\d.]+\s*(%|bp|억|조 원)/i);
+  assert.equal((figure.match(/<svg /g) || []).length, 1);
+});
+
 test('backtest aligns quarterly standalone note funding costs with calendar-day BOK averages', () => {
   const result = backtestFundingRate(D);
   assert.equal(result.rows.length, 34);
