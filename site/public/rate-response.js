@@ -316,10 +316,28 @@ function renderGrowthFundLoan(loan) {
   </article>`;
 }
 
+function renderGrowthScenario(evidence) {
+  const increaseBp = 2 * 25;
+  const funding = policyRateAtReview + referencePremiumBp/100;
+  const total = RATE_RESPONSE_DEFAULTS.totalNoteTril;
+  return `<aside class="rr-chart-interpret" id="rr-growth-scenario">
+    <h3>반도체 호황이 가계 소비로 이어지면, 발행어음 마진은 얼마나 줄어들까?</h3>
+    <p>반도체 수출 호조가 이어지면 2027년 명목성장률은 올해보다 낮아져도 여전히 높을 수 있습니다. 기업 이익이 성과급과 배당으로 가계에 돌아가 소비가 늘고 물가를 밀어 올리면, 한국은행의 추가 금리 인상 압력도 커집니다.</p>
+    <p>과거 당사 조달 실적을 바탕으로 발행어음 조달금리를 <b>기준금리 +${referencePremiumBp}bp</b>로 가정했습니다. 11월 26일 기준금리 ${fmt(policyRateAtReview)}%에서 두 차례 더 올리면 다음과 같습니다.</p>
+    <div class="rr-rate-impact">
+      <div><span>기준금리 · 25bp씩 두 차례</span><b>${fmt(policyRateAtReview)}% → ${fmt(policyRateAtReview+increaseBp/100)}%</b></div>
+      <div><span>발행어음 조달금리 추정</span><b>${fmt(funding)}% → ${fmt(funding+increaseBp/100)}%</b></div>
+      <div><span>운용금리 고정 시</span><b>발행어음 NIM −${increaseBp}bp</b></div>
+    </div>
+    <p>발행어음 ${total}조 원 전액을 새 금리로 차환해 1년간 유지하면 이자비용이 <b>${fmt(total*increaseBp,0)}억 원</b> 늘어납니다. 장기금리가 단기금리보다 덜 오르거나 대출금리가 늦게 바뀔수록 마진 회복도 늦어집니다.</p>
+    <p class="rr-source">${sourceLink(evidence.policy.decisionUrl,'한국은행 11월 26일 통화정책방향')} · ${sourceLink(evidence.gdp.url,'12월 9일 국민소득 잠정치')}</p>
+  </aside>`;
+}
+
 function renderRatePaths() {
   const paths = [[0,'현재 기준선'],[1,'기본 전망'],[2,'기본 전망'],[3,'상방 예시'],[4,'상방 예시']];
   return `<article class="rr-inset" id="rr-rate-paths"><h3>내년에 인상이 두 차례를 넘으면?</h3>
-    <p>2026년 12월 11일 현재 공개된 기관 전망을 참고해 <b>한두 차례의 추가 인상</b>을 기본 경로로 놓았습니다. 한국경제연구원은 한두 차례, 모건스탠리는 두 차례 인상을 전망했습니다. 반도체 호황으로 명목성장률이 높은 수준을 이어가고, 초과세수를 국민배당금 등으로 환류하는 방안이 시행돼 내수와 물가를 자극하면 세 차례 이상 오르는 경로도 점검할 필요가 있습니다. 국민배당금은 논의 단계입니다.</p>
+    <p>2026년 12월 11일 기준 한국경제연구원은 한두 차례, 모건스탠리는 두 차례 인상을 전망했습니다. 여기에 국민배당금 등 논의 중인 정책까지 시행돼 소비가 더 늘어날 경우를 가정해 세 차례 이상 인상도 살펴봤습니다.</p>
     <div class="table-wrap"><table class="data-table"><caption>한 번에 25bp 인상, 가산폭 30bp 유지 가정</caption><thead><tr><th>추가 인상</th><th>기준금리</th><th>모형 조달금리</th><th>현재 기준선 대비</th></tr></thead><tbody>
     ${paths.map(([n,label]) => {
       const rate = policyRateAtReview + n * 0.25;
@@ -344,24 +362,6 @@ const compact = n => fmt(n, Number.isInteger(+n.toFixed(1)) ? 0 : 1);
 const delta = n => Math.abs(n) < 1e-7 ? '0' : (n < 0 ? '−' : '+') + compact(Math.abs(n));
 const tone = n => n < -1e-7 ? 'rr-loss' : n > 1e-7 ? 'rr-gain' : '';
 
-function renderBankGap(bank) {
-  const [sep, oct] = bank.periods.map(r => ({ ...r, gap: Math.round((r.businessLoanPct - r.savingPct)*100) }));
-  const diff = key => Math.round((oct[key] - sep[key])*100);
-  return `<article class="rr-inset rr-evidence" id="rr-bank-gap">
-    <h3>기업대출금리가 올라도 수신금리가 더 오르면 금리차는 줄어듭니다</h3>
-    <p>${bank.basis} · 9월에서 10월 사이 기업대출금리는 ${diff('businessLoanPct')}bp, 저축성수신금리는 ${diff('savingPct')}bp 올랐습니다.</p>
-    <div class="rr-gap-chart">
-      ${[sep,oct].map(r=>`<div class="rr-gap-row">
-        <b>${r.month}</b><div><span>기업대출 ${fmt(r.businessLoanPct)}% − 저축성수신 ${fmt(r.savingPct)}%</span>
-        <div class="rr-spark" aria-hidden="true"><i style="width:${r.gap / Math.max(sep.gap,oct.gap) * 100}%"></i></div></div><strong>${r.gap}bp</strong>
-      </div>`).join('')}
-      <div class="rr-bank-change"><b>${delta(oct.gap-sep.gap)}bp</b><span>한 달간 금리차 변화</span></div>
-    </div>
-    <p class="rr-evidence-note">위의 대출 잔액은 은행 자금이 어디로 향했는지 보여줍니다. 이 금리차는 새로 취급한 두 상품군의 단순 비교입니다. 만기와 고객 구성이 달라 당사 NIM이나 정책자금의 영향은 별도로 확인해야 합니다.</p>
-    <p class="rr-source">${sourceLink(bank.url,'한국은행 · 2026년 10월 금융기관 가중평균금리')}</p>
-  </article>`;
-}
-
 function renderGapHistory({ rows, phases, recentMedian, withinTen }) {
   return `<div class="rr-regimes" id="rr-phase-analysis">
     <h4>금리 결정에 따라 가산폭이 어떻게 달랐을까?</h4>
@@ -376,7 +376,7 @@ function termRows(s, retail) {
   const rows = transitionByTerm(s,retail);
   const low = Math.min(0, ...rows.map(r=>r.net)), high = Math.max(0, ...rows.map(r=>r.net));
   const width = high - low || 1;
-  return rows.map((row, i) => `<button type="button" class="rr-term-row" data-rr-term="${i}" aria-pressed="${s.selectedTerm===i}" aria-controls="rr-choice rr-sim-output">
+  return rows.map((row, i) => `<button type="button" class="rr-term-row" data-rr-term="${i}" aria-pressed="${s.selectedTerm===i}" aria-controls="rr-term-caption rr-choice rr-sim-output">
     <span>${row.days}</span><span>${fmt(row.ratePct)}%</span><span>${row.gapBp}bp</span>
     <span class="rr-diverging" aria-hidden="true"><i style="left:${-low*100/width}%"></i><b class="${tone(row.net)}" style="left:${100*(Math.min(0,row.net)-low)/width}%;width:${Math.abs(row.net)*100/width}%"></b></span>
     <strong class="${tone(row.net)}">${delta(row.net)}억</strong></button>`).join('');
@@ -398,30 +398,54 @@ function renderChoice(s, retail) {
     <p>${breakEven !== null ? `우대금리가 적용되는 평잔 ${fmt(s.premiumBalanceTril)}조 원에 <b>약 ${fmt(breakEven,1)}bp</b>를 더 주면 전환 이익이 사라집니다.` : basis.afterCash <= 0 ? '우대금리를 지급하기 전에도 전환으로 남는 이익이 없습니다.' : '우대금리가 적용되는 평잔이 0원입니다.'} 법정 비율을 맞추기 위해 단기자산을 더 확보해야 한다면 그 비용도 차감해야 합니다.</p>`;
 }
 
+// Adjacent maturities with the same posted rate share one step on the curve.
+function renderKisCurve(retail) {
+  const rates = [retail.demandPct, ...retail.terms.map(t=>t.ratePct)];
+  const labels = ['수시', '3개월 이하', '3~6개월', '6~9개월', '9개월~1년'];
+  const days = ['CMA 포함', ...retail.terms.map(t=>t.days)];
+  const low = Math.min(...rates), range = Math.max(...rates) - low || 1;
+  const y = rate => 81 - 56 * (rate - low) / range;
+  const step = rates.map((rate,i)=>`${i?'V':'M 2 '}${y(rate)} H ${i===rates.length-1?98:20*(i+1)}`).join(' ');
+  const guide = chartRule(10,y(rates[0]),90,y(rates[0]),'#85a5bb','4 4');
+  const curve = `<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${step} V 100 H 2 Z" fill="#eaf3fb"/>
+    <path d="${step}" stroke="${chartBlue}" fill="none" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  const points = rates.map((rate,i)=>{
+    const x = 10+i*20, color = i===0 ? chartTeal : chartBlue;
+    return chartRule(x,y(rate),x,99,'#ceddea','3 4')+chartPoint(x,y(rate),color,4.5)+
+      chartText(x,y(rate),fmt(rate)+'%',{dy:-13,color,bold:true});
+  }).join('');
+  const description = rates.map((rate,i)=>`${i?days[i]:'수시·CMA'} ${fmt(rate)}%`).join(', ');
+  return `<figure class="rr-kis-curve">
+    <figcaption>한국투자증권 개인 원화 발행어음 <span>${retail.effectiveDate.replaceAll('-','.')} 적용 · 세전 연 금리</span></figcaption>
+    ${chartSvg('rr-kis-yield-curve',description,curve+guide+points)}
+    <div class="rr-tenors" aria-hidden="true">${labels.map((label,i)=>`<span>${label}<small>${days[i]}</small></span>`).join('')}</div>
+  </figure>`;
+}
+
 function renderTermAnalysis(s, retail) {
-  const last=retail.terms.at(-1);
-  const gapBefore=Math.round((last.previousPct-retail.previousDemandPct)*100);
-  const gapAfter=Math.round((last.ratePct-retail.demandPct)*100);
+  const gap = transitionByTerm(s,retail).at(-1).gapBp;
   return `<article class="rr-inset rr-evidence" id="rr-kis-terms">
-    <h3>개인 수시물과 7~90일 약정물은 금리가 같습니다</h3>
-    <p>한국투자증권 개인 고시금리 · ${retail.effectiveDate.replaceAll('-','.')} 적용. 만기 자금 전액을 같은 기간물로 다시 받을 때와 수시물로 돌릴 때를 비교합니다.</p>
-    <div class="rr-reprice">
-      <div><span>수시 · CMA</span><b>${fmt(retail.previousDemandPct)}% → ${fmt(retail.demandPct)}%</b><small>${delta(Math.round((retail.demandPct-retail.previousDemandPct)*100))}bp</small></div>
-      <div><span>1년 약정</span><b>${fmt(last.previousPct)}% → ${fmt(last.ratePct)}%</b><small>${delta(Math.round((last.ratePct-last.previousPct)*100))}bp</small></div>
-      <div><span>1년물과 수시물의 금리차</span><b>${gapBefore}bp → ${gapAfter}bp</b><small>${delta(gapAfter-gapBefore)}bp</small></div>
-    </div>
+    <h3>수시물은 1년물보다 ${gap}bp 낮고, 90일 이하 약정물과 금리가 같습니다</h3>
+    ${renderKisCurve(retail)}
     <div class="rr-sim-controls" aria-label="기간물 전환 가정">
       <label>발행어음 <input type="number" id="rr-term-total" min="1" max="100" step="0.01" value="${s.totalTril}">조 원</label>
       <label>수시물 50%에서 <input type="number" id="rr-term-dem" min="50" max="80" step="1" value="${s.targetDem}">%로</label>
       <button class="btn" type="button" data-rr-reset>기본 예시 복원</button>
     </div>
-    <p id="rr-term-caption">${termCaption(s)}</p>
-    <div class="rr-terms" role="group" aria-label="전환 대상 만기 선택">
-      <div class="rr-term-row rr-labels" aria-hidden="true"><span>약정 기간</span><span>금리</span><span>금리차</span><span>손익 비교</span><span>연간 손익</span></div>
-      <div id="rr-term-rows">${termRows(s,retail)}</div>
-    </div>
-    <p class="rr-source">약정 기간을 선택하면 아래 손익과 STEP 07이 함께 바뀝니다. <button type="button" data-rr-term="-1" class="rr-reference" aria-pressed="true">업권 가중 예시로 보기</button></p>
-    <div id="rr-choice" class="rr-choice" aria-live="polite">${renderChoice(s,retail)}</div>
+    <div id="rr-term-caption" class="rr-term-result" aria-live="polite">${termCaption(s,retail)}</div>
+    <details class="rr-disclosure" id="rr-term-comparison">
+      <summary>만기별 손익 비교 · STEP 07 적용 기준 <span id="rr-term-basis">${fundingBasis(s,retail).label}</span></summary>
+      <p>한국투자증권은 7~30일, 31~60일, 61~90일에 같은 금리를 적용합니다. 271~364일과 365일도 금리가 같아 한 구간으로 묶었습니다.</p>
+      <div class="rr-terms" role="group" aria-label="전환 대상 만기 선택">
+        <div class="rr-term-row rr-labels" aria-hidden="true"><span>약정 기간</span><span>금리</span><span>금리차</span><span>손익 비교</span><span>연간 손익</span></div>
+        <div id="rr-term-rows">${termRows(s,retail)}</div>
+      </div>
+      <p class="rr-source">약정 기간을 선택하면 해당 만기의 전환 손익을 STEP 07에 적용합니다. <button type="button" data-rr-term="-1" class="rr-reference" aria-pressed="true">업권 가중 예시로 보기</button></p>
+      <div id="rr-choice" class="rr-choice" aria-live="polite">${renderChoice(s,retail)}</div>
+      <p class="rr-evidence-note">수시물 전환 후 1개월과 3개월 내 상환액을 각각 같은 기간에 만기가 오는 자산과 비교해 유동성비율이 모두 100% 이상인지 확인합니다.</p>
+    </details>
     <details class="rr-disclosure" id="rr-premium"><summary>기존 고객에게도 우대금리를 더 주면 얼마가 들까?</summary>
       <p>금리 조정 시 CMA는 시행일부터, 일반 수시물·기간물은 신규 입금분부터 적용합니다. 아래에는 수시물 유치를 위해 추가로 지급할 금리와 그 금리가 실제로 적용될 평잔만 넣습니다. 공통 기준금리 인상분은 제외합니다.</p>
       <div class="rr-sim-controls">
@@ -430,13 +454,19 @@ function renderTermAnalysis(s, retail) {
       </div>
       <div id="rr-premium-impact">${premiumImpact(s,retail)}</div>
     </details>
-    <p class="rr-evidence-note"><b>만기 선택의 조건</b> 장기 약정물을 수시물로 바꾸면 고객이 더 일찍 인출할 수 있습니다. 전환 전후의 1개월·3개월 상환액과 같은 기간 만기도래 자산을 비교해 두 기간의 유동성비율이 각각 100% 이상인지 확인합니다.</p>
     <p class="rr-source">${sourceLink(retail.url,'한국투자증권 · 퍼스트 원화 발행어음 수익률 조정 안내')}</p>
   </article>`;
 }
 
-function termCaption(s) {
-  return `<b>${fmt(s.shiftedTril)}조 원</b>을 각 만기에서 수시물로 옮긴 경우의 세전 손익입니다. 금리와 평잔은 1년간 유지합니다. 증가분의 10%인 원화 ${compact(s.shiftedTril*1000)}억 원의 보유비용은 연 ${RATE_RESPONSE_DEFAULTS.cashDragBp}bp로 가정했습니다.`;
+function termCaption(s,retail) {
+  const term = transitionByTerm(s,retail).at(s.selectedTerm);
+  const tenor = s.selectedTerm === -1 || s.selectedTerm === retail.terms.length-1 ? '1년물' : term.days+'물';
+  const savingBp = (term.gross - s.premiumCostEok) / s.totalTril;
+  const change = Math.abs(savingBp)<1e-7 ? '변동 없음' : `${compact(Math.abs(savingBp))}bp ${savingBp>0?'하락':'상승'}`;
+  const premium = s.premiumCostEok ? ` − 우대금리 비용 ${compact(s.premiumCostEok)}억 원` : '';
+  return `<div><b>${tenor} ${fmt(s.shiftedTril)}조 원을 수시물로 전환하면</b><strong class="${tone(term.net)}">연 ${delta(term.net)}억 원</strong></div>
+    <p><b>전체 조달금리 ${change}</b> · 이자 절감 ${compact(term.gross)}억 원 − 추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 원${premium}</p>
+    <small>세전 기준으로 금리와 평잔을 1년간 유지하고, 전환액의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 원화로 보유하는 비용은 연 ${RATE_RESPONSE_DEFAULTS.cashDragBp}bp로 가정합니다.</small>`;
 }
 
 function premiumImpact(s,retail) {
@@ -692,10 +722,10 @@ function renderReportGdp(gdp) {
       chartText(center,bottom,label,{dy:23,bold:true,style:'rr-period-label'});
   }).join('');
   return `<figure class="rr-data-figure" id="rr-gdp-growth">
-    <figcaption><h3>명목 GDP 성장률</h3><p>전년 동기와 비교한 성장률과 직전 분기 대비 속도를 함께 봅니다.</p></figcaption>
+    <figcaption><h3>명목 GDP 성장률</h3><p>전년 대비 성장률은 높아졌지만 분기별 성장 속도는 둔화했습니다.</p></figcaption>
     <div class="rr-plot-legend">${chartKey(chartBlue,'전년 동기 대비 · 원계열')}${chartKey(chartTeal,'전 분기 대비 · 계절조정')}</div>
     ${chartSvg('rr-gdp-svg','최근 4개 분기의 명목 GDP 성장률(%). '+rows.map(r=>r.quarter+' 전년비 '+fmt(r.nominalYoy,1)+'%, 전기비 '+fmt(r.nominalQoq,1)+'%').join('. '),axis+bars+chartText(8,9,'%',{anchor:'end'}))}
-    <p class="rr-source">한국은행 국민소득 · 2025년 4분기~2026년 3분기(잠정)</p>
+    <p class="rr-figure-note">2026년 3분기 명목 GDP는 전년 동기보다 <b>${fmt(rows.at(-1).nominalYoy,1)}%</b> 늘었습니다. 전 분기 대비 성장률은 1분기 ${fmt(rows[1].nominalQoq,1)}%에서 3분기 <b>${fmt(rows.at(-1).nominalQoq,1)}%</b>로 낮아졌습니다.</p>
     <details class="rr-figure-detail"><summary>분기별 GDP 금액과 실질 성장률</summary>
       <div class="table-wrap"><table class="data-table">
         <caption>명목 GDP는 조 원, 성장률은 %. GDP 금액과 전기비는 계절조정 계열입니다.</caption>
@@ -704,6 +734,30 @@ function renderReportGdp(gdp) {
       </table></div><p>${sourceLink(gdp.url,'한국은행 · 12월 9일 국민소득 잠정치')}</p>
     </details>
   </figure>`;
+}
+
+function renderIssuerBalances(D,m) {
+  const forecast = new Map(D.ib9FirmsCuriosityChain.map(r=>[r.key,r.est27ModelNoteTril]));
+  const firms = D.promNoteDart202609;
+  const isNew = r=>r.licensedAt.startsWith('2026-');
+  const row = ({key,firm,rceptNo,promNoteTril})=>{
+    const est = forecast.get(key);
+    return `<tr data-issuer="${key}"><th scope="row">${sourceLink('https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+rceptNo,firm)}</th><td>${fmt(promNoteTril)}</td><td>${fmt(est)}</td><td>${signed(est-promNoteTril,2)}</td></tr>`;
+  };
+  return `<details class="rr-figure-detail"><summary>증권사별 발행어음 잔액과 2027년 전망 · 인가 9사</summary>
+    <div class="table-wrap"><table class="data-table" id="rr-issuer-balances">
+      <caption>발행어음만 집계 · 조 원 · 회사명을 누르면 분기보고서가 열립니다.</caption>
+      <thead><tr><th scope="col">증권사</th><th scope="col">2026년 9월 말<br>공시 잔액</th><th scope="col">2027년 말<br>전망</th><th scope="col">순증</th></tr></thead>
+      <tbody class="rr-new-issuers">
+        ${firms.filter(isNew).map(row).join('')}
+        <tr class="rr-subtotal"><th scope="row">2026년 인가 2사</th><td>${fmt(m.new2.q3)}</td><td>${fmt(m.new2.est)}</td><td>${signed(m.new2.delta,2)}</td></tr>
+      </tbody>
+      <tbody>${firms.filter(r=>!isNew(r)).map(row).join('')}</tbody>
+      <tfoot><tr><th scope="row">9사 합계</th><td>${fmt(m.noteQ3)}</td><td>${fmt(m.note27)}</td><td>${signed(m.noteDelta,2)}</td></tr></tfoot>
+    </table></div>
+    <p>삼성·메리츠는 2026년 9월에 인가받았습니다. 메리츠의 9월 말 잔액은 10월 판매 개시 전 수치입니다. 두 회사의 2027년 말 잔액은 각각 4조 원으로 가정했습니다.</p>
+    <p>위 그래프는 발행어음에 IMA 잔액(2026년 9월 말 ${fmt(m.imaQ3)}조 원, 2027년 말 전망 ${fmt(m.ima27)}조 원)을 더한 값입니다. <a href="#funding">회사별 전망 근거</a></p>
+  </details>`;
 }
 
 function renderReportMarket(D, m) {
@@ -736,14 +790,7 @@ function renderReportMarket(D, m) {
     <div class="rr-plot-legend">${chartKey(chartBlue,'확인된 잔액')}${chartKey(chartRust,'2027년 말 전망',true)}</div>
     ${chartSvg('rr-market-svg',description,lines+axis+labels+chartText(2,8,'조 원',{anchor:'start'}))}
     <p class="rr-figure-note">2026년 9월 말 <b>${fmt(m.totalQ3)}조 원</b>에서 2027년 말 <b>${fmt(m.total27,1)}조 원</b>으로, 15개월간 ${fmt(m.totalDelta,2)}조 원(${signed(m.totalGrowthPct,1)}%) 증가하는 전망입니다.</p>
-    <details class="rr-figure-detail"><summary>발행어음·IMA 잔액과 전망 가정</summary>
-      <div class="table-wrap"><table class="data-table"><caption>조 원 · 연도 표시는 연말 잔액</caption>
-        <thead><tr><th scope="col">시점</th><th scope="col">발행어음</th><th scope="col">IMA</th><th scope="col">합계</th></tr></thead>
-        <tbody>${years.map(row=>`<tr><th scope="row">${row.period}년</th><td>${fmt(row.promNote,1)}</td><td>${fmt(row.ima,1)}</td><td>${fmt(row.total,1)}</td></tr>`).join('')}
-        <tr><th scope="row">2026년 9월 말</th><td>${fmt(m.noteQ3)}</td><td>${fmt(m.imaQ3)}</td><td>${fmt(m.totalQ3)}</td></tr>
-        <tr><th scope="row">2027년 말 전망</th><td>${fmt(m.note27,1)}</td><td>${fmt(m.ima27,1)}</td><td>${fmt(m.total27,1)}</td></tr></tbody></table></div>
-      <p>발행어음 취급사는 2021년 4사, 2026년 9월 말 8사, 2027년 전망 9사입니다. 삼성·메리츠의 2027년 말 발행어음 잔액은 각각 4조 원, 평잔은 각각 2조 원으로 가정했습니다. <a href="#funding">수신 전망과 회사별 가정</a></p>
-    </details>
+    ${renderIssuerBalances(D,m)}
   </figure>`;
 }
 
@@ -903,11 +950,7 @@ export function renderRateResponseReport(D) {
         ${renderReportCurve(D)}
         ${renderReportGdp(evidence.gdp)}
       </div>
-      <aside class="rr-chart-interpret"><h3>단기금리와 장기금리가 다르게 움직이는 조건</h3>
-        <p>한국은행은 11월 26일 기준금리를 3.25%로 올렸습니다. 12월 9일 발표된 3분기 명목 GDP 증가율은 전년 동기 대비 29.7%였습니다. 이는 당시 경기 흐름을 사후에 확인하는 자료입니다.</p>
-        <p>전 분기 대비 명목 성장률은 1분기 10.5%에서 3분기 3.9%로 둔화했습니다. 시장이 호황의 지속성을 낮게 보거나 중장기 물가 안정을 예상하면 장기금리가 단기금리보다 덜 오를 수 있습니다.</p>
-        <p class="rr-source">${sourceLink(evidence.policy.decisionUrl,'한국은행 11.26 통화정책방향')} · ${sourceLink(evidence.gdp.url,'12.9 국민소득 잠정치')}</p>
-      </aside>
+      ${renderGrowthScenario(evidence)}
       ${renderBacktest(D)}
       ${renderRatePaths()}
     </section>
@@ -940,7 +983,7 @@ export function renderRateResponseReport(D) {
     <section class="panel rr-section" data-rr-panel="3" id="rr-sec-3">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">STEP 04 · 기업여신 경쟁과 금리차</div>
+          <div class="eyebrow">STEP 04 · 은행의 기업여신 확대와 정책자금</div>
           <h2>2026년 상반기 일반은행 원화대출 잔액 순증의 78.4%가 법인에 집중됐습니다</h2>
         </div>
         <span class="badge amber">04 / 09</span>
@@ -1022,7 +1065,6 @@ export function renderRateResponseReport(D) {
           <p class="muted" style="font-size:11.3px;margin-top:8px">법인 대출은 기업자금대출에서 개인사업자대출을 뺀 잔액입니다. 78.4%는 잔액 순증 41.6조 원 중 법인 순증 32.6조 원의 비중입니다. 연간과 반기의 기간 차이에 유의하세요.</p>
         </div>
       </div>
-      ${renderBankGap(evidence.bankRates)}
       ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
     </section>
 
@@ -1114,7 +1156,6 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
         <tr><th scope="row">은행 여신</th><td>일반은행 원화대출 잔액 순증의 업종별 배분. 2026년 상반기 법인기업(개인사업자 제외) 비중 78.4%입니다.</td><td>금융감독원 FISIS 20개 일반은행 · 2020.4Q~2026.2Q</td></tr>
-        <tr><th scope="row">은행 금리차</th><td>2026년 9~10월 예금은행 신규취급 기업대출금리와 저축성수신금리의 차이입니다.</td><td>${sourceLink(evidence.bankRates.url,'한국은행 가중평균금리')}</td></tr>
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
         <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 추가 원화 보유비용은 연 100bp입니다. 외화국채 인정으로 확보한 원화를 재투자하면 비용 차감 후 수익률이 현금보다 연 400bp 높다고 가정합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
@@ -1218,7 +1259,8 @@ export function bindRateResponseReport(D) {
         if (el !== editing) el.value = String(+values[key].toFixed(6));
       }
     }
-    get('rr-term-caption').innerHTML = termCaption(s);
+    get('rr-term-caption').innerHTML = termCaption(s,retail);
+    get('rr-term-basis').textContent = fundingBasis(s,retail).label;
     const terms = get('rr-term-rows');
     const next = termRows(s,retail);
     if (lastTerms !== next) {

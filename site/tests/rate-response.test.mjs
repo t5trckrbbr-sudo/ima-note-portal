@@ -188,13 +188,13 @@ test('policy phases come from actual changes, including unchanged quarters just 
   assert.equal(rows.find(r=>r.quarter==='202412').policy.toFixed(6),'3.184783');
 });
 
-test('dated sources separate nominal GDP and bank new business from the 15-month forecast', () => {
+test('dated sources separate nominal GDP and corporate balances from the 15-month forecast', () => {
   const html=renderRateResponseReport(D);
   for (const text of ['+6.3%', '+3.3%', '−0.1%', '867.3조', '12월 9일', '15개월간', '2026.1H 잔액 순증',
-    '4.49%', '4.55%', '3.45%', '3.62%', '104bp', '93bp', '−11bp', '120bp → 105bp']) {
+    '2026.12.02', '105bp', '3.10%', '4.15%']) {
     assert.ok(html.includes(text), text);
   }
-  for (const id of ['11067596','11067084','11066953','48103']) assert.ok(html.includes(id));
+  for (const id of ['11067596','11067084','48103']) assert.ok(html.includes(id));
   assert.doesNotMatch(html,/신규분|867\.5조|\b(?:NaN|undefined|Infinity)\b/);
   assert.equal(new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...html.matchAll(/\bid="/g)].length);
   assert.ok(html.includes('당사 실측치나 내부 한도를 뜻하지 않습니다'));
@@ -281,4 +281,44 @@ test('each report step pairs a primary chart with a different measure and its ac
   assert.match(figures[2][2],/61\.33조 원[\s\S]*89\.0조 원/);
   assert.match(figures[3][2],/17\.74조 원[\s\S]*26\.76조 원[\s\S]*66\.3%/);
   assert.equal((figures[3][2].match(/class="rr-issuer-row"/g)||[]).length,3);
+});
+
+test('STEP 02 connects growth to repricing, STEP 04 goes directly from corporate lending to the P5 loan', () => {
+  const report=renderRateResponseReport(D);
+  const step2=report.slice(report.indexOf('id="rr-gdp-growth"'),report.indexOf('id="rr-funding-backtest"'));
+  assert.match(step2,/전년 동기보다 <b>29\.7%[\s\S]*1분기 10\.5%[\s\S]*3\.9%/);
+  assert.match(step2,/반도체 수출[\s\S]*성과급과 배당[\s\S]*기준금리 \+30bp[\s\S]*3\.55% → 4\.05%[\s\S]*NIM −50bp[\s\S]*1,250억 원/);
+  assert.ok(report.includes('id="rr-growth-fund-loan"'));
+  assert.doesNotMatch(report,/rr-bank-gap|저축성수신금리|은행 금리차|11066953/);
+});
+
+test('STEP 03 discloses nine comparable balances with 2026 entrants first and IMA kept separate', () => {
+  const report=renderRateResponseReport(D);
+  const panel=report.slice(report.indexOf('id="rr-market-balance"'),report.indexOf('id="rr-issuer-growth"'));
+  const details=panel.slice(panel.indexOf('<details'));
+  assert.doesNotMatch(details,/<th scope="row">202[1-5]년|연도 표시는 연말/);
+  assert.match(details,/2026년 9월 말[\s\S]*2027년 말[\s\S]*20261116001244[^>]*>삼성증권.*0\.24.*4\.00.*\+3\.76[\s\S]*20261116001503[^>]*>메리츠증권.*0\.00.*4\.00.*\+4\.00/);
+  assert.match(details,/2026년 인가 2사.*0\.24.*8\.00.*\+7\.76/);
+  assert.match(details,/9사 합계.*57\.24.*84\.00.*\+26\.76[\s\S]*10월 판매 개시 전[\s\S]*IMA 잔액.*4\.09조 원.*5\.00조 원/);
+  const rows=[...details.matchAll(/<tr data-issuer="(\w+)">(.+?)<\/tr>/g)];
+  assert.equal(rows.length,9);
+  for (const firm of D.promNoteDart202609) {
+    const row=rows.find(r=>r[1]===firm.key)[2];
+    assert.ok(row.includes('rcpNo='+firm.rceptNo));
+    const forecast=D.ib9FirmsCuriosityChain.find(r=>r.key===firm.key).est27ModelNoteTril;
+    assert.ok(row.includes('<td>'+firm.promNoteTril.toFixed(2)+'</td><td>'+forecast.toFixed(2)+'</td>'));
+  }
+});
+
+test('STEP 06 leads with the current KIS tenor curve and a net one-year conversion example', () => {
+  const report=renderRateResponseReport(D);
+  const step=report.slice(report.indexOf('id="rr-sec-5"'),report.indexOf('id="rr-sec-6"'));
+  assert.doesNotMatch(step,/rr-reprice|2\.85% →|4\.05% →|120bp →/);
+  assert.match(step,/1년물보다 105bp[\s\S]*2026\.12\.02[\s\S]*id="rr-kis-yield-curve"/);
+  const curve=step.split('id="rr-kis-yield-curve"')[1].split('</figure>')[0];
+  assert.deepEqual([...curve.matchAll(/<text [^>]+>([\d.]+%)<\/text>/g)].map(m=>m[1]),['3.10%','3.10%','3.60%','3.95%','4.15%']);
+  for(const label of ['수시','7~90일','91~180일','181~270일','271~365일','9개월~1년']) assert.ok(curve.includes(label));
+  assert.match(step,/1년물 2\.50조 원.*연 \+237\.5억 원[\s\S]*전체 조달금리 10\.5bp 하락.*이자 절감 262\.5억 원 − 추가 원화 보유비용 25억 원/);
+  assert.match(step,/<details class="rr-disclosure" id="rr-term-comparison">[\s\S]*선발 4사 · 업권 만기 가중[\s\S]*rr-term-rows/);
+  assert.equal((step.match(/data-rr-term=/g)||[]).length,5);
 });
