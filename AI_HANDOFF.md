@@ -9,6 +9,12 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026-12-12 대출 비중과 발행어음 만기 분포
+
+- [STEP 04](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)에서는 상반기·연간 순증 기여도와 잔액 비중을 FISIS 원 단위 금액으로 계산합니다. 기업계는 소호와 법인의 소계입니다. 순감한 항목이 있으면 다른 항목의 기여도가 100%를 넘을 수 있습니다.
+- [STEP 06](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=funding-mix#rate-response)은 수신·NIM 탭과 같은 `shortYieldCurveAndMaturity.maturityBuckets26Q1`을 사용합니다. 업권 수시물 추정 범위 45~50%는 3개월 이하 잔액 비중 63.4%에 포함됩니다. 50%에서 60%로 늘리는 가정은 STEP 06·07 입력과 연동됩니다.
+- 변경 직전 버전은 Sites 48과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v48-20261212)에 보관합니다.
+
 ## 2026-12-12 STEP 04 대출 잔액과 STEP 05 국고채 금리
 
 - [STEP 04 대출 흐름](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)의 기본 화면은 국민·신한·하나·우리은행의 2020~2026년 각 상반기 순증입니다. 연간 순증은 2020~2025년, 잔액은 각 연말과 2026년 6월 말을 비교합니다. `rateResponseEvidence.majorBankLoans`에는 2019년 말부터 금감원 FISIS SA047 원 단위 잔액을 보관합니다.

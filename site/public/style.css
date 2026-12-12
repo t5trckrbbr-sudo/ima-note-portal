@@ -1341,10 +1341,39 @@ tr[data-xray]{cursor:pointer}
   content:""; display:inline-block; background:var(--loan-color); width:.68rem; height:.68rem; margin-right:.38rem; border-radius:.14rem}
 .rr-major-chart tbody tr:last-child {background:#edf6ff; color:#003f79; font-weight:750}
 .rr-major-chart tbody tr:hover {background:#ecf4fb}
-.rr-major-cell {display:grid; grid-template-columns:minmax(0,1fr) 3.45rem; align-items:center; gap:.4rem}
+.rr-major-cell {display:grid; grid-template-columns:minmax(0,1fr) 3.85rem; align-items:center; gap:.4rem; line-height:1.35}
 .rr-major-axis {position:relative; display:block; background:#edf1f6; height:.68rem; border-radius:.12rem; print-color-adjust:exact; -webkit-print-color-adjust:exact}
 .rr-major-axis::before {content:""; position:absolute; left:var(--axis); top:-.16rem; bottom:-.16rem; border-left:1px solid #718599}
 .rr-major-axis i {position:absolute; inset-block:0; background:var(--loan-color); border-radius:.1rem}
+.rr-major-scroll {max-width:100%; overflow-x:auto}
+.rr-major-chart {min-width:23rem}
+.rr-major-chart tbody :is(td,th) {padding-block:.34rem}
+.rr-major-chart .rr-major-business {width:6.15rem; box-sizing:border-box; border-left:1px solid #d8e4ef}
+.rr-major-chart thead th.rr-major-business {text-align:right}
+.rr-major-chart .rr-major-business .rr-major-cell {display:block}
+.rr-major-value {display:block}
+.rr-major-value small {display:block; color:#3d5871; font-size:.88rem; font-weight:600}
+.rr-major-chart tr:last-child .rr-major-value small {color:#00549c; font-weight:750}
+.rr-major-scroll:focus-visible {outline:3px solid #2986d6; outline-offset:2px}
+.rr-page .rr-major .rr-share-note {font-size:.86rem; color:#47617a; line-height:1.55; margin:.55rem 0 0}
+@container (min-width:66rem) {
+  .rr-major-chart :is(td,th) {padding-inline:.65rem}
+  .rr-major-chart .rr-major-cell {grid-template-columns:minmax(0,1fr) auto; gap:.25rem}
+  .rr-major-chart .rr-major-value {display:inline-grid; grid-template-columns:3.4rem 4.05rem; column-gap:.25rem; align-items:baseline}
+  .rr-major-chart .rr-major-business {width:9.35rem}
+}
+@container (max-width:47rem) {
+  .rr-major-chart .rr-major-business {width:4.4rem}
+}
+@container (max-width:34rem) {
+  .rr-major-chart .rr-major-business {width:3.9rem}
+  .rr-major-chart .rr-major-value small {font-size:.8rem}
+}
+@container (max-width:27rem) {
+  .rr-major-chart th:first-child {position:sticky; left:0; background:#fff; z-index:1}
+  .rr-major-chart thead th:first-child {background:#f2f6fa}
+  .rr-major-chart tbody tr:last-child th {background:#edf6ff}
+}
 .rr-major-stock {padding:.95rem 1.1rem; margin-top:1rem; background:#f5f8fb; border-radius:.5rem; color:#153553}
 .rr-major-stock h4 {margin:0; display:flex; align-items:baseline; gap:.1rem 1rem; justify-content:space-between; flex-wrap:wrap; font-size:1rem}
 .rr-major-stock strong {font-size:1.32rem}
@@ -1377,7 +1406,7 @@ tr[data-xray]{cursor:pointer}
 .rr-loan-balances .rr-loan-scope[open] summary {padding-left:0}
 @container (max-width:47rem) {
   .rr-major-chart th:first-child {width:5rem}
-  .rr-major-chart tr>:last-child {width:4.2rem}
+  .rr-major-chart tr>:last-child {width:4.85rem}
   .rr-major-chart :is(td,th) {padding:.45rem .3rem}
   .rr-major-cell {grid-template-columns:1fr; gap:.36rem; font-size:.95rem}
   .rr-major-axis {height:.42rem}
@@ -1388,8 +1417,8 @@ tr[data-xray]{cursor:pointer}
 @container (max-width:34rem) {
   .rr-major-switch {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%}
   .rr-major-switch button {padding:.55rem .12rem; font-size:.88rem}
-  .rr-major-chart th:first-child {width:4rem}
-  .rr-major-chart tr>:last-child {width:3.55rem}
+  .rr-major-chart th:first-child {width:3.25rem; white-space:normal}
+  .rr-major-chart tr>:last-child {width:4rem}
   .rr-major-chart :is(td,th),.rr-major-chart .rr-major-cell {font-size:.89rem; padding-inline:.12rem}
   .rr-major-chart thead span::before {display:none}
   .rr-major-stock {padding:.7rem}
@@ -1399,9 +1428,49 @@ tr[data-xray]{cursor:pointer}
   .rr-major-stock dd {margin:0; font-size:1.04rem}
 }
 @container (max-width:22rem) {
-  .rr-major-chart th:first-child {width:3.5rem; white-space:normal; overflow-wrap:anywhere}
-  .rr-major-chart tr>:last-child {width:3.45rem}
   .rr-major-chart :is(td,th),.rr-major-chart .rr-major-cell {padding-inline:.05rem; letter-spacing:-.025em}
+}
+.rr-note-mix {padding:1rem 1.15rem .7rem; color:#163454; border:1px solid #d5e2ed; border-radius:.65rem; background:white}
+.rr-note-mix h3 {display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.25rem .75rem; margin:0; font-size:1.12rem}
+.rr-note-mix h3 span {font-size:.9rem; color:#53687b; font-weight:500}
+.rr-note-mix dl {display:grid; grid-template-columns:1fr 1.1fr 1.35fr; background:#f3f7fb; border-radius:.5rem; margin:.8rem 0 0}
+.rr-note-mix dl div {padding:.68rem 1rem}
+.rr-note-mix dl dd {font-variant-numeric:tabular-nums}
+.rr-note-mix dl div:nth-child(2) {border-left:1px solid #d6e2ef}
+.rr-note-mix dl div:last-child {background:#e8f6f2; color:var(--rr-green); border-radius:.5rem}
+.rr-note-mix dt {font-size:.94rem; font-weight:550}
+.rr-note-mix dd {margin:.24rem 0 0; font-size:clamp(1.2rem,2.65cqw,1.58rem); font-weight:750}
+.rr-note-mix dl div:not(:last-child) dd {color:var(--rr-blue)}
+.rr-note-mix dd small {display:inline-block; font-size:.92rem}
+.rr-section .rr-note-mix summary {font-size:.96rem; line-height:1.5}
+.rr-note-mix summary:focus-visible {outline:3px solid #2986d6; outline-offset:2px}
+.rr-note-mix details {border:0; padding:0; margin-top:.55rem}
+.rr-note-mix table {width:100%; border-collapse:collapse; text-align:right; font-size:.96rem; line-height:1.45}
+.rr-note-mix caption {padding:.7rem 0 .45rem; text-align:left; font-weight:650}
+.rr-note-mix :is(th,td) {padding:.5rem .75rem; border-bottom:1px solid #dbe5ef}
+.rr-note-mix th:first-child {text-align:left}
+.rr-note-mix :is(thead,tfoot) {background:#f3f7fb; font-weight:700}
+.rr-note-mix tbody th {font-weight:500}
+.rr-note-mix td {white-space:nowrap}
+.rr-note-mix td span {display:inline-block; vertical-align:middle; width:clamp(4rem,20cqw,18rem); margin-right:.7rem; background:#e7eff7; border-radius:3px; overflow:hidden}
+.rr-note-mix td i {display:block; height:.52rem; background:var(--rr-blue)}
+.rr-note-mix tr:nth-child(n+3) td i {background:#7196b8}
+.rr-note-mix .rr-source {margin-bottom:.35rem; padding-top:.6rem; border-top:1px solid #dae4ed}
+@container (max-width:46rem) {
+  .rr-note-mix dl {grid-template-columns:1fr 1fr}
+  .rr-note-mix dl div {padding:.65rem .75rem}
+  .rr-note-mix dl div:last-child {grid-column:1/-1; display:flex; align-items:baseline; flex-wrap:wrap; gap:.1rem .55rem; justify-content:space-between}
+  .rr-note-mix dl div:last-child dd {margin:0}
+}
+@container (max-width:35rem) {
+  .rr-note-mix {padding:.8rem .7rem .5rem}
+  .rr-note-mix dl {grid-template-columns:1fr}
+  .rr-note-mix dl div {display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.1rem .35rem; padding:.5rem .65rem}
+  .rr-note-mix dl div:nth-child(2) {border-left:0; border-top:1px solid #d6e2ef}
+  .rr-note-mix dd {margin:0}
+  .rr-note-mix table {font-size:.88rem}
+  .rr-note-mix :is(th,td) {padding:.44rem .24rem}
+  .rr-note-mix td span {display:none}
 }
 .rr-major-lead {margin:.5rem 0 1rem}
 .rr-major-lead b {color:#004982}

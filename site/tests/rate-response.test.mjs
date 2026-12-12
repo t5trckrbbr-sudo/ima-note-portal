@@ -387,18 +387,43 @@ test('STEP 04 shows comparable Jan–Jun changes, negative values, full years an
   assert.ok(main.includes('data-loan-series="half" id="rr-major-half">'));
   for(const key of ['stock','annual']) assert.ok(main.includes(`data-loan-series="${key}" id="rr-major-${key}" hidden`));
   const raw=plain(main);
-  assert.match(raw,/2020 \+14\.3 \+12\.5 \+21\.4 \+48\.3.*2023 −11\.5 −0\.4 \+23\.6 \+11\.7/);
-  assert.match(raw,/2025 \+12\.2 −3\.5 \+9\.6 \+18\.3 2026 \+4\.5 \+0\.3 \+25\.4 \+30\.2/);
-  assert.match(raw,/2020\.12 543\.8 229\.1 237\.1 1,010\.0.*2026\.06 626\.4 266\.6 449\.3 1,342\.3/);
+  assert.match(raw,/2020 \+14\.3 29\.6% \+12\.5 25\.9% \+21\.4 44\.4% \+34\.0 70\.4% \+48\.3/);
+  assert.match(raw,/2023 −11\.5 −98\.4% −0\.4 −3\.6% \+23\.6 202\.0% \+23\.2 198\.4% \+11\.7/);
+  assert.match(raw,/2025 \+12\.2 66\.4% −3\.5 −19\.0% \+9\.6 52\.6% \+6\.1 33\.6% \+18\.3/);
+  assert.match(raw,/2026 \+4\.5 15\.0% \+0\.3 0\.9% \+25\.4 84\.2% \+25\.7 85\.0% \+30\.2/);
+  assert.match(raw,/2020\.12 543\.8 53\.8% 229\.1 22\.7% 237\.1 23\.5% 466\.2 46\.2% 1,010\.0/);
+  assert.match(raw,/2026\.06 626\.4 46\.7% 266\.6 19\.9% 449\.3 33\.5% 715\.9 53\.3% 1,342\.3/);
   assert.match(raw,/2026년 6월 말 세 항목 잔액 1,342\.3조 원 가계 46\.7% 626\.4조 원 소호 19\.9% 266\.6조 원 법인 33\.5% 449\.3조 원/);
   assert.match(raw,/법인 잔액 비중은 2020년 말 23\.5%에서 2026년 6월 말 33\.5%.*공공·기타 16\.8조 원.*1,359\.1조 원/);
   assert.match(raw,/주택담보대출 순증.*\+11\.8조.*\+0\.5조.*대기업대출 순증.*\+6\.1조.*\+16\.3조/);
   assert.match(raw,/소호와 법인을 합친 기업대출 순증은 25\.7조 원\(85\.0%\)/);
   assert.match(raw,/생산적 금융.*발행어음·IMA 사업자.*모험자본.*가산금리/);
-  assert.doesNotMatch(raw,/3,892\.1|56\.6%|78\.4%|−0\.00(?:\s|$)|NaN|undefined/);
+  // 56.6% also occurs in the four banks' 2024 annual series. Exclude the broad-market trend by its label and pair.
+  assert.doesNotMatch(raw,/3,892\.1|49\.9% → 56\.6%|78\.4%|−0\.00(?:\s|$)|NaN|undefined/);
   const positions=[...main.matchAll(/style="left:([\d.]+)%;width:([\d.]+)%"/g)];
   assert.equal(positions.length, 3*(7+6+7)+6);
   for(const [,x,w] of positions) assert.ok(+x>=0 && +w>=0 && +x + +w <=100.000001);
+});
+
+test('STEP 04 computes shares before rounding and counts business only once in all 20 rows', () => {
+  const html = loanStep(D);
+  const {series} = majorBankLending(D.rateResponseEvidence.majorBankLoans);
+  for (const [key,periods] of Object.entries(series)) {
+    const panel = html.split(`id="rr-major-${key}"`)[1].split('</table>')[0];
+    assert.match(plain(panel), /가계 소호 법인 기업계 합계/);
+    assert.ok(panel.includes(key==='stock' ? '잔액 비중' : '순증 기여도'));
+    const rows = [...panel.matchAll(/<tr><th scope="row">(.+?)<\/th>([\s\S]*?)<\/tr>/g)];
+    assert.equal(rows.length,periods.length);
+    for (const [i,[date,r]] of periods.entries()) {
+      const [,label,cells] = rows[i];
+      assert.equal(label,date);
+      const business = r.soho + r.corporate;
+      const expected = [r.household,r.soho,r.corporate,business].map(n =>
+        (n*100/(r.household+business)).toFixed(1).replace('-','−') + '%');
+      assert.deepEqual([...cells.matchAll(/<small>(.*?)<\/small>/g)].map(m=>m[1]),expected);
+    }
+  }
+  assert.match(html,/감소한 항목이 있으면 다른 항목은 100%를 넘을 수 있습니다/);
 });
 
 test('STEP 04 uses BOK household credit consistently and treats borrower migration as a hypothesis', () => {
@@ -523,7 +548,28 @@ test('STEP 05 distinguishes ordinary refinancing from running a competing promot
 });
 
 
-test('STEP 06 leads with the current KIS tenor curve and a net one-year conversion example', () => {
+test('STEP 06 distinguishes estimated demand, the overlapping short bucket and the adjustable scenario', () => {
+  const mix = d => renderRateResponseReport(d).split('id="rr-sec-5"')[1].split('id="rr-kis-terms"')[0];
+  assert.ok(!mix({...D,shortYieldCurveAndMaturity:null}).includes('rr-note-mix'));
+  const [intro,expanded] = mix(D).split('<details class="rr-disclosure" id="rr-mix-detail">');
+  assert.match(plain(intro),/업권 잔액 기준 · 만기 통계 2026년 3월 말 수시물 추정 비중 45~50% 3개월 이하 · 수시물 포함 63\.4% 수시물 비중 확대 가정 50% → 60% \(\+10%p\)/);
+  assert.doesNotMatch(intro,/하나증권|신한투자증권|29\.25조 원|CMA 잔액/);
+  const m = D.shortYieldCurveAndMaturity.maturityBuckets26Q1;
+  const total = m.buckets.reduce((sum,b)=>sum+b.amountEok,0);
+  assert.equal(total,m.totalEok);
+  const short = m.buckets.slice(0,2).reduce((sum,b)=>sum+b.amountEok,0);
+  assert.equal(+(100*short/total).toFixed(1),m.under3mSharePct);
+  assert.match(plain(expanded),/29\.25조 원 53\.7% .*5\.25조 원 9\.6% .*9\.07조 원 16\.7% .*10\.86조 원 20\.0% 합계 54\.43조 원 100%/);
+  assert.match(plain(expanded),/34\.50조 원.*CMA 잔액\(21\.0~24\.5조 원\).*출시 초기 사례.*하나증권 약 10%.*신한투자증권 약 50%/);
+  assert.ok(expanded.includes('href="?q=guide-yield-curve-short-funding#questions"'));
+  const copy = structuredClone(D);
+  Object.assign(copy.shortYieldCurveAndMaturity.maturityBuckets26Q1,{
+    estimatedDemandShareRangePct:[44,50],under3mSharePct:62.8,cmaNoteBalanceRangeTril:[21,24.2]
+  });
+  assert.match(plain(mix(copy)),/44~50% .*62\.8% .*50% → 60% .*21\.0~24\.2조 원/);
+});
+
+test('STEP 06 shows the current KIS tenor curve and a net one-year conversion example', () => {
   const report=renderRateResponseReport(D);
   const step=report.slice(report.indexOf('id="rr-sec-5"'),report.indexOf('id="rr-sec-6"'));
   assert.doesNotMatch(step,/rr-reprice|2\.85% →|4\.05% →|120bp →/);

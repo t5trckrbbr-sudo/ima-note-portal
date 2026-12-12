@@ -532,6 +532,40 @@ function bindPeerQuotes(root) {
   }
 }
 
+function demandScenario(s) {
+  const base = RATE_RESPONSE_DEFAULTS.baseDemandPct;
+  return `${base}% → ${compact(s.targetDem)}% <small>(${delta(s.targetDem - base)}%p)</small>`;
+}
+
+function renderFundingMix(s, D) {
+  const m = D.shortYieldCurveAndMaturity?.maturityBuckets26Q1;
+  if (!m) return '';
+  const demand = m.estimatedDemandShareRangePct.join('~') + '%';
+  const shortEok = m.buckets[0].amountEok + m.buckets[1].amountEok;
+  const balance = eok => fmt(eok/10000,2) + '조 원';
+  return `<article class="rr-note-mix" id="rr-note-mix" aria-labelledby="rr-mix-title">
+    <h3 id="rr-mix-title">발행어음의 절반가량은 이미 수시물입니다 <span>업권 잔액 기준 · 만기 통계 2026년 3월 말</span></h3>
+    <dl>
+      <div><dt>수시물 추정 비중</dt><dd>${demand}</dd></div>
+      <div><dt>3개월 이하 · 수시물 포함</dt><dd>${fmt(m.under3mSharePct,1)}%</dd></div>
+      <div><dt>수시물 비중 확대 가정</dt><dd id="rr-mix-scenario">${demandScenario(s)}</dd></div>
+    </dl>
+    <details class="rr-disclosure" id="rr-mix-detail">
+      <summary>만기별 잔액과 수시물 추정 근거 · 증권사 사례 보기</summary>
+      <table>
+        <caption>업권 발행어음 만기 분포 · ${m.basePeriod}</caption>
+        <thead><tr><th scope="col">만기</th><th scope="col">잔액</th><th scope="col">전체 비중</th></tr></thead>
+        <tbody>${m.buckets.map(b=>`<tr><th scope="row">${b.bucket}</th><td>${balance(b.amountEok)}</td>
+          <td><span aria-hidden="true"><i style="width:${b.sharePct}%"></i></span>${fmt(b.sharePct,1)}%</td></tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row">합계</th><td>${balance(m.totalEok)}</td><td>100%</td></tr></tfoot>
+      </table>
+      <p><b>3개월 이하 ${fmt(m.under3mSharePct,1)}%</b>는 첫 두 구간의 잔액(${balance(shortEok)})을 전체 잔액으로 나눈 값입니다. 1개월 이하에는 수시물과 단기 약정물이 함께 들어갑니다.</p>
+      <p><b>수시물 ${demand}</b>는 금융투자협회의 발행어음형 CMA 잔액(${m.cmaNoteBalanceRangeTril.map(n=>fmt(n,1)).join('~')}조 원)에 일반계좌와 법인 수시물 추정액을 더해 산정했습니다. 아래 계산에서는 당사 수시물 비중을 업권 추정 범위 상단인 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%로 가정합니다.</p>
+      <p class="rr-source"><b>출시 초기 사례</b> · 수시물 비중은 하나증권 약 10%, 신한투자증권 약 50%로 추정했습니다. 회사마다 집계 시점이 달라 현재 잔액 기준으로 비교하기 어렵습니다. <a href="?q=guide-yield-curve-short-funding#questions" data-qa-jump="guide-yield-curve-short-funding">수시물과 기간물 구성 Q&amp;A →</a></p>
+    </details>
+  </article>`;
+}
+
 function renderTermAnalysis(s, D) {
   const retail = D.rateResponseEvidence.kisRetail;
   const gap = transitionByTerm(s,retail).at(-1).gapBp;
@@ -540,7 +574,7 @@ function renderTermAnalysis(s, D) {
     ${renderKisCurve(retail)}
     <div class="rr-sim-controls" aria-label="기간물 전환 가정">
       <label>발행어음 <input type="number" id="rr-term-total" min="1" max="100" step="0.01" value="${s.totalTril}">조 원</label>
-      <label>수시물 50%에서 <input type="number" id="rr-term-dem" min="50" max="80" step="1" value="${s.targetDem}">%로</label>
+      <label>수시물 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 <input type="number" id="rr-term-dem" min="${RATE_RESPONSE_DEFAULTS.baseDemandPct}" max="80" step="1" value="${s.targetDem}">%로</label>
       <button class="btn" type="button" data-rr-reset>기본 예시 복원</button>
     </div>
     <div id="rr-term-caption" class="rr-term-result" aria-live="polite">${termCaption(s,retail)}</div>
@@ -981,18 +1015,23 @@ function renderMajorSeries(key, rows) {
     annual:'각 연도 1~12월 순증 · 2025년까지',
     stock:'2020~2025년 말과 2026년 6월 말 잔액'
   }[key];
-  const cell = (k,n) => `<td class="rr-major-${k}">
-    <div class="rr-major-cell">
-      <span class="rr-major-axis" aria-hidden="true"><i style="left:${100*(Math.min(n,0)-low)/range}%;width:${100*Math.abs(n)/range}%"></i></span>
-      <span>${value(n)}</span>
+  const cell = (k,row) => {
+    const n = row[k];
+    const bar = k==='business' ? '' : `<span class="rr-major-axis" aria-hidden="true"><i style="left:${100*(Math.min(n,0)-low)/range}%;width:${100*Math.abs(n)/range}%"></i></span>`;
+    return `<td class="rr-major-${k}"><div class="rr-major-cell">${bar}
+      <span class="rr-major-value">${value(n)} <small>${loanShare(row,k).replace('-', '−')}</small></span>
     </div></td>`;
+  };
   return `<div data-loan-series="${key}" id="rr-major-${key}"${key==='half'?'':' hidden'}>
-    <table class="rr-major-chart" style="--axis:${zero}%">
-      <caption>${subtitle} · 조 원</caption>
-      <thead><tr><th scope="col">${stock?'시점':'연도'}</th>${bankCategories.map(([k,label]) =>
-        `<th scope="col" class="rr-major-${k}"><span>${label}</span></th>`).join('')}<th scope="col">합계</th></tr></thead>
-      <tbody>${rows.map(([date,row]) => `<tr><th scope="row">${date}</th>${bankCategories.map(([k]) => cell(k,row[k])).join('')}<td>${value(row.total)}</td></tr>`).join('')}</tbody>
-    </table>
+    <div class="rr-major-scroll">
+      <table class="rr-major-chart" style="--axis:${zero}%">
+        <caption>${subtitle} · 조 원 · ${stock?'잔액 비중':'순증 기여도'}</caption>
+        <thead><tr><th scope="col">${stock?'시점':'연도'}</th>${bankCategories.map(([k,label]) =>
+          `<th scope="col" class="rr-major-${k}"><span>${label}</span></th>`).join('')}<th scope="col" class="rr-major-business">기업계</th><th scope="col">합계</th></tr></thead>
+        <tbody>${rows.map(([date,row]) => `<tr><th scope="row">${date}</th>${bankCategories.map(([k]) => cell(k,row)).join('')}${cell('business',row)}<td>${value(row.total)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    ${stock?'':'<p class="rr-share-note">순증 기여도는 각 항목의 증감액을 전체 순증액으로 나눈 값입니다. 감소한 항목이 있으면 다른 항목은 100%를 넘을 수 있습니다.</p>'}
   </div>`;
 }
 
@@ -1025,7 +1064,7 @@ function renderMajorLoans(major, url) {
     <figcaption>
       <div>
         <h3>국민·신한·하나·우리은행 원화대출</h3>
-        <p>기업대출을 소호(개인사업자)와 법인으로 나눴습니다. 비중은 가계·소호·법인 합계 기준입니다.</p>
+        <p>기업계는 소호(개인사업자)와 법인의 합입니다. 비중은 가계와 기업을 합친 금액 기준입니다.</p>
       </div>
       <div class="rr-major-switch" role="group" aria-label="4대 은행 대출 집계 기준">
         ${bankPeriods.map(([key,label]) => `<button type="button" data-loan-period="${key}" aria-pressed="${key==='half'}" aria-controls="rr-major-${key}">${label}</button>`).join('')}
@@ -1503,7 +1542,8 @@ export function renderRateResponseReport(D) {
     </section>
 
     <section class="panel rr-section" data-rr-panel="5" id="rr-sec-5">
-      <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2>어떤 기간물을 수시물로 바꾸면 조달비가 줄어들까?</h2></div><span class="badge green">06 / 09</span></div>
+      <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2 tabindex="-1">어떤 기간물을 수시물로 바꾸면 조달비가 줄어들까?</h2></div><span class="badge green">06 / 09</span></div>
+      ${renderFundingMix(sim, D)}
       ${renderTermAnalysis(sim, D)}
       <details class="rr-disclosure" id="rr-market-compare"><summary>선발 4사 기준으로 비교하기 · 만기 가중과 1년물</summary>
         <div class="rr-grid2">
@@ -1579,6 +1619,7 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">전 금융권 대출</th><td>가계대출(판매신용 제외)과 기업대출(개인사업자 포함, 금융·보험업 제외). 상반기 순증은 6월 말과 전년 말 잔액의 차이입니다. 가계부채DB의 소호 추정치는 별도로 표시합니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용')} · ${sourceLink(evidence.loanMarket.sources.march,'3월 금융안정 상황')} · ${sourceLink(evidence.loanMarket.sources.september,'9월 금융안정 상황')}</td></tr>
         <tr><th scope="row">은행권과 12개 은행</th><td>두 범위에서 기업대출을 소호와 법인으로 나눕니다. 대상 은행과 포함하는 대출의 범위가 다릅니다.</td><td>${sourceLink(evidence.loanMarket.sources.banks,'한국은행 금융시장 동향')} · ${sourceLink(evidence.bankLoans.url,'FISIS SA047')}</td></tr>
         <tr><th scope="row">국고채 3년물</th><td>연초와 최근 거래일의 최종호가수익률을 비교합니다.</td><td>${[evidence.ktb3y.first,evidence.ktb3y.latest].map(q => sourceLink(q.url, '연합뉴스 ' + q.date)).join(' · ')}</td></tr>
+        <tr><th scope="row">발행어음 만기 구성</th><td>3개월 이하는 2026년 3월 말 업권 전체 잔액 기준입니다. 수시물 비중은 발행어음형 CMA와 일반·법인 수시물로 추정했습니다.</td><td>금감원 국회 정무위원회 제출 자료 · 금융투자협회 CMA 통계</td></tr>
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
         <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 추가 원화 보유비용은 연 100bp입니다. 외화국채 인정으로 확보한 원화를 재투자하면 비용 차감 후 수익률이 현금보다 연 400bp 높다고 가정합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
@@ -1668,7 +1709,7 @@ export function bindRateResponseReport(D) {
   window.addEventListener('resize', measureHeader);
   window.addEventListener('resize', track);
   syncView(0,false);
-  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');
@@ -1692,6 +1733,7 @@ export function bindRateResponseReport(D) {
     premiumBalanceTril: ['rr-premium-book'], premiumBp: ['rr-premium-bp'],
     stressPct: ['rr-outflow'], otherKrwEok: ['rr-other-krw'], safetyEok: ['rr-safety']
   };
+  const mixScenario = get('rr-mix-scenario');
   const data = {};
   let lastTerms = '';
   const update = (editing = null) => {
@@ -1705,6 +1747,7 @@ export function bindRateResponseReport(D) {
         if (el !== editing) el.value = String(+values[key].toFixed(6));
       }
     }
+    if (mixScenario) mixScenario.innerHTML = demandScenario(s);
     get('rr-term-caption').innerHTML = termCaption(s,retail);
     get('rr-term-basis').textContent = fundingBasis(s,retail).label;
     const terms = get('rr-term-rows');
