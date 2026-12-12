@@ -6,6 +6,7 @@ import { resolveXraySpec } from '../public/xray.js';
 import { renderDetail } from '../public/details.js';
 import {
   backtestFundingRate,
+  majorBankLending,
   assessLiquidity,
   transitionByTerm,
   renderSimSummaryHtml,
@@ -44,6 +45,7 @@ test('#rate-response storyline report renders all 9 steps, 2027 89T forecast com
     '89.0조',
     '17.74조 원',
     '66.3%',
+    '84.2%',
     '56.6%',
     '78.4%',
     '개인사업자 제외',
@@ -342,16 +344,87 @@ test('STEP 03 discloses nine comparable balances with 2026 entrants first and IM
 const loanStep = data => renderRateResponseReport(data).split('id="rr-sec-3"')[1].split('id="rr-sec-4"')[0];
 const plain = markup => markup.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 
+test('STEP 04 uses the same four institutions from 2019 year-end and does not double-count SOHO', () => {
+  const source = D.rateResponseEvidence.majorBankLoans;
+  assert.deepEqual(source.banks.map(b => b.name),['국민은행','신한은행','하나은행','우리은행']);
+  assert.equal(new Set(source.banks.map(b => b.financeCd)).size,4);
+  const months = ['201912', ...Array.from({length:6},(_,i)=>[2020+i+'06',2020+i+'12']).flat(), '202606'];
+  for (const b of source.banks) {
+    assert.deepEqual(b.balances.map(r => r.month),months);
+    for (const r of b.balances) {
+      assert.equal(r.krwTotal, r.household + r.business + r.other);
+      assert.ok(r.mortgage <= r.household && r.large + r.soho <= r.business);
+    }
+  }
+  const {prior,half,june,byBank,series} = majorBankLending(source);
+  assert.equal(june.total,1342306744000000);
+  assert.equal(june.krwTotal,1359116723000000);
+  assert.deepEqual([june.household,june.soho,june.corporate],[626404072000000,266590819000000,449311853000000]);
+  assert.deepEqual([prior.household,prior.soho,prior.corporate,prior.total],[12163963000000,-3485757000000,9627384000000,18305590000000]);
+  assert.deepEqual([half.household,half.soho,half.corporate,half.total],[4533510000000,258078000000,25448618000000,30240206000000]);
+  assert.equal(byBank.filter(b=>b.half.household<b.prior.household && b.half.corporate>b.prior.corporate).length,4);
+  assert.deepEqual(series.half.map(([year])=>year),['2020','2021','2022','2023','2024','2025','2026']);
+  assert.equal(series.annual.length,6);
+  assert.equal(series.stock.at(-1)[0],'2026.06');
+  for(const [,r] of Object.values(series).flat()){
+    assert.equal(r.household + r.soho + r.corporate, r.total);
+    assert.equal(r.total + r.other, r.krwTotal);
+    assert.equal(r.corporate + r.soho, r.business);
+  }
+  const mod=structuredClone(source);
+  mod.banks[0].balances.at(-1).soho+=1e12;
+  const moved=majorBankLending(mod);
+  assert.equal(moved.june.corporate,june.corporate-1e12);
+  assert.equal(moved.half.soho,half.soho+1e12);
+  assert.equal(moved.half.total,half.total);
+  assert.deepEqual(moved.prior,prior);
+});
+
+test('STEP 04 shows comparable Jan–Jun changes, negative values, full years and a separate June stock', () => {
+  const step=loanStep(D);
+  const main=step.split('id="rr-loan-balances"')[0];
+  assert.match(plain(main),/법인 비중 52\.6% → 84\.2%/);
+  assert.ok(main.includes('data-loan-series="half" id="rr-major-half">'));
+  for(const key of ['stock','annual']) assert.ok(main.includes(`data-loan-series="${key}" id="rr-major-${key}" hidden`));
+  const raw=plain(main);
+  assert.match(raw,/2020 \+14\.3 \+12\.5 \+21\.4 \+48\.3.*2023 −11\.5 −0\.4 \+23\.6 \+11\.7/);
+  assert.match(raw,/2025 \+12\.2 −3\.5 \+9\.6 \+18\.3 2026 \+4\.5 \+0\.3 \+25\.4 \+30\.2/);
+  assert.match(raw,/2020\.12 543\.8 229\.1 237\.1 1,010\.0.*2026\.06 626\.4 266\.6 449\.3 1,342\.3/);
+  assert.match(raw,/2026년 6월 말 세 항목 잔액 1,342\.3조 원 가계 46\.7% 626\.4조 원 소호 19\.9% 266\.6조 원 법인 33\.5% 449\.3조 원/);
+  assert.match(raw,/법인 잔액 비중은 2020년 말 23\.5%에서 2026년 6월 말 33\.5%.*공공·기타 16\.8조 원.*1,359\.1조 원/);
+  assert.match(raw,/주택담보대출 순증.*\+11\.8조.*\+0\.5조.*대기업대출 순증.*\+6\.1조.*\+16\.3조/);
+  assert.match(raw,/소호와 법인을 합친 기업대출 순증은 25\.7조 원\(85\.0%\)/);
+  assert.match(raw,/생산적 금융.*발행어음·IMA 사업자.*모험자본.*가산금리/);
+  assert.doesNotMatch(raw,/3,892\.1|56\.6%|78\.4%|−0\.00(?:\s|$)|NaN|undefined/);
+  const positions=[...main.matchAll(/style="left:([\d.]+)%;width:([\d.]+)%"/g)];
+  assert.equal(positions.length, 3*(7+6+7)+6);
+  for(const [,x,w] of positions) assert.ok(+x>=0 && +w>=0 && +x + +w <=100.000001);
+});
+
+test('STEP 04 uses BOK household credit consistently and treats borrower migration as a hypothesis', () => {
+  const lenders = data=>plain(loanStep(data).split('id="rr-household-lenders"')[1].split('</figure>')[0]);
+  const base = lenders(D);
+  assert.match(base,/예금은행 \+27\.6 \+13\.0 1,022\.9.*비은행예금취급기관 \+3\.9 \+11\.2 328\.6.*전 금융권 \+27\.3 \+38\.7 1,892\.1/);
+  assert.match(base,/예금은행 2025년 \+27\.6 2026년 \+13\.0.*비은행예금취급기관 2025년 \+3\.9 2026년 \+11\.2.*기타금융기관 등 2025년 −4\.2 2026년 \+14\.4/);
+  assert.match(base,/상호금융은 7\.6조 원.*저축은행은 0\.2조 원.*차주 이동 가능성.*같은 차주.*대조/);
+  const changed = structuredClone(D);
+  changed.rateResponseEvidence.loanMarket.banking.half.household+=2;
+  assert.equal(lenders(changed),base);
+  changed.rateResponseEvidence.householdByLender.balances.at(-1).depositBank+=1;
+  assert.match(lenders(changed),/예금은행 2025년 \+27\.6 2026년 \+14\.0.*기타금융기관 등 2025년 −4\.2 2026년 \+13\.4/);
+});
+
+
 test('STEP 04 compares equal half-years using the revised all-sector balances, not the bank sample', () => {
   const {loanMarket} = D.rateResponseEvidence;
   const step = loanStep(D);
-  const main = plain(step.split('id="rr-loan-balances"')[0]);
-  assert.match(main, /전 금융권 대출 순증의 56\.6%/);
+  assert.match(step, /<details class="rr-disclosure rr-loan-balances" id="rr-loan-balances">/);
+  const main = plain(step.split('id="rr-loan-growth"')[1].split('</figure>')[0]);
   assert.match(main, /2025년 상반기 합계 \+54\.5조 원 가계 \+27\.3 기업 \+27\.2/);
   assert.match(main, /2026년 상반기 합계 \+89\.2조 원 가계 \+38\.7 기업 \+50\.5/);
   assert.match(main, /49\.9% → 56\.6%/);
   assert.doesNotMatch(main, /78\.4%|12곳|일반은행|법인 비중/);
-  const balances = plain(step.split('id="rr-loan-balances"')[1].split('</details>')[0]);
+  const balances = plain(step.split('id="rr-loan-balances"')[1].split('</figure>')[0]);
   assert.match(balances, /전 금융권 대출 잔액 보기.*3,892\.1조 원 가계대출 48\.6% 1,892\.1조 원/);
   assert.match(balances, /주택관련대출 1,192\.7조 원.*전세자금대출.*집단대출.*판매신용/);
   assert.match(balances, /기업대출 51\.4% 2,000\.0조 원.*별도 추정 749\.8조 원.*\+9\.2조 원.*가계부채DB/);
@@ -365,7 +438,7 @@ test('STEP 04 compares equal half-years using the revised all-sector balances, n
   assert.match(shifted, /3,892\.1조 원.*2,000\.0조 원.*753\.8조 원.*\+13\.2조 원/);
   assert.ok(shifted.includes('49.9% → 56.6%'));
   changed.rateResponseEvidence.loanMarket.balances.at(-1).business += 10;
-  assert.match(plain(loanStep(changed)), /2026년 상반기 합계 \+99\.2조 원.*기업 \+60\.5.*3,902\.1조 원/);
+  assert.match(plain(loanStep(changed)), /3,902\.1조 원.*2026년 상반기 합계 \+99\.2조 원.*기업 \+60\.5/);
 });
 
 test('STEP 04 preserves the FISIS series and separates bank-only corporate shares from business including SOHO', () => {
@@ -400,6 +473,7 @@ test('STEP 04 preserves the FISIS series and separates bank-only corporate share
 test('loan links and X-Ray distinguish financial liabilities from household lending for the matching quarter', () => {
   const target = 'href="?view=loan-balances#rate-response" data-loan-jump';
   assert.ok(renderDetail('sources',D).includes(target));
+  assert.ok(renderDetail('sources',D).includes('href="?view=loan-growth#rate-response" data-loan-jump'));
   const page = renderHouseholdWealthPage(D);
   assert.ok(page.includes(target));
   assert.match(plain(page), /자금순환 금융부채 2,495\.1조 원.*전 금융권 가계대출 1,892\.1조 원/);

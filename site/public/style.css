@@ -1273,7 +1273,7 @@ tr[data-xray]{cursor:pointer}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
 .rr-chart-interpret .rr-source {margin-top:.55rem;font-size:.9rem}
-/* STEP 04 · national flows by half-year and balances by lender coverage. */
+/* STEP 04 · reference breakdown by lender coverage. */
 #rr-sec-3 {font-variant-numeric:tabular-nums}
 .rr-loan-household {--loan-color:#b6cde3; color:#102e4d}
 .rr-loan-business {--loan-color:#004ea2; color:white}
@@ -1315,6 +1315,99 @@ tr[data-xray]{cursor:pointer}
   .rr-flow-track>div>span {font-size:.91rem}
   .rr-flow-year>div:first-child {font-size:.89rem}
 }
+
+/* STEP 04 · the same horizontal scale spans the three types of loan. */
+.rr-major-household {--loan-color:#488091}
+.rr-major-soho {--loan-color:#cf7400}
+.rr-major-corporate {--loan-color:#004ea2}
+.rr-major figcaption {display:flex; align-items:flex-start; justify-content:space-between; gap:.55rem 1rem; flex-wrap:wrap}
+.rr-page .rr-major figcaption p {margin:.3rem 0 0; font-size:.93rem}
+.rr-major-switch {display:flex; gap:.15rem; padding:.2rem; border-radius:.55rem; background:#edf2f8; max-width:100%; flex-wrap:wrap}
+.rr-major-switch button {background:transparent; color:#35516c; font-size:.92rem; font-family:inherit; line-height:1.45;
+  border:0; border-radius:.4rem; padding:.55rem .75rem; font-weight:650; cursor:pointer}
+.rr-major-switch button:hover {background:#dbe7f2}
+.rr-major-switch button[aria-pressed=true] {background:var(--rr-blue); color:white}
+.rr-major-switch button:focus-visible {outline:3px solid #2986d6; outline-offset:2px}
+.rr-major [data-loan-series][hidden] {display:none}
+.rr-major-chart {width:100%; border-collapse:collapse; font-size:1rem; text-align:right; table-layout:fixed; line-height:1.45}
+.rr-major-chart caption {text-align:left; font-size:.9rem; color:#4c647b; padding:.8rem 0 .5rem}
+.rr-major-chart tr {border-bottom:1px solid #e1eaf2}
+.rr-major-chart :is(td,th) {padding:.52rem clamp(.35rem,1.25cqw,.95rem); white-space:nowrap}
+.rr-major-chart th:first-child {text-align:left; width:6.1rem}
+.rr-major-chart tr>:last-child {width:6rem; font-weight:650}
+.rr-major-chart thead th {background:#f2f6fa; color:#304a61; font-size:.94rem}
+.rr-major-chart thead th[class] {text-align:center}
+.rr-major-chart thead span::before,.rr-major-stock dt::before {
+  content:""; display:inline-block; background:var(--loan-color); width:.68rem; height:.68rem; margin-right:.38rem; border-radius:.14rem}
+.rr-major-chart tbody tr:last-child {background:#edf6ff; color:#003f79; font-weight:750}
+.rr-major-chart tbody tr:hover {background:#ecf4fb}
+.rr-major-cell {display:grid; grid-template-columns:minmax(0,1fr) 3.45rem; align-items:center; gap:.4rem}
+.rr-major-axis {position:relative; display:block; background:#edf1f6; height:.68rem; border-radius:.12rem; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+.rr-major-axis::before {content:""; position:absolute; left:var(--axis); top:-.16rem; bottom:-.16rem; border-left:1px solid #718599}
+.rr-major-axis i {position:absolute; inset-block:0; background:var(--loan-color); border-radius:.1rem}
+.rr-major-stock {padding:.95rem 1.1rem; margin-top:1rem; background:#f5f8fb; border-radius:.5rem; color:#153553}
+.rr-major-stock h4 {margin:0; display:flex; align-items:baseline; gap:.1rem 1rem; justify-content:space-between; flex-wrap:wrap; font-size:1rem}
+.rr-major-stock strong {font-size:1.32rem}
+.rr-major-stock .rr-balance-bar {height:1.05rem; margin:.65rem 0}
+.rr-major-stock dl {display:grid; grid-template-columns:repeat(3,1fr); gap:.7rem; margin:0}
+.rr-major-stock dt {font-size:.96rem; font-weight:650}
+.rr-major-stock dt span {font-size:.88rem; margin-left:.2rem; font-weight:500; color:#48657b}
+.rr-major-stock dd {margin:.2rem 0 0; font-size:1.18rem; font-weight:750}
+.rr-major-stock p {margin:.7rem 0 0; color:#3c546d; font-size:.94rem; line-height:1.5}
+.rr-section .rr-major summary {font-size:1rem; line-height:1.5}
+.rr-credit-read dl {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:.7rem 0; gap:.65rem}
+.rr-credit-read dl>div {padding:.65rem .8rem; background:white; border-radius:.35rem}
+.rr-credit-read dt {font-weight:700; margin-bottom:.35rem}
+.rr-credit-read dd {margin:0; display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:#415971; font-size:.9rem}
+.rr-credit-read dd b {display:block; font-size:1.18rem; color:#183552; margin-top:.12rem}
+.rr-credit-read dd span:last-child {text-align:right}
+.rr-credit-read dd span:last-child b {color:#004ea2}
+.rr-page .rr-lender {margin-top:1rem}
+.rr-lender-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.2rem; margin:1rem 0}
+.rr-lender-grid h4 {font-size:1rem; margin:0 0 .35rem}
+.rr-lender-pair {display:grid; grid-template-columns:3.35rem minmax(0,1fr) 3rem; gap:.4rem; align-items:center;
+  font-size:.92rem; line-height:1.85; color:#405970; --loan-color:#9aadc3}
+.rr-lender-pair b {text-align:right}
+.rr-lender-pair:last-child {--loan-color:var(--rr-blue); color:#004886}
+.rr-lender-grid>div:nth-child(2) .rr-lender-pair:last-child {--loan-color:var(--rr-green); color:#006654}
+.rr-lender-pair .rr-major-axis {height:.8rem}
+.rr-loan-balances .rr-flow-chart {border:0; border-top:1px solid #d0dfed; border-radius:0}
+.rr-loan-balances .rr-loan-scope {background:#fff; padding:0; margin:0}
+.rr-loan-balances .rr-loan-scope[open] {padding:0 1rem .8rem}
+.rr-loan-balances .rr-loan-scope[open] summary {padding-left:0}
+@container (max-width:47rem) {
+  .rr-major-chart th:first-child {width:5rem}
+  .rr-major-chart tr>:last-child {width:4.2rem}
+  .rr-major-chart :is(td,th) {padding:.45rem .3rem}
+  .rr-major-cell {grid-template-columns:1fr; gap:.36rem; font-size:.95rem}
+  .rr-major-axis {height:.42rem}
+  .rr-major-cell .rr-major-axis {order:1}
+  .rr-lender-grid {grid-template-columns:1fr; gap:.6rem}
+  .rr-lender-grid h4 {margin:0}
+}
+@container (max-width:34rem) {
+  .rr-major-switch {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%}
+  .rr-major-switch button {padding:.55rem .12rem; font-size:.88rem}
+  .rr-major-chart th:first-child {width:4rem}
+  .rr-major-chart tr>:last-child {width:3.55rem}
+  .rr-major-chart :is(td,th),.rr-major-chart .rr-major-cell {font-size:.89rem; padding-inline:.12rem}
+  .rr-major-chart thead span::before {display:none}
+  .rr-major-stock {padding:.7rem}
+  .rr-major-stock dl,.rr-credit-read dl {grid-template-columns:1fr}
+  .rr-major-stock dl {gap:.5rem}
+  .rr-major-stock dl div {display:flex; justify-content:space-between; flex-wrap:wrap; align-items:baseline}
+  .rr-major-stock dd {margin:0; font-size:1.04rem}
+}
+@container (max-width:22rem) {
+  .rr-major-chart th:first-child {width:3.5rem; white-space:normal; overflow-wrap:anywhere}
+  .rr-major-chart tr>:last-child {width:3.45rem}
+  .rr-major-chart :is(td,th),.rr-major-chart .rr-major-cell {padding-inline:.05rem; letter-spacing:-.025em}
+}
+.rr-major-lead {margin:.5rem 0 1rem}
+.rr-major-lead b {color:#004982}
+.rr-major .rr-major-chart tr>:last-child,.rr-major .rr-major-chart th:first-child {box-sizing:border-box}
+.rr-page .rr-loan-balances .rr-flow-track>div>span {color:white}
+.rr-page .rr-loan-balances .rr-flow-track>div>.rr-loan-household {color:#102e4d}
 
 /* STEP 05 · matched diagrams for asset renewal and special-offer competition. */
 .rr-decisions {

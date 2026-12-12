@@ -1,7 +1,7 @@
 // Linear storyline & slide-mode report for '#rate-response':
 // "2027년 상반기 금리 환경에 따른 발행어음 대응"
 // Connects macro rates (BOK 3.25%, 4Q nominal GDP), 2027 market expansion (61.33T -> 89.0T),
-// household and business lending across financial institutions, 3 strategic options, and the 2-tier buffer plan.
+// four-bank lending trends and household borrowing by lender, 3 strategic options, and the 2-tier buffer plan.
 
 const fmt = (n, d = 2) => Number(n).toLocaleString('ko-KR', {
   minimumFractionDigits: d,
@@ -935,7 +935,165 @@ const loanTotal = ({ household, business }) => ({ household, business, total: ho
 const loanShare = (row, key) => row.total > 0 ? fmt(100 * row[key] / row.total, 1) + '%' : '—';
 const loanAmount = n => fmt(n, 1) + '조 원';
 
-function lendingByScope({ loanMarket, bankLoans }) {
+// SA047 is reported in won. Calculate changes in won first, then display trillions.
+// A20 (personal business) sits within A, so it must be removed from the corporate column.
+const bankCategories = [['household','가계'], ['soho','소호'], ['corporate','법인']];
+const bankPeriods = [['half','상반기 순증'], ['annual','연간 순증'], ['stock','잔액 추이']];
+const toTril = won => won / 1e12;
+const wonAmount = won => loanAmount(toTril(won));
+
+export function majorBankLending({banks}) {
+  const entries = banks.map(({name, balances}) => ({
+    name, levels:Object.fromEntries(balances.map(r => [r.month,r]))
+  }));
+  const fields = ['household','business','soho','mortgage','large','other','krwTotal'];
+  const amounts = (group, end, start) => {
+    const row = Object.fromEntries(fields.map(k => [k, group.reduce((n,{levels}) =>
+      n + levels[end][k] - (start ? levels[start][k] : 0), 0)]));
+    return {...row, corporate:row.business - row.soho, total:row.household + row.business};
+  };
+  const years = Array.from({length:7}, (_,i)=>2020+i);
+  const series = {
+    half:years.map(y => [String(y), amounts(entries,y+'06',(y-1)+'12')]),
+    annual:years.slice(0,-1).map(y => [String(y), amounts(entries,y+'12',(y-1)+'12')]),
+    stock:years.map(y => {
+      const m = y === 2026 ? '06' : '12';
+      return [y+'.'+m, amounts(entries,y+m)];
+    })
+  };
+  const byBank = entries.map(entry => ({
+    name:entry.name, june:amounts([entry],'202606'),
+    prior:amounts([entry],'202506','202412'), half:amounts([entry],'202606','202512')
+  }));
+  return {label:'4대 은행', series, byBank, june:series.stock.at(-1)[1],
+    half:series.half.at(-1)[1], prior:series.half.at(-2)[1]};
+}
+
+function renderMajorSeries(key, rows) {
+  const stock = key === 'stock';
+  const points = rows.flatMap(([,row]) => bankCategories.map(([k]) => row[k]));
+  const low = Math.min(0,...points);
+  const range = Math.max(0,...points) - low || 1;
+  const zero = 100 * -low / range;
+  const value = n => stock ? fmt(toTril(n),1) : signed(toTril(n));
+  const subtitle = {
+    half:'각 연도 1~6월 순증 · 전년 말 대비',
+    annual:'각 연도 1~12월 순증 · 2025년까지',
+    stock:'2020~2025년 말과 2026년 6월 말 잔액'
+  }[key];
+  const cell = (k,n) => `<td class="rr-major-${k}">
+    <div class="rr-major-cell">
+      <span class="rr-major-axis" aria-hidden="true"><i style="left:${100*(Math.min(n,0)-low)/range}%;width:${100*Math.abs(n)/range}%"></i></span>
+      <span>${value(n)}</span>
+    </div></td>`;
+  return `<div data-loan-series="${key}" id="rr-major-${key}"${key==='half'?'':' hidden'}>
+    <table class="rr-major-chart" style="--axis:${zero}%">
+      <caption>${subtitle} · 조 원</caption>
+      <thead><tr><th scope="col">${stock?'시점':'연도'}</th>${bankCategories.map(([k,label]) =>
+        `<th scope="col" class="rr-major-${k}"><span>${label}</span></th>`).join('')}<th scope="col">합계</th></tr></thead>
+      <tbody>${rows.map(([date,row]) => `<tr><th scope="row">${date}</th>${bankCategories.map(([k]) => cell(k,row[k])).join('')}<td>${value(row.total)}</td></tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function renderMajorBreakdown({byBank,half}, url) {
+  const show = (won,stock) => {
+    const n = toTril(won);
+    return stock ? fmt(n,2) : signed(n, n && Math.abs(n)<0.005 ? 3 : 2);
+  };
+  const table = (caption,headers,rows,stock=false) => `<div class="table-wrap"><table class="data-table">
+    <caption>${caption} · 조 원</caption>
+    <thead><tr><th scope="col">은행</th>${headers.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([name,r]) => `<tr><th scope="row">${name}</th>${headers.map(([k]) =>
+      `<td class="rr-num">${show(r[k],stock)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+  return `<details class="rr-disclosure rr-loan-scope" id="rr-major-breakdown">
+    <summary>국민·신한·하나·우리은행별 잔액과 상반기 순증 보기</summary>
+    ${table('2026년 6월 말 잔액',[...bankCategories,['total','세 항목 합계'],['other','공공·기타'],['krwTotal','원화대출 전체']],byBank.map(b=>[b.name,b.june]),true)}
+    ${table('은행별 상반기 순증',[['household','가계'],['mortgage','그중 주담대'],['soho','소호'],['corporate','법인'],['large','그중 대기업'],['total','세 항목 합계']],
+      byBank.flatMap(b=>[[b.name+' 2025',b.prior],[b.name+' 2026',b.half]]))}
+    <p>2026년 상반기 소호와 법인을 합친 기업대출 순증은 <b>${wonAmount(half.business)}(${loanShare(half,'business')})</b>입니다. 법인 비중은 소호를 제외한 ${loanShare(half,'corporate')}입니다.</p>
+    <p class="rr-source">${sourceLink(url,'금감원 FISIS SA047 여신종별 원화대출금')} · 가계(B) 중 주담대(B1), 소호(A20), 법인(A−A20) 중 대기업(A1). 세 항목 합계는 가계(B)와 기업(A)의 합입니다. 원화대출 전체(D)에는 공공·기타(C)도 들어갑니다. 은행 간 대여금은 제외합니다.</p>
+    <p class="rr-source">순증은 해당 기간 말 잔액에서 전년 말 잔액을 뺀 값입니다. 상환·매각 등도 반영됩니다. 합계와 비중은 원 단위로 계산한 후 반올림했습니다.</p>
+  </details>`;
+}
+
+function renderMajorLoans(major, url) {
+  const {series, prior, half, june} = major;
+  const first = series.stock[0][1];
+  return `<figure class="rr-data-figure rr-major" id="rr-major-loans">
+    <figcaption>
+      <div>
+        <h3>국민·신한·하나·우리은행 원화대출</h3>
+        <p>기업대출을 소호(개인사업자)와 법인으로 나눴습니다. 비중은 가계·소호·법인 합계 기준입니다.</p>
+      </div>
+      <div class="rr-major-switch" role="group" aria-label="4대 은행 대출 집계 기준">
+        ${bankPeriods.map(([key,label]) => `<button type="button" data-loan-period="${key}" aria-pressed="${key==='half'}" aria-controls="rr-major-${key}">${label}</button>`).join('')}
+      </div>
+    </figcaption>
+    ${bankPeriods.map(([key])=>renderMajorSeries(key,series[key])).join('')}
+    <div class="rr-major-stock" id="rr-major-june">
+      <h4>2026년 6월 말 세 항목 잔액 <strong>${wonAmount(june.total)}</strong></h4>
+      <div class="rr-balance-bar" aria-hidden="true">${bankCategories.map(([k])=>`<span class="rr-major-${k}" style="flex:${june[k]/june.total}"></span>`).join('')}</div>
+      <dl>${bankCategories.map(([k,label])=>`<div class="rr-major-${k}"><dt>${label} <span>${loanShare(june,k)}</span></dt><dd>${wonAmount(june[k])}</dd></div>`).join('')}</dl>
+      <p>세 항목 중 법인 잔액 비중은 2020년 말 ${loanShare(first,'corporate')}에서 2026년 6월 말 ${loanShare(june,'corporate')}로 높아졌습니다.</p>
+      <p>공공·기타 ${wonAmount(june.other)}을 포함한 <b>전체 원화대출은 ${wonAmount(june.krwTotal)}</b>입니다.</p>
+    </div>
+    ${renderMajorBreakdown(major,url)}
+  </figure>
+  <aside class="rr-chart-interpret rr-credit-read">
+    <h3>대기업대출이 늘면 발행어음 운용에는 어떤 영향이 있을까?</h3>
+    <dl>${[['mortgage','주택담보대출'],['large','대기업대출']].map(([k,label]) => `<div><dt>${label} 순증</dt>
+      <dd><span>2025년 상반기 <b>${signed(toTril(prior[k]))}조</b></span><span aria-hidden="true">→</span><span>2026년 상반기 <b>${signed(toTril(half[k]))}조</b></span></dd></div>`).join('')}</dl>
+    <p>정부는 시중 자금이 기업으로 흘러가도록 은행의 생산적 금융을 유도하고, 발행어음·IMA 사업자에게 모험자본 공급 의무를 부과합니다. 은행이 우량 기업에 대출을 늘리면 같은 기업에 발행어음 자금을 운용하는 증권사는 가산금리를 낮춰야 할 수 있습니다.</p>
+    <p class="rr-source">2024년 상반기 법인대출 순증(${wonAmount(series.half.find(([year]) => year === '2024')[1].corporate)})도 컸습니다. 정책의 영향을 파악하려면 기업의 차입 수요 변화도 봐야 합니다. ${sourceLink('https://www.fsc.go.kr/no010101/85432','금융위 가계부채 관리')} · ${sourceLink('https://www.fsc.go.kr/no010101/85692','생산적 금융과 모험자본')}</p>
+  </aside>`;
+}
+
+function renderHouseholdLenders({householdByLender,loanMarket}) {
+  const levels = Object.fromEntries(householdByLender.balances.map(r=>[r.month,r]));
+  const change = year => {
+    const start = levels[(year-1)+'12'], end = levels[year+'06'];
+    const diff = k => end[k] - start[k];
+    const total = loanMarket.balances.find(r=>r.month===year+'06').household -
+      loanMarket.balances.find(r=>r.month===(year-1)+'12').household;
+    return {bank:diff('depositBank'), nonBank:diff('nonBankDeposit'), other:total-diff('depositBank')-diff('nonBankDeposit'),
+      cooperative:diff('cooperative'), savings:diff('savingsBank'), total};
+  };
+  const prior = change(2025), half = change(2026);
+  const june = levels['202606'];
+  const total = loanMarket.balances.find(r=>r.month==='202606').household;
+  const stock = {bank:june.depositBank, nonBank:june.nonBankDeposit, other:total-june.depositBank-june.nonBankDeposit,
+    cooperative:june.cooperative, savings:june.savingsBank, total};
+  const lenders = [['bank','예금은행'],['nonBank','비은행예금취급기관'],['other','기타금융기관 등']];
+  const max = Math.max(0,...lenders.flatMap(([k])=>[prior[k],half[k]]));
+  const min = Math.min(0,...lenders.flatMap(([k])=>[prior[k],half[k]]));
+  const scale = v => 100*v/(max-min || 1);
+  return `<figure class="rr-data-figure rr-lender" id="rr-household-lenders">
+    <figcaption><h3 tabindex="-1">가계 대출 수요는 비은행권으로 옮겨갔을까?</h3>
+      <p>한국은행 가계신용 기준 · 상반기 가계대출 순증 · 조 원</p>
+    </figcaption>
+    <div class="rr-lender-grid" style="--axis:${scale(-min)}%">
+      ${lenders.map(([k,label])=>`<div><h4>${label}</h4>${[prior,half].map((r,i) =>
+        `<div class="rr-lender-pair"><span>${2025+i}년</span><span class="rr-major-axis" aria-hidden="true"><i style="left:${scale(Math.min(r[k],0)-min)}%;width:${scale(Math.abs(r[k]))}%"></i></span><b>${signed(r[k])}</b></div>`).join('')}</div>`).join('')}
+    </div>
+    <p class="rr-figure-note">2026년 상반기 비은행예금취급기관 가계대출은 <b>${loanAmount(half.nonBank)}</b> 늘었습니다. 상호금융은 ${loanAmount(half.cooperative)} 늘었고, 저축은행은 ${loanAmount(Math.abs(half.savings))} 줄었습니다.</p>
+    <p class="rr-figure-note"><b>차주 이동 가능성</b> 은행 대출 한도가 부족한 가계가 상호금융 등에서 돈을 빌렸을 수 있습니다. 실제로 이동했는지 확인하려면 같은 차주의 은행 대출 신청 결과와 이후 비은행 대출 내역을 대조해야 합니다.</p>
+    <details class="rr-disclosure rr-loan-scope" id="rr-lender-table">
+      <summary>업권별 가계대출 순증과 6월 말 잔액 보기</summary>
+      <div class="table-wrap"><table class="data-table">
+        <caption>가계대출 · 조 원</caption>
+        <thead><tr><th scope="col">구분</th><th scope="col">2025년 상반기 순증</th><th scope="col">2026년 상반기 순증</th><th scope="col">2026년 6월 말 잔액</th></tr></thead>
+        <tbody>${[...lenders,['total','전 금융권'],['cooperative','비은행 중 상호금융'],['savings','비은행 중 저축은행']].map(([k,label]) =>
+          `<tr><th scope="row">${label}</th><td>${signed(prior[k])}</td><td>${signed(half[k])}</td><td>${fmt(stock[k],1)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p>상호금융과 저축은행은 비은행예금취급기관에 포함됩니다. 기타금융기관 등은 전체에서 예금은행과 비은행예금취급기관을 뺀 금액입니다.</p>
+    </details>
+    <p class="rr-source">${sourceLink(loanMarket.sources.household,'한국은행 가계신용 통계편 표 1·2')} · 여기서 예금은행은 4대 은행보다 범위가 넓고, 주택금융공사에 넘긴 대출은 제외합니다. 기타금융기관 등에는 정책모기지 유동화분도 들어갑니다.</p>
+  </figure>`;
+}
+
+function lendingByScope({ loanMarket, bankLoans, majorBankLoans }) {
   const { balances, banking, sohoEstimate } = loanMarket;
   const levels = Object.fromEntries(balances.map(r => [r.month, r]));
   const change = (start, end, years = 1) => loanTotal({
@@ -956,10 +1114,12 @@ function lendingByScope({ loanMarket, bankLoans }) {
   const sample = bankLending(bankLoans);
   const trillions = r => split({household:r.household/1e12, business:r.business/1e12, soho:r.soho/1e12});
   const twelve = {label:'시중·지방은행 12곳', june:trillions(sample.june), half:trillions(sample.half)};
-  return {national, banks, twelve, sample};
+  const major = majorBankLending(majorBankLoans);
+  const four = {label:major.label, june:trillions(major.june), half:trillions(major.half)};
+  return {national, banks, twelve, sample, four, major};
 }
 
-function renderLoanFlow({prior, half}, banks) {
+function renderLoanFlow({prior, half}) {
   const max = Math.max(prior.total, half.total);
   const bar = (label, row) => `<div class="rr-flow-year">
     <div><b>${label}</b><span>합계 <b>${signed(row.total)}조 원</b></span></div>
@@ -976,11 +1136,12 @@ function renderLoanFlow({prior, half}, banks) {
     ${bar('2025년 상반기', prior)}
     ${bar('2026년 상반기', half)}
     <p>기업대출 순증액은 전년 동기보다 <b>${loanAmount(half.business - prior.business)}</b> 늘었습니다. 전체 순증에서 차지하는 비중은 <b>${loanShare(prior,'business')} → ${loanShare(half,'business')}</b>로 높아졌습니다.</p>
-  </figure>
-  <p class="rr-emphasis">은행권만 보면 상반기 기업대출 순증 ${loanAmount(banks.half.business)} 중 법인이 ${loanAmount(banks.half.corporate)}입니다. 은행이 기업대출을 늘리면서 증권사와 같은 우량 기업에 대출을 제안할 경우, 가산금리 경쟁이 심해질 수 있습니다.</p>`;
+  </figure>`;
 }
 
-function renderLoanBalances({sources}, {june, housing, soho, sohoChange}) {
+function renderLoanBalances(evidence, loans) {
+  const {sources} = evidence.loanMarket;
+  const {june, housing, soho, sohoChange} = loans.national;
   return `<details class="rr-disclosure rr-loan-balances" id="rr-loan-balances">
     <summary>2026년 6월 말 전 금융권 대출 잔액 보기 · 주택관련대출과 소호</summary>
     <figure aria-labelledby="rr-balances-label">
@@ -1001,11 +1162,14 @@ function renderLoanBalances({sources}, {june, housing, soho, sohoChange}) {
       <p class="rr-source">가계신용과 금융기관 업무보고서의 대출 잔액을 더한 비교용 합계입니다. 가계대출은 한국은행이 11월에 수정한 6월 말 잔액입니다.</p>
       <p class="rr-source">한국은행 · ${sourceLink(sources.household,'가계신용 통계편 표 1')} · ${sourceLink(sources.september,'9월 금융안정 상황 그림 9 및 참고 1')}</p>
     </figure>
+    ${renderLoanFlow(loans.national)}
+    ${renderLoanScopes(evidence, loans)}
+    ${renderLoanHistory(evidence.loanMarket, loans)}
   </details>`;
 }
 
-function renderLoanScopes({loanMarket, bankLoans}, {national,banks,twelve}) {
-  const rows = [national,banks,twelve];
+function renderLoanScopes({loanMarket, bankLoans}, {national,banks,twelve,four}) {
+  const rows = [national,banks,twelve,four];
   const table = (period,caption,keys,labels,shareKey,list) => `<div class="table-wrap"><table class="data-table">
     <caption>${caption} · 조 원</caption>
     <thead><tr><th scope="col">범위</th>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">${shareKey==='corporate'?'법인':'기업'} 비중</th></tr></thead>
@@ -1017,15 +1181,15 @@ function renderLoanScopes({loanMarket, bankLoans}, {national,banks,twelve}) {
   const all = period => table(period, period==='june'?'6월 말 잔액':'상반기 순증',
     ['household','business','total'], ['가계','기업(소호 포함)','합계'], 'business', rows);
   const bank = period => table(period, period==='june'?'6월 말 잔액 · 소호와 법인 구분':'상반기 순증 · 소호와 법인 구분',
-    ['household','soho','corporate'], ['가계','소호','법인(개인사업자 제외)'], 'corporate', [banks,twelve]);
+    ['household','soho','corporate'], ['가계','소호','법인(개인사업자 제외)'], 'corporate', [banks,twelve,four]);
   return `<details class="rr-disclosure rr-loan-scope" id="rr-loan-scope">
     <summary>전 금융권과 은행권 비교 · 소호와 법인을 나눠 보기</summary>
     <p>2026년 6월 말 기준입니다. 각 행의 기관과 대출 범위가 달라서 행끼리 더하거나 빼지 않습니다. 기업·법인 비중은 각 행에서 가계와 기업을 합친 잔액 또는 순증액을 기준으로 계산합니다.</p>
     ${all('june')}${all('half')}
-    <p><b>은행권에서 소호를 분리하면</b> 상반기 순증 중 법인 비중은 은행권 ${loanShare(banks.half,'corporate')}, 시중·지방은행 12곳 ${loanShare(twelve.half,'corporate')}입니다.</p>
+    <p><b>은행권에서 소호를 분리하면</b> 상반기 순증 중 법인 비중은 은행권 ${loanShare(banks.half,'corporate')}, 시중·지방은행 12곳 ${loanShare(twelve.half,'corporate')}, 4대 은행 ${loanShare(four.half,'corporate')}입니다.</p>
     ${bank('june')}${bank('half')}
     <p class="rr-source">${sourceLink(loanMarket.sources.banks,'한국은행 6월 금융시장 동향')} · 은행 가계대출에는 양도한 정책모기지가 포함됩니다. 원화 기업대출에서 금융업 대출과 일부 정책자금은 제외합니다. 법인 금액은 기업에서 소호를 뺐습니다.</p>
-    <p class="rr-source">${sourceLink(bankLoans.url,'금융감독원 FISIS')} · ${bankLoans.table} 원화대출금, 시중 7곳과 지방 5곳. 인터넷전문은행·특수은행과 공공·기타 대출은 제외합니다.</p>
+    <p class="rr-source">${sourceLink(bankLoans.url,'금융감독원 FISIS')} · ${bankLoans.table} 원화대출금, 시중 7곳과 지방 5곳을 합친 12곳과 그중 4곳을 비교합니다. 인터넷전문은행·특수은행과 공공·기타 대출은 제외합니다.</p>
   </details>`;
 }
 
@@ -1163,7 +1327,7 @@ export function renderRateResponseReport(D) {
     '01 세 가지 선택지',
     '02 금리·조달비',
     '03 수신 경쟁',
-    '04 대출 흐름',
+    '04 은행 대출',
     '05 운용·총량',
     '06 조달비 절감',
     '07 현금성자산',
@@ -1316,16 +1480,16 @@ export function renderRateResponseReport(D) {
       </details>
     </section>
 
-    <!-- STEP 04: LENDING ACROSS FINANCIAL INSTITUTIONS -->
+    <!-- STEP 04: Four banks and household lending by institution -->
     <section class="panel rr-section" data-rr-panel="3" id="rr-sec-3">
       <div class="panel-head"><div>
-        <div class="eyebrow">STEP 04 · 대출 흐름과 기업금융 경쟁</div>
-        <h2 tabindex="-1">2026년 상반기 전 금융권 대출 순증의 ${loanShare(loans.national.half,'business')}를 기업대출이 차지했습니다</h2>
+        <div class="eyebrow">STEP 04 · 4대 은행과 기업여신 경쟁</div>
+        <h2 tabindex="-1">4대 은행의 상반기 대출 순증 중 법인 비중 ${loanShare(loans.major.prior,'corporate')} → ${loanShare(loans.major.half,'corporate')}</h2>
       </div><span class="badge blue">04 / 09</span></div>
-      ${renderLoanFlow(loans.national, loans.banks)}
-      ${renderLoanBalances(evidence.loanMarket, loans.national)}
-      ${renderLoanScopes(evidence, loans)}
-      ${renderLoanHistory(evidence.loanMarket, loans)}
+      <p class="rr-major-lead">2025년 상반기와 2026년 상반기를 비교하면 가계대출 순증은 <b>${wonAmount(loans.major.prior.household)}에서 ${wonAmount(loans.major.half.household)}</b>으로 줄고, 법인대출 순증은 <b>${wonAmount(loans.major.prior.corporate)}에서 ${wonAmount(loans.major.half.corporate)}</b>으로 늘었습니다.</p>
+      ${renderMajorLoans(loans.major,evidence.bankLoans.url)}
+      ${renderHouseholdLenders(evidence)}
+      ${renderLoanBalances(evidence,loans)}
       ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
     </section>
 
@@ -1410,6 +1574,8 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP는 분기 실적이며 한국은행의 2027년 전망은 연간 실질 GDP 성장률입니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')} · ${sourceLink(evidence.gdp.outlook.url,'한국은행 경제전망보고서')}</td></tr>
         <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
+        <tr><th scope="row">4대 은행 대출</th><td>국민·신한·하나·우리은행 가계(B)·소호(A20)·법인(A−A20)의 순증과 잔액입니다. 순증 비중은 세 항목 순증 합계 기준입니다. 전체 원화대출(D)은 공공·기타(C)도 포함합니다.</td><td>${sourceLink(evidence.bankLoans.url,'금감원 FISIS SA047')}</td></tr>
+        <tr><th scope="row">업권별 가계대출</th><td>2025년과 2026년 각 상반기 예금은행·비은행예금취급기관·기타금융기관 등의 가계대출 순증을 비교합니다. 집계 자료는 차주의 이동 경로를 보여주지 않습니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용 표 1·2')}</td></tr>
         <tr><th scope="row">전 금융권 대출</th><td>가계대출(판매신용 제외)과 기업대출(개인사업자 포함, 금융·보험업 제외). 상반기 순증은 6월 말과 전년 말 잔액의 차이입니다. 가계부채DB의 소호 추정치는 별도로 표시합니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용')} · ${sourceLink(evidence.loanMarket.sources.march,'3월 금융안정 상황')} · ${sourceLink(evidence.loanMarket.sources.september,'9월 금융안정 상황')}</td></tr>
         <tr><th scope="row">은행권과 12개 은행</th><td>두 범위에서 기업대출을 소호와 법인으로 나눕니다. 대상 은행과 포함하는 대출의 범위가 다릅니다.</td><td>${sourceLink(evidence.loanMarket.sources.banks,'한국은행 금융시장 동향')} · ${sourceLink(evidence.bankLoans.url,'FISIS SA047')}</td></tr>
         <tr><th scope="row">국고채 3년물</th><td>연초와 최근 거래일의 최종호가수익률을 비교합니다.</td><td>${[evidence.ktb3y.first,evidence.ktb3y.latest].map(q => sourceLink(q.url, '연합뉴스 ' + q.date)).join(' · ')}</td></tr>
@@ -1432,6 +1598,12 @@ export function bindRateResponseReport(D) {
   const stepBtns = [...root.querySelectorAll('[data-rr-step]')];
   const modeBtns = [...root.querySelectorAll('[data-rr-mode]')];
   bindPeerQuotes(root);
+  const periodButtons = root.querySelectorAll('[data-loan-period]');
+  const periodTables = root.querySelectorAll('[data-loan-series]');
+  periodButtons.forEach(button => button.addEventListener('click', () => {
+    periodButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
+  }));
   const overview = get('rr-rate-overview');
   const nav = root.querySelector('.rr-step-nav');
   const header = document.querySelector('.topbar');
@@ -1496,12 +1668,12 @@ export function bindRateResponseReport(D) {
   window.addEventListener('resize', measureHeader);
   window.addEventListener('resize', track);
   syncView(0,false);
-  for (const target of [get('rr-sec-3'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');
       if (disclosure) target.setAttribute('open','');
-      target.querySelector(disclosure ? 'summary' : 'h2').focus({preventScroll:true});
+      target.querySelector(disclosure ? 'summary' : 'h2, h3').focus({preventScroll:true});
       window.scrollTo({top:target.getBoundingClientRect().top+window.scrollY-inset(),behavior:'instant'});
     });
   }

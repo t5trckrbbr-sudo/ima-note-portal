@@ -11,7 +11,11 @@
 
 ## 2026-12-12 STEP 04 대출 잔액과 STEP 05 국고채 금리
 
-- [STEP 04 대출 흐름](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)에는 `rateResponseEvidence.loanMarket`의 전 금융권 가계대출(판매신용 제외)과 기업대출(개인사업자 포함)을 씁니다. 단위는 조 원입니다. 2026년 상반기 순증은 가계 +38.7조, 기업 +50.5조, 합계 +89.2조로 기업 비중은 56.6%입니다. 전년 동기와 비교합니다.
+- [STEP 04 대출 흐름](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)의 기본 화면은 국민·신한·하나·우리은행의 2020~2026년 각 상반기 순증입니다. 연간 순증은 2020~2025년, 잔액은 각 연말과 2026년 6월 말을 비교합니다. `rateResponseEvidence.majorBankLoans`에는 2019년 말부터 금감원 FISIS SA047 원 단위 잔액을 보관합니다.
+- 가계(B), 소호(A20), 법인(A−A20) 세 항목 잔액 합계는 1,342.3조 원입니다. 공공·기타(C)를 포함한 원화대출 전체(D)는 1,359.1조 원입니다. 2025년과 2026년 상반기 순증 중 법인 비중 52.6%와 84.2%는 세 항목 순증 합계 기준입니다. 소호를 포함한 기업 비중은 각각 33.6%와 85.0%입니다. 2025년 상반기 소호 순증이 음수여서 기업 순증이 법인 순증보다 작습니다.
+- [가계대출 업권별 비교](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=household-lenders#rate-response)는 `householdByLender`와 `loanMarket`의 같은 한국은행 가계신용 통계편 표 1·2를 사용합니다. 예금은행에는 주택금융공사 양도분이 빠집니다. 생산적 금융 정책의 효과와 동일 차주의 비은행 이동은 가설로 구분합니다.
+- 전 금융권의 대출 잔액, 순증, 12곳의 과거 표는 잔액 보기를 펼치면 확인할 수 있습니다. `rateResponseEvidence.loanMarket`은 전 금융권 가계대출과 개인사업자를 포함한 기업대출을 조 원 단위로 기록합니다. 2026년 상반기 가계 +38.7조, 기업 +50.5조, 합계 +89.2조로 기업 비중은 56.6%입니다.
+- 4대 은행 중심으로 바꾸기 직전의 운영본은 Sites 버전 47과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v47-20261212)에 보관했습니다.
 - [6월 말 잔액](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-balances#rate-response)은 11월 한국은행 가계신용의 수정치 1,892.1조와 9월 금융안정 상황의 기업대출 2,000.0조를 합산한 비교용 수치입니다. 가계부채DB 소호 추정액 749.8조를 합산·차감하지 않습니다. 주택관련대출 1,192.7조에는 전세자금·집단대출도 포함됩니다. `#household-wealth`의 자금순환 S14 금융부채는 정의가 다르므로 유지합니다.
 - 은행권은 6월 금융시장 동향을 사용합니다. 시중 7곳과 지방 5곳의 FISIS SA047 원화대출(`rateResponseEvidence.bankLoans`, 원)은 비교용으로 보존합니다. 법인 순증 비중 78.4%는 이 12곳에서만 성립합니다. 새 자료를 반영할 때는 전년 말 수정치, 검색, 출처, 가계자산 및 X-Ray의 비교값도 확인합니다.
 - 전 금융권 기준을 적용하기 직전의 운영본은 Sites 버전 46과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v46-20261212)에 보관했습니다.
