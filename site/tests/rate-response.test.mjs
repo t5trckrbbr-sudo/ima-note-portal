@@ -322,3 +322,75 @@ test('STEP 06 leads with the current KIS tenor curve and a net one-year conversi
   assert.match(step,/<details class="rr-disclosure" id="rr-term-comparison">[\s\S]*선발 4사 · 업권 만기 가중[\s\S]*rr-term-rows/);
   assert.equal((step.match(/data-rr-term=/g)||[]).length,5);
 });
+
+function peerReport(d=D) {
+  const html=renderRateResponseReport(d);
+  const step=html.slice(html.indexOf('id="rr-sec-5"'),html.indexOf('id="rr-sec-6"'));
+  assert.ok(step.indexOf('id="rr-term-caption"')<step.indexOf('id="rr-peer-rates"'));
+  assert.ok(step.indexOf('id="rr-peer-rates"')<step.indexOf('id="rr-term-comparison"'));
+  return step.slice(step.indexOf('<details class="rr-disclosure rr-peers"'),step.indexOf('id="rr-term-comparison"'));
+}
+
+test('STEP 06 compares nine regular retail schedules by exact tenor and keeps unsupported days blank',()=>{
+  const html=peerReport();
+  assert.match(html,/^<details class="rr-disclosure rr-peers" id="rr-peer-rates">/);
+  assert.match(html,/세전 연율 · 특판 및 적립식 제외/);
+  const matrix={
+    kis:     [3.10,3.10,3.10,3.60,3.95,4.15,105],
+    kb:      [2.85,2.85,3.15,3.80,4.00,4.00,115],
+    mirae:   [2.95,null,2.95,3.40,3.90,4.10,115],
+    nh:      [3.05,3.05,3.05,3.40,3.80,4.20,115],
+    kiwoom:  [3.15,3.15,3.20,3.60,4.05,4.20,105],
+    hana:    [3.10,null,3.10,3.45,3.85,4.20,110],
+    shinhan: [3.15,null,3.15,3.50,3.70,4.15,100],
+    samsung: [2.85,2.90,2.90,3.45,3.90,4.10,125],
+    meritz:  [2.75,null,2.80,3.40,3.70,4.00,125]
+  };
+  const rows=[...html.matchAll(/<tbody data-peer="(\w+)">([\s\S]*?)<\/tbody>/g)];
+  assert.deepEqual(rows.map(r=>r[1]),Object.keys(matrix));
+  for(const [,key,body] of rows){
+    const [summary,detail]=body.split('</tr>');
+    const cells=[...summary.matchAll(/<td data-label="[^"]+">([\s\S]*?)<\/td>/g)];
+    assert.equal(cells.length,6);
+    cells.forEach(([,cell],i)=>{
+      const expected=matrix[key][i];
+      if(expected===null) return assert.match(cell,/해당 약정 없음">—/);
+      assert.ok(cell.includes('>'+expected.toFixed(2)+'%</span>'),key);
+      const diff=Math.round((expected-matrix.kis[i])*100);
+      assert.ok(cell.includes('>'+(diff>0?'+':diff<0?'−':'')+Math.abs(diff)+'bp</span>'),key);
+    });
+    assert.ok(summary.includes('<b>'+matrix[key][6]+'bp</b>'));
+    assert.ok(summary.includes('aria-controls="rr-quote-'+key+'"'));
+    assert.ok(detail.includes('id="rr-quote-'+key+'" hidden'));
+    assert.match(detail,/<a href="https:\/\/.+?" target="_blank" rel="noopener noreferrer">/);
+  }
+  assert.doesNotMatch(html,/data-rr-term=|data-rr-reset|NaN|undefined|Infinity/);
+});
+
+test('Rate evidence retains date exceptions and same-day-count KB comparisons even if 365-day KIS changes',()=>{
+  const html=peerReport();
+  assert.match(html,/data-peer="nh"[\s\S]*?3\.05%<\/span>[\s\S]*?<small>CMA<\/small>/);
+  assert.match(html,/data-peer="kiwoom"[\s\S]*?12\.04 기준[\s\S]*?11\.29 기준/);
+  assert.match(html,/data-peer="meritz"[\s\S]*?10\.27 기준[\s\S]*?10\.27 기준/);
+  assert.ok(html.includes('2026.12.12 자료 확인'));
+  assert.equal((html.match(/class="rr-quote-older"/g)||[]).length,5);
+  const copy=structuredClone(D);
+  for (const firm of copy.rateResponseEvidence.peerRetail.firms){
+    assert.ok(firm.sources.length>0);
+    let end=0;
+    for(const t of firm.terms){
+      assert.ok(t.fromDay>end && t.toDay>=t.fromDay && t.ratePct>0);
+      assert.ok((t.asOf??firm.asOf)<=copy.rateResponseEvidence.peerRetail.checkedOn);
+      end=t.toDay;
+    }
+    assert.equal(end,firm.yearDays);
+  }
+  copy.rateResponseEvidence.kisRetail.terms.splice(-1,1,
+    {days:'271~364일', ratePct:4.25}, {days:'365~365일', ratePct:4.10});
+  const changed=peerReport(copy);
+  const kb=changed.split('data-peer="kb"')[1].split('</tbody>')[0];
+  assert.match(kb,/−25bp<\/span><small>360일/);
+  assert.match(changed.split('data-peer="nh"')[1].split('</tbody>')[0],/data-label="1년">[\s\S]*?\+10bp/);
+  delete copy.rateResponseEvidence.peerRetail;
+  assert.ok(!renderRateResponseReport(copy).includes('id="rr-peer-rates"'));
+});

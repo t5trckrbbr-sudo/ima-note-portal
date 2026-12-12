@@ -424,7 +424,121 @@ function renderKisCurve(retail) {
   </figure>`;
 }
 
-function renderTermAnalysis(s, retail) {
+// Compare quoted retail terms at exact day counts. No interpolation or substitution
+// of a demand deposit for a missing fixed tenor. KB's one-year quote is at 360 days.
+const peerTenors = [30,90,180,270];
+const peerDate = value => value.slice(5).replace('-','.');
+const termAt = (firm,day) => firm.terms.find(t=>t.fromDay<=day && day<=t.toDay);
+const bpGap = (rate,base) => Math.round((rate-base)*100);
+
+function retailQuotes({kisRetail:kis,peerRetail}) {
+  const terms = kis.terms.map(({days,ratePct})=>{
+    const [fromDay,toDay] = days.replace('일','').split('~').map(Number);
+    return {fromDay,toDay,ratePct};
+  });
+  return [{
+    key:'kis',asOf:kis.effectiveDate,dateKind:'시행',demandPct:kis.demandPct,
+    demandLabel:'수시형·CMA',yearDays:365,terms,
+    note:'7~30일, 31~60일, 61~90일은 같은 금리입니다. 271~364일과 365일도 금리가 같아 합쳐 표시했습니다.',
+    sources:[{url:kis.url,label:'한국투자증권 금리 변경 공지'}]
+  },...peerRetail.firms];
+}
+
+function peerDetail(firm,name) {
+  const terms = firm.terms.map(t=>{
+    const tenor = (t.fromDay===t.toDay?'':t.fromDay+'~')+t.toDay+'일';
+    return `<div><dt>${tenor}</dt><dd>${fmt(t.ratePct)}%${t.asOf?` <small>${peerDate(t.asOf)} 기준</small>`:''}</dd></div>`;
+  }).join('');
+  return `<tr class="rr-quote-detail" id="rr-quote-${firm.key}" hidden>
+    <td colspan="8">
+      <h4>${name} · ${firm.asOf.replaceAll('-','.')} ${firm.dateKind}</h4>
+      <dl><div><dt>${firm.demandLabel}</dt><dd>${fmt(firm.demandPct)}%</dd></div>${terms}</dl>
+      <p>${firm.note}</p>
+      <div class="rr-quote-links">${firm.sources.map(s=>sourceLink(s.url,s.label)).join('')}</div>
+    </td>
+  </tr>`;
+}
+
+function renderPeerQuotes(D) {
+  const evidence=D.rateResponseEvidence;
+  if (!evidence.peerRetail) return '';
+  const firms=retailQuotes(evidence);
+  const kis=firms[0];
+  const names=new Map(D.promNoteDart202609.map(r=>[r.key,r.firm]));
+  const rateCell=(label,quote,baseline,suffix='')=>{
+    if (!quote) return `<td data-label="${label}"><span aria-label="해당 약정 없음">—</span></td>`;
+    const diff=bpGap(quote.ratePct,baseline);
+    const extra=quote.asOf?`<small class="rr-quote-older">${peerDate(quote.asOf)} 기준</small>`:suffix?`<small>${suffix}</small>`:'';
+    return `<td data-label="${label}">
+      <span class="rr-quote-rate">${fmt(quote.ratePct)}%</span>
+      <span class="rr-quote-diff" data-sign="${Math.sign(diff)}">${signed(diff,0)}bp</span>${extra}
+    </td>`;
+  };
+  const rows=firms.map(firm=>{
+    const name=names.get(firm.key);
+    const year=termAt(firm,firm.yearDays);
+    const spread=bpGap(year.ratePct,firm.demandPct);
+    const fixed=peerTenors.map(day=>rateCell(day+'일',termAt(firm,day),termAt(kis,day).ratePct)).join('');
+    return `<tbody data-peer="${firm.key}">
+      <tr class="rr-quote-row">
+        <th scope="row"><button type="button" aria-expanded="false" aria-controls="rr-quote-${firm.key}" data-peer-open>
+          <span>${name}</span><small>${peerDate(firm.asOf)} ${firm.dateKind}</small>
+        </button></th>
+        ${rateCell('수시·CMA',{ratePct:firm.demandPct},kis.demandPct,firm.key==='nh'?'CMA':'')}
+        ${fixed}
+        ${rateCell('1년',year,termAt(kis,firm.yearDays).ratePct,firm.yearDays===365?'':firm.yearDays+'일')}
+        <td class="rr-quote-spread" data-label="1년 − 수시"><b>${spread}bp</b><i aria-hidden="true" style="--fill:${Math.min(100,Math.max(0,spread/1.5))}%"></i></td>
+      </tr>${peerDetail(firm,name)}
+    </tbody>`;
+  }).join('');
+  return `<details class="rr-disclosure rr-peers" id="rr-peer-rates">
+    <summary>9사 만기별 발행어음 금리 비교 <span>수시·CMA부터 1년물까지</span></summary>
+    <div class="rr-quote-head">
+      <div><h3>개인 원화 발행어음 일반금리</h3>
+        <span>${evidence.peerRetail.checkedOn.replaceAll('-','.')} 자료 확인 · 세전 연율 · 특판 및 적립식 제외</span>
+      </div>
+      <div role="group" aria-label="비교 기준" class="rr-quote-mode">
+        <button type="button" data-peer-mode="rate" aria-pressed="true" aria-controls="rr-quote-table">연 금리</button>
+        <button type="button" data-peer-mode="diff" aria-pressed="false" aria-controls="rr-quote-table">한투 대비 (bp)</button>
+      </div>
+    </div>
+    <p class="rr-quote-guide" id="rr-quote-help" aria-live="polite">
+      <span class="rr-quote-rate">회사명을 누르면 전체 약정 구간과 출처가 열립니다.</span>
+      <span class="rr-quote-diff">같은 일수의 한국투자증권 금리보다 높으면 +, 낮으면 −로 표시합니다. 1bp는 0.01%p입니다.</span>
+      마지막 열은 각 회사의 1년물과 수시물 간 금리차입니다.
+    </p>
+    <table id="rr-quote-table" aria-describedby="rr-quote-help rr-quote-foot" aria-label="증권사별 개인 원화 발행어음 금리 비교">
+      <thead><tr><th scope="col">증권사 · 기준일</th><th scope="col">수시·CMA</th>
+        ${peerTenors.map(day=>`<th scope="col">${day}일</th>`).join('')}
+        <th scope="col">1년</th><th scope="col">1년 − 수시</th>
+      </tr></thead>${rows}
+    </table>
+    <div id="rr-quote-foot">
+      <p>해당 일수의 약정물이 없으면 ‘—’로 표시합니다. KB의 1년물은 360일, 나머지는 365일입니다. NH는 발행어음형 CMA 금리로 비교했습니다.</p>
+      <p>주황색 날짜는 다른 시점에 확인한 금리입니다. 키움·하나·삼성·메리츠는 일부 구간에 공개된 앱 화면이나 보도·비교 자료를 사용했습니다. 이 표는 참고용이며 STEP 07의 계산에는 영향을 주지 않습니다.</p>
+    </div>
+  </details>`;
+}
+
+function bindPeerQuotes(root) {
+  const panel=root.querySelector('#rr-peer-rates');
+  if (!panel) return;
+  const modes=panel.querySelectorAll('[data-peer-mode]');
+  for (const button of modes) button.addEventListener('click',()=>{
+    panel.classList.toggle('is-relative',button.dataset.peerMode==='diff');
+    for (const item of modes) item.setAttribute('aria-pressed',String(item===button));
+  });
+  for (const button of panel.querySelectorAll('[data-peer-open]')) {
+    const detail=panel.querySelector('#'+button.getAttribute('aria-controls'));
+    button.addEventListener('click',()=>{
+      detail.hidden=!detail.hidden;
+      button.setAttribute('aria-expanded',String(!detail.hidden));
+    });
+  }
+}
+
+function renderTermAnalysis(s, D) {
+  const retail = D.rateResponseEvidence.kisRetail;
   const gap = transitionByTerm(s,retail).at(-1).gapBp;
   return `<article class="rr-inset rr-evidence" id="rr-kis-terms">
     <h3>수시물은 1년물보다 ${gap}bp 낮고, 90일 이하 약정물과 금리가 같습니다</h3>
@@ -435,6 +549,7 @@ function renderTermAnalysis(s, retail) {
       <button class="btn" type="button" data-rr-reset>기본 예시 복원</button>
     </div>
     <div id="rr-term-caption" class="rr-term-result" aria-live="polite">${termCaption(s,retail)}</div>
+    ${renderPeerQuotes(D)}
     <details class="rr-disclosure" id="rr-term-comparison">
       <summary>만기별 손익 비교 · STEP 07 적용 기준 <span id="rr-term-basis">${fundingBasis(s,retail).label}</span></summary>
       <p>한국투자증권은 7~30일, 31~60일, 61~90일에 같은 금리를 적용합니다. 271~364일과 365일도 금리가 같아 한 구간으로 묶었습니다.</p>
@@ -1085,7 +1200,7 @@ export function renderRateResponseReport(D) {
 
     <section class="panel rr-section" data-rr-panel="5" id="rr-sec-5">
       <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2>어떤 기간물을 수시물로 바꾸면 조달비가 줄어들까?</h2></div><span class="badge green">06 / 09</span></div>
-      ${renderTermAnalysis(sim, evidence.kisRetail)}
+      ${renderTermAnalysis(sim, D)}
       <details class="rr-disclosure" id="rr-market-compare"><summary>선발 4사 기준으로 비교하기 · 만기 가중과 1년물</summary>
         <div class="rr-grid2">
           <article class="rr-inset"><h3>선발 4사 평균 · 2026년 11월 13일</h3>
@@ -1174,6 +1289,7 @@ export function bindRateResponseReport(D) {
   const panels = [...root.querySelectorAll('[data-rr-panel]')];
   const stepBtns = [...root.querySelectorAll('[data-rr-step]')];
   const modeBtns = [...root.querySelectorAll('[data-rr-mode]')];
+  bindPeerQuotes(root);
   const overview = get('rr-rate-overview');
   const nav = root.querySelector('.rr-step-nav');
   const header = document.querySelector('.topbar');
@@ -1238,6 +1354,13 @@ export function bindRateResponseReport(D) {
   window.addEventListener('resize', measureHeader);
   window.addEventListener('resize', track);
   syncView(0,false);
+  const peers=get('rr-peer-rates');
+  peers?.addEventListener('ima:show-peer-rates',()=>{
+    syncView(Number(peers.closest('[data-rr-panel]').dataset.rrPanel),false);
+    peers.setAttribute('open','');
+    peers.querySelector('summary').focus({preventScroll:true});
+    window.scrollTo({top:peers.getBoundingClientRect().top+window.scrollY-inset(),behavior:'instant'});
+  });
 
   const fields = {
     totalNoteTril: ['rr-note-total','rr-term-total'],

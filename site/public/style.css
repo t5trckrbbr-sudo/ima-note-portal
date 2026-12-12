@@ -1241,6 +1241,89 @@ tr[data-xray]{cursor:pointer}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
 .rr-chart-interpret .rr-source {margin-top:.55rem;font-size:.9rem}
+/* STEP 06 keeps the nine retail schedules separate from the simulator. */
+.rr-section .rr-peers {
+  color:#193853;
+  padding:.25rem 1rem;
+  border:1px solid #c8dbed;
+  border-radius:.55rem;
+  background:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.rr-section .rr-peers summary {padding:.78rem 0;font-size:1rem;line-height:1.6;min-height:2.75rem}
+.rr-peers summary span {display:inline-block;color:#506781;font-size:.9rem;font-weight:500;margin-left:.65rem}
+.rr-peers[open] summary {border-bottom:1px solid #dce6f0}
+.rr-quote-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem 1rem;padding:.95rem 0 .25rem}
+.rr-quote-head h3 {margin:0;color:#132f4f;font-size:1.15rem}
+.rr-quote-head span,.rr-quote-row small {font-size:.875rem;color:#4a637a;font-weight:500}
+.rr-quote-mode {display:flex;padding:.18rem;border:1px solid #c8d8e7;background:#f2f6fa;border-radius:.5rem}
+.rr-quote-mode button {flex:auto;border:0;border-radius:.35rem;background:transparent;color:#2b4965;cursor:pointer;min-height:2.55rem;padding:.45rem .9rem;font:inherit;font-weight:700;font-size:.94rem}
+.rr-quote-mode button[aria-pressed=true] {background:var(--rr-blue);color:#fff}
+.rr-peers :is(button,summary,a):focus-visible {outline:3px solid #317fbd;outline-offset:2px;border-radius:.25rem}
+.rr-peers:not(.is-relative) .rr-quote-diff,.rr-peers.is-relative .rr-quote-rate,.rr-peers .rr-quote-detail[hidden] {display:none}
+.rr-peers .rr-quote-guide {font-size:1rem;line-height:1.6;margin:.55rem 0 .85rem}
+#rr-quote-table {width:100%;border-spacing:0;table-layout:fixed;font-size:1rem;line-height:1.4}
+#rr-quote-table :is(th,td) {text-align:right;padding:.6rem .45rem;border-bottom:1px solid #dfe8f1;vertical-align:middle;overflow-wrap:normal}
+#rr-quote-table :is(th,td):first-child {width:21%;text-align:left;padding-left:.75rem}
+#rr-quote-table thead th {background:#eef3f8;font-weight:700;color:#34536f;font-size:.91rem}
+#rr-quote-table thead th:last-child {width:14%}
+#rr-quote-table [data-peer=kis] .rr-quote-row {background:#eaf4ff;color:#034e95;font-weight:700}
+#rr-quote-table [data-peer=kis] .rr-quote-row th {box-shadow:inset 3px 0 var(--rr-blue)}
+#rr-quote-table .rr-quote-row:hover {background:#f1f7fe}
+#rr-quote-table .rr-quote-row th {padding-block:.2rem}
+.rr-quote-row button {
+  cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+  column-gap:.55rem;padding:.3rem 0;border:0;width:100%;min-height:2.75rem;
+  color:#164c80;background:none;font:inherit;font-weight:700;text-align:left;
+}
+.rr-quote-row button::before {content:'+';grid-row:1/3;color:#075395;font-size:1.15rem;font-weight:500}
+.rr-quote-row button[aria-expanded=true]::before {content:'−'}
+.rr-quote-row button:hover span {text-decoration:underline;text-underline-offset:.15em}
+.rr-quote-row small {display:block;font-size:.83rem;white-space:nowrap}
+.rr-quote-row .rr-quote-older {color:#894406;font-weight:600}
+.rr-quote-diff[data-sign="1"] {color:#973b22;font-weight:700}
+.rr-quote-diff[data-sign="-1"] {color:#056a5c;font-weight:700}
+.rr-quote-spread b {color:#054e8b}
+.rr-quote-spread i {display:block;width:90%;height:.3rem;margin:.24rem 0 0 auto;border-radius:.15rem;background:linear-gradient(to right,#337cb2 var(--fill),#dbe6ef var(--fill))}
+#rr-quote-table .rr-quote-detail td {background:#f5f9fc;white-space:normal;padding:1rem 1.2rem;text-align:left;width:auto}
+.rr-quote-detail h4 {margin:0;font-size:1.02rem;color:#193e66}
+.rr-quote-detail dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.65rem;margin:.8rem 0}
+.rr-quote-detail dl div {border-left:2px solid #adc9df;padding-left:.65rem}
+.rr-quote-detail dt {color:#405e76;font-size:.9rem}
+.rr-quote-detail dd {margin:.15rem 0 0;font-size:1.06rem;font-weight:700;color:#064e87}
+.rr-quote-detail dd small {display:block;color:#894406;font-size:.83rem}
+.rr-quote-links {display:flex;gap:.45rem 1rem;flex-wrap:wrap;line-height:1.6;font-size:.94rem}
+#rr-quote-foot {padding:.45rem 0}
+#rr-quote-foot p {font-size:.91rem;line-height:1.65;color:#3b5771;margin:.3rem 0}
+@container (max-width:54rem) {
+  .rr-section .rr-peers {padding-inline:.8rem}
+  #rr-quote-table {font-size:.94rem}
+  #rr-quote-table :is(th,td) {padding-inline:.25rem}
+  #rr-quote-table :is(th,td):first-child {padding-left:.4rem}
+  #rr-quote-table thead th {font-size:.875rem}
+  .rr-quote-row button {column-gap:.3rem}
+  .rr-quote-row .rr-quote-older {font-size:.78rem}
+}
+@container (max-width:46rem) {
+  .rr-peers summary span {margin-left:0;display:block}
+  .rr-quote-mode {width:100%}
+  #rr-quote-table {display:block;font-size:1rem}
+  #rr-quote-table thead {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+  #rr-quote-table tbody {display:block;border:1px solid #d4e1ef;border-radius:.48rem;margin:.7rem 0;overflow:hidden;break-inside:avoid}
+  #rr-quote-table .rr-quote-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:.4rem;gap:.3rem}
+  #rr-quote-table .rr-quote-row th {grid-column:1/-1;width:auto;border-bottom:1px solid #d6e1ec;padding:0 .3rem}
+  #rr-quote-table .rr-quote-row button {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;line-height:1.5}
+  #rr-quote-table .rr-quote-row button small {margin-left:auto}
+  #rr-quote-table .rr-quote-row td {display:block;text-align:center;min-width:0;border:none;padding:.4rem 0}
+  .rr-quote-row td::before {content:attr(data-label);display:block;font-size:.875rem;color:#425e79;font-weight:500;margin-bottom:.15rem}
+  #rr-quote-table .rr-quote-spread {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.4rem;background:#f2f7fc;border-radius:.3rem}
+  .rr-quote-spread i {width:23%;margin:0 0 0 .4rem}
+  #rr-quote-table .rr-quote-detail,#rr-quote-table .rr-quote-detail td {display:block;width:auto}
+  #rr-quote-table .rr-quote-detail td {border-bottom:0;padding:.85rem}
+  #rr-quote-table .rr-quote-detail[hidden] {display:none}
+  .rr-quote-detail dl {grid-template-columns:repeat(auto-fit,minmax(6rem,1fr))}
+}
+
 /* The x axis uses the same five equal-width buckets as the posted-rate steps. */
 .rr-kis-curve {
   container-type:inline-size;

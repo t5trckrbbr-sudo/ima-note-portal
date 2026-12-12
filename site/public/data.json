@@ -1511,6 +1511,394 @@
       ],
       "url": "https://securities.koreainvestment.com/main/customer/notice/Notice.jsp?cmd=TF04ga000002&num=48103"
     },
+    "peerRetail": {
+      "checkedOn": "2026-12-12",
+      "firms": [
+        {
+          "key": "kb",
+          "asOf": "2026-11-30",
+          "dateKind": "고시",
+          "demandLabel": "수시식·CMA",
+          "demandPct": 2.85,
+          "yearDays": 360,
+          "terms": [
+            {
+              "fromDay": 30,
+              "toDay": 30,
+              "ratePct": 2.85
+            },
+            {
+              "fromDay": 90,
+              "toDay": 90,
+              "ratePct": 3.15
+            },
+            {
+              "fromDay": 180,
+              "toDay": 180,
+              "ratePct": 3.8
+            },
+            {
+              "fromDay": 270,
+              "toDay": 270,
+              "ratePct": 4
+            },
+            {
+              "fromDay": 360,
+              "toDay": 360,
+              "ratePct": 4
+            }
+          ],
+          "note": "약정식은 다섯 만기만 판매합니다. 1년물은 360일이며 한투의 360일 금리와 비교합니다.",
+          "sources": [
+            {
+              "label": "KB able 원화발행어음",
+              "url": "https://www.kbsec.com/go.able?linkcd=m01090000"
+            }
+          ]
+        },
+        {
+          "key": "mirae",
+          "asOf": "2026-12-07",
+          "dateKind": "시행",
+          "demandLabel": "수시형·CMA",
+          "demandPct": 2.95,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 31,
+              "toDay": 60,
+              "ratePct": 2.95
+            },
+            {
+              "fromDay": 61,
+              "toDay": 90,
+              "ratePct": 2.95
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.4
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 3.9
+            },
+            {
+              "fromDay": 271,
+              "toDay": 364,
+              "ratePct": 4.1
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.1
+            }
+          ],
+          "note": "개인 만기형은 31일부터입니다. 7~30일물은 법인만 가입할 수 있습니다.",
+          "sources": [
+            {
+              "label": "미래에셋증권 수익률 변경 공지",
+              "url": "https://securities.miraeasset.com/bbs/board/message/view.do?messageId=2344767&categoryId=66"
+            }
+          ]
+        },
+        {
+          "key": "nh",
+          "asOf": "2026-12-01",
+          "dateKind": "시행",
+          "demandLabel": "발행어음형 CMA",
+          "demandPct": 3.05,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 2,
+              "toDay": 60,
+              "ratePct": 3.05
+            },
+            {
+              "fromDay": 61,
+              "toDay": 90,
+              "ratePct": 3.05
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.4
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 3.8
+            },
+            {
+              "fromDay": 271,
+              "toDay": 364,
+              "ratePct": 4.2
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.2
+            }
+          ],
+          "note": "개인은 발행어음형 CMA 금리를 비교했습니다. 별도 수시형은 법인만 가입할 수 있습니다.",
+          "sources": [
+            {
+              "label": "NH투자증권 원화 발행어음 공지",
+              "url": "https://www.nhsec.com/wooriwmBoard/boardView.action?board_id=72&type_cd=0000000002&main_no=12210&sub_no=1&answer_lvl=0"
+            }
+          ]
+        },
+        {
+          "key": "kiwoom",
+          "asOf": "2026-12-08",
+          "dateKind": "조회",
+          "demandLabel": "수시형",
+          "demandPct": 3.15,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 7,
+              "toDay": 30,
+              "ratePct": 3.15,
+              "asOf": "2026-12-04"
+            },
+            {
+              "fromDay": 31,
+              "toDay": 90,
+              "ratePct": 3.2,
+              "asOf": "2026-12-04"
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.6
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 4.05,
+              "asOf": "2026-12-04"
+            },
+            {
+              "fromDay": 271,
+              "toDay": 364,
+              "ratePct": 4.1,
+              "asOf": "2026-11-29"
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.2
+            }
+          ],
+          "note": "수시·180일·365일은 12월 8일 비교 자료, 나머지는 각 날짜의 매수 화면 기준입니다. 회사 상품 안내에서 만기 구간을 확인했습니다.",
+          "sources": [
+            {
+              "label": "키움증권 상품 안내",
+              "url": "https://www.kiwoom.com/wm/bil/bd000/bilBdInfoView"
+            },
+            {
+              "label": "12.08 금리 비교 자료",
+              "url": "https://m.blog.naver.com/rbeod1/224508599661"
+            },
+            {
+              "label": "12.04 매수 화면",
+              "url": "https://m.blog.naver.com/jhgreen58/224506269960"
+            },
+            {
+              "label": "11.29 매수 화면",
+              "url": "https://m.blog.naver.com/sujanav/224497496704"
+            }
+          ]
+        },
+        {
+          "key": "hana",
+          "asOf": "2026-11-27",
+          "dateKind": "고시",
+          "demandLabel": "수시형",
+          "demandPct": 3.1,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 61,
+              "toDay": 90,
+              "ratePct": 3.1
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.45
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 3.85
+            },
+            {
+              "fromDay": 271,
+              "toDay": 364,
+              "ratePct": 4.15
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.2
+            }
+          ],
+          "note": "개인 약정형은 61일부터입니다. 공개된 고시표 캡처를 기준으로 수시·180일·365일 금리를 12월 8일 자료와 대조했습니다.",
+          "sources": [
+            {
+              "label": "11.27 고시표 캡처",
+              "url": "https://m.blog.naver.com/sujanav/224497496704"
+            },
+            {
+              "label": "12.08 금리 비교 자료",
+              "url": "https://m.blog.naver.com/rbeod1/224508599661"
+            }
+          ]
+        },
+        {
+          "key": "shinhan",
+          "asOf": "2026-11-30",
+          "dateKind": "고시",
+          "demandLabel": "수시형",
+          "demandPct": 3.15,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 90,
+              "toDay": 90,
+              "ratePct": 3.15
+            },
+            {
+              "fromDay": 180,
+              "toDay": 180,
+              "ratePct": 3.5
+            },
+            {
+              "fromDay": 270,
+              "toDay": 270,
+              "ratePct": 3.7
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.15
+            }
+          ],
+          "note": "신한 Premier의 개인 약정형은 네 가지 만기로 고정합니다. 수시형은 11월 30일, 90·180일물은 10월 14일, 270일물은 9월 17일, 365일물은 11월 16일부터 적용한 금리입니다.",
+          "sources": [
+            {
+              "label": "신한투자증권 개인 금리표",
+              "url": "https://m.shinhansec.com/mweb/fnin/pncp/fcp0001"
+            }
+          ]
+        },
+        {
+          "key": "samsung",
+          "asOf": "2026-11-27",
+          "dateKind": "고시",
+          "demandLabel": "수시형",
+          "demandPct": 2.85,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 2,
+              "toDay": 90,
+              "ratePct": 2.9
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.45
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 3.9
+            },
+            {
+              "fromDay": 271,
+              "toDay": 364,
+              "ratePct": 4.05
+            },
+            {
+              "fromDay": 365,
+              "toDay": 365,
+              "ratePct": 4.1
+            }
+          ],
+          "note": "11월 27일 고시표와 12월 4일 매수 화면을 대조했습니다. 2~90일은 일반 약정형 금리입니다.",
+          "sources": [
+            {
+              "label": "11.27 고시표 캡처",
+              "url": "https://m.blog.naver.com/sujanav/224497496704"
+            },
+            {
+              "label": "12.04 매수 화면",
+              "url": "https://m.blog.naver.com/jhgreen58/224506269960"
+            },
+            {
+              "label": "서울파이낸스 금리 조정 보도",
+              "url": "https://www.seoulfn.com/news/articleView.html?idxno=644994"
+            }
+          ]
+        },
+        {
+          "key": "meritz",
+          "asOf": "2026-12-08",
+          "dateKind": "조회",
+          "demandLabel": "수시형",
+          "demandPct": 2.75,
+          "yearDays": 365,
+          "terms": [
+            {
+              "fromDay": 31,
+              "toDay": 90,
+              "ratePct": 2.8,
+              "asOf": "2026-10-27"
+            },
+            {
+              "fromDay": 91,
+              "toDay": 180,
+              "ratePct": 3.4
+            },
+            {
+              "fromDay": 181,
+              "toDay": 270,
+              "ratePct": 3.7,
+              "asOf": "2026-10-27"
+            },
+            {
+              "fromDay": 271,
+              "toDay": 365,
+              "ratePct": 4
+            }
+          ],
+          "note": "수시·180일·365일은 12월 8일 비교 자료에서 확인했습니다. 90일과 270일은 10월 27일 출시 당시 금리로, 이후 변경 여부는 확인되지 않았습니다.",
+          "sources": [
+            {
+              "label": "메리츠증권 상품 안내",
+              "url": "https://www.imeritz.com/isnt/isntIntd.do"
+            },
+            {
+              "label": "수시형 금리 변경 공지",
+              "url": "https://home.imeritz.com/mobile/content/support/notice_view.html?bbsCnttTurnNo=3947"
+            },
+            {
+              "label": "12.08 금리 비교 자료",
+              "url": "https://m.blog.naver.com/rbeod1/224508599661"
+            },
+            {
+              "label": "조선비즈 출시 보도",
+              "url": "https://biz.chosun.com/stock/stock_general/2026/10/27/SLOQZ4V2TZBILKSOFGMGUKBD2E/"
+            }
+          ]
+        }
+      ]
+    },
     "bankRates": {
       "basis": "예금은행 신규취급액 기준 · 연 %",
       "periods": [

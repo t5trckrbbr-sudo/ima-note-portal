@@ -9,6 +9,12 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026-12-12 STEP 06 증권사별 만기 금리
+
+- `#rate-response` STEP 06의 한투 전환 손익 아래에 `#rr-peer-rates`를 두었습니다. 비교표로 바로 연결할 때는 [전용 주소](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=peer-rates#rate-response)를 사용합니다. 개인 원화 일반 발행어음의 수시·CMA, 30·90·180·270일, 1년 금리와 각 사의 1년물−수시물 차이를 표시합니다. 만기별 한투 대비 차이는 같은 일수로 계산합니다. KB 1년물은 360일, NH 수시는 개인 발행어음형 CMA입니다. 금리가 없는 만기는 보간하지 않습니다.
+- 두 JSON의 `rateResponseEvidence.kisRetail`을 한투 기준으로 공유합니다. 타사 8곳은 `peerRetail.firms`에서 고시·시행·조회일, 구간별 금리, 근거 링크를 함께 관리합니다. 만기별 확인일이 다르면 `terms[].asOf`를 우선합니다. 키움·메리츠의 다른 시점 자료는 화면에도 날짜를 표시합니다. 키움·하나·삼성·메리츠에는 공개된 고시표 캡처·보도·비교 자료가 포함됩니다.
+- 금리 비교는 참고용입니다. 특판·법인·적립식은 제외하고, 기존 한투 계산기와 선발 4사 만기 가중 예시, STEP 07·08의 가정은 그대로 유지합니다. 변경 직전 운영본은 Sites 버전 42와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v42-20261212)에 보관했습니다.
+
 ## 2026-12-12 리스크점검 차트
 
 - 금리 환경 대응 보고서 STEP 02에는 국고채 수익률곡선과 명목 GDP 성장률, STEP 03에는 발행어음·IMA 합산 잔액과 발행어음 단독 순증 기여도를 표시합니다. 합산 그래프 아래 표는 2026년 인가 삼성·메리츠를 먼저 표시한 뒤 나머지 7사도 같은 기준으로 비교합니다. `promNoteDart202609`의 9월 말 공시 잔액과 `ib9FirmsCuriosityChain`의 2027년 말 전망을 회사 키로 연결합니다. 메리츠는 10월 판매 개시 전 기준이며 특판 한도를 잔액에 더하지 않습니다.
