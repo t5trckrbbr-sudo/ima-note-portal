@@ -138,7 +138,7 @@ test('backtest aligns quarterly standalone note funding costs with calendar-day 
   for (const expected of ['3.80%', '4.05%', '4.30%', '4.55%', '625억 원']) assert(html.includes(expected));
 });
 
-test('25T example reconciles funding savings, buffer carry and the independent 400bp sovereign return', () => {
+test('25T example reconciles funding savings, buffer carry and the 400bp return on released cash', () => {
   const s = computeRateResponseSim();
   assert.equal(s.totalTril, RATE_RESPONSE_DEFAULTS.totalNoteTril);
   assert.equal(s.targetDemandTril, 15);
@@ -218,16 +218,36 @@ test('retail renewal by term, incremental premium and breakeven are distinct fro
 
 test('standalone recognition and incremental benefit reconcile across both deployment paths', () => {
   const s=computeRateResponseSim();
+  assert.equal(s.baseReleasedEok,3750);
+  assert.equal(s.extraReleasedEok,750);
   assert.equal(s.baseFxEok,150);
   assert.equal(s.extraFxEok,30);
   assert.equal(s.initialKrwEok-s.krwFloorEok,2000);
   assert.ok(renderSimSummaryHtml(s).includes('+287.6억 원'));
   for(const targetDemandPct of [50,60,71,80]) for(const fxCapPct of [0,0.5,2,3]) {
     const item=computeRateResponseSim({totalNoteTril:24.47,targetDemandPct,fxCapPct,premiumBp:10});
+    assert.ok(Math.abs(item.fxRecognizedEok-item.baseReleasedEok-item.extraReleasedEok)<1e-8);
     assert.ok(Math.abs(item.fxAddonEok-item.baseFxEok-item.extraFxEok)<1e-8);
     assert.ok(Math.abs(item.netShiftWeightedEok+item.baseFxEok+item.extraFxEok-item.combinedWeightedEok)<1e-8);
     assert.doesNotMatch(renderSimSummaryHtml(item),/NaN|undefined|Infinity/);
   }
+});
+
+test('step seven adds reinvestment income once and nests the existing and increased balances under it', () => {
+  const html = renderSimSummaryHtml(computeRateResponseSim());
+  const [summary, breakdown] = html.split('id="rr-reinvestment-detail"');
+  const amounts = [...summary.matchAll(/id="(rr-funding-net|rr-fx-income|rr-combined)"[^>]*>([^<]*)</g)];
+  assert.deepEqual(amounts.map(match => match.slice(1)), [
+    ['rr-funding-net', '182.6억 원'], ['rr-fx-income', '180억 원'], ['rr-combined', '+362.6억 원']
+  ]);
+  assert.doesNotMatch(summary, /두 조치를 병행한 추가분|외화국채 인정만|\b(?:30|150)억 원/);
+  assert.match(breakdown, /기존 수시물.*?3,750억 원.*?150억 원/s);
+  assert.match(breakdown, /늘린 수시물.*?750억 원.*?30억 원/s);
+  assert.match(breakdown, /합계.*?4,500억 원.*?180억 원/s);
+  const noRecognition = renderSimSummaryHtml(computeRateResponseSim({fxCapPct:0}));
+  assert.match(noRecognition, /id="rr-fx-income">0억 원/);
+  assert.match(noRecognition, /id="rr-combined"[^>]*>\+182\.6억 원/);
+  assert.doesNotMatch(noRecognition, /30억 원|750억 원/);
 });
 
 test('KRW headroom is tested before FX settlement and never assumes current-day treasury proceeds', () => {
