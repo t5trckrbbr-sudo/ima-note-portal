@@ -4,7 +4,19 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.md':'text/markdown; charset=utf-8'};
-const assets={};for(const file of await fs.readdir(path.join(root,'public'))){const ext=path.extname(file);if(!types[ext])throw Error('Unsupported asset: '+file);assets['/'+file]={type:types[ext],body:await fs.readFile(path.join(root,'public',file),'utf8')};}
+const documents={
+  '.pdf':'application/pdf',
+  '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.pptx':'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+};
+const assets={};
+for(const file of await fs.readdir(path.join(root,'public'))){
+  const ext=path.extname(file);
+  const type=types[ext] || documents[ext];
+  if(!type) throw Error('Unsupported asset: '+file);
+  const contents=await fs.readFile(path.join(root,'public',file));
+  assets['/'+file]=documents[ext] ? {type,base64:contents.toString('base64')} : {type,body:contents.toString('utf8')};
+}
 await fs.writeFile(path.join(root,'worker/assets.generated.js'),'export default '+JSON.stringify(assets)+';\n');
 await fs.mkdir(path.join(root,'dist/server'),{recursive:true});await fs.mkdir(path.join(root,'dist/.openai'),{recursive:true});
 await build({entryPoints:[path.join(root,'worker/index.js')],outfile:path.join(root,'dist/server/index.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true});

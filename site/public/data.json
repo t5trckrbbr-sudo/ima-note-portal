@@ -8508,5 +8508,45 @@
       "kis": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001340&dcmNo=11655733&eleId=28&offset=2642659&length=1081410&dtd=dart4.xsd",
       "mirae": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002051&dcmNo=11662216&eleId=94&offset=6951388&length=314199&dtd=dart4.xsd"
     }
+  },
+  "ventureFundingEvidence": {
+    "sourceUnits": "천 원",
+    "asOf": "2026-12-12",
+    "balances": [
+      {
+        "date": "2025.12",
+        "note": 21477926599,
+        "ima": 1059200951
+      },
+      {
+        "date": "2026.03",
+        "note": 21635047420,
+        "ima": 2442369375
+      },
+      {
+        "date": "2026.06",
+        "note": 22467965687,
+        "ima": 2695652262
+      },
+      {
+        "date": "2026.09",
+        "note": 24471425652,
+        "ima": 3070913143
+      }
+    ],
+    "ima4Trust": 296280968,
+    "sources": {
+      "고시": "https://www.fsc.go.kr/po040200/85726",
+      "원문": "https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=85726&fileTy=ATTACH&fileNo=4",
+      "상한": "https://www.fsc.go.kr/po040200/87292",
+      "금융위": "https://www.fsc.go.kr/no010101/87831",
+      "1분기": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260515002152&dcmNo=11386085&eleId=28&offset=2541543&length=1026976&dtd=dart4.xsd",
+      "반기": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260930000623&dcmNo=11597503&eleId=30&offset=3807765&length=1087360&dtd=dart4.xsd",
+      "3분기": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001340&dcmNo=11655733&eleId=28&offset=2642659&length=1081410&dtd=dart4.xsd",
+      "1호": "https://www.newsis.com/view/NISX20251223_0003452884",
+      "4호": "https://www.ebn.co.kr/news/articleView.html?idxno=1702487",
+      "삼성": "https://www.yna.co.kr/view/AKR20260917123600008",
+      "완판": "https://www.cnbnews.com/news/articleView.html?idxno=1017152"
+    }
   }
 }

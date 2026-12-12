@@ -1,3 +1,5 @@
+import { reportNavigation, bindReportNavigation } from './report-navigation.js';
+
 // Linear storyline & slide-mode report for '#rate-response':
 // "2027년 상반기 금리 환경에 따른 발행어음 대응"
 // Connects macro rates (BOK 3.25%, 4Q nominal GDP), 2027 market expansion (61.33T -> 89.0T),
@@ -1375,25 +1377,7 @@ export function renderRateResponseReport(D) {
   ];
 
   return `<div class="rr-page" id="rate-response-report">
-    <div class="rr-topbar">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <a class="btn" href="#pension-risk">← 리스크점검 목록으로</a>
-        <span class="badge amber">리스크점검 심층 대응 보고서</span>
-      </div>
-      <div class="chips" role="group" aria-label="보고서 보기 방식">
-        <button type="button" class="chip active" data-rr-mode="linear">스토리라인 연속 보기</button>
-        <button type="button" class="chip" data-rr-mode="slide">슬라이드 넘겨보기 (1장씩)</button>
-      </div>
-    </div>
-
-    <nav class="rr-step-nav" aria-label="스토리라인 단계 이동">
-      <div class="rr-pills">${stepTitles.map((label, idx) => `<button type="button" class="rr-step-pill ${idx === 0 ? 'active' : ''}" data-rr-step="${idx}">${label}</button>`).join('')}</div>
-      <div class="rr-slide-pager" id="rr-slide-pager" hidden>
-        <button type="button" class="btn" id="rr-prev">◀ 이전</button>
-        <strong id="rr-slide-count">1 / ${stepTitles.length}</strong>
-        <button type="button" class="btn primary" id="rr-next">다음 ▶</button>
-      </div>
-    </nav>
+    ${reportNavigation(stepTitles)}
 
     <section class="rr-hero">
       <div class="rr-hero-eyebrow">한국투자증권 · 2027년 상반기 리스크점검</div>
@@ -1538,6 +1522,7 @@ export function renderRateResponseReport(D) {
         ${renderPortfolioTurnover(evidence.ktb3y)}
         ${renderPromotionChoice(m)}
       </div>
+      <a class="vp-cross" href="#venture-plan">선택지 ②와 함께 보기 · 분기 말 수신과 모험자본 의무액</a>
       <p class="rr-emphasis">③은 잔액이 같아도 고객의 인출 가능 시점이 앞당겨집니다. 다음 단계에서는 먼저 조달비가 얼마나 줄어드는지, 이어서 어떤 자산으로 인출에 대비할지 살펴봅니다.</p>
     </section>
 
@@ -1635,9 +1620,6 @@ export function bindRateResponseReport(D) {
   if (!root) return;
   const retail = D.rateResponseEvidence.kisRetail;
   const get = id => root.querySelector('#' + id);
-  const panels = [...root.querySelectorAll('[data-rr-panel]')];
-  const stepBtns = [...root.querySelectorAll('[data-rr-step]')];
-  const modeBtns = [...root.querySelectorAll('[data-rr-mode]')];
   bindPeerQuotes(root);
   const periodButtons = root.querySelectorAll('[data-loan-period]');
   const periodTables = root.querySelectorAll('[data-loan-series]');
@@ -1645,70 +1627,7 @@ export function bindRateResponseReport(D) {
     periodButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
-  const overview = get('rr-rate-overview');
-  const nav = root.querySelector('.rr-step-nav');
-  const header = document.querySelector('.topbar');
-  let mode = 'linear';
-  let activeIdx = 0;
-  const measureHeader = () => {
-    nav.style.setProperty('--rr-bar', ((header?.offsetHeight || 0) + 8) + 'px');
-  };
-  measureHeader();
-  const highlight = idx => {
-    activeIdx = idx;
-    stepBtns.forEach((btn, i) => {
-      btn.classList.toggle('active', i === idx);
-      if (i === idx) btn.setAttribute('aria-current','step');
-      else btn.removeAttribute('aria-current');
-    });
-    get('rr-slide-count').textContent = (idx + 1) + ' / ' + panels.length;
-    const track = stepBtns[idx].parentElement;
-    if (track.scrollWidth > track.clientWidth) {
-      const btn = stepBtns[idx];
-      track.scrollLeft = btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2;
-    }
-  };
-  const syncView = (idx, move = true) => {
-    highlight(idx);
-    modeBtns.forEach(b => {
-      b.classList.toggle('active', b.dataset.rrMode === mode);
-      b.setAttribute('aria-pressed', String(b.dataset.rrMode === mode));
-    });
-    overview.hidden = mode === 'slide' && idx !== 0;
-    get('rr-slide-pager').hidden = mode !== 'slide';
-    panels.forEach((p, i) => { p.hidden = mode === 'slide' && i !== idx; });
-    if (move) {
-      const target = idx === 0 ? overview : panels[idx];
-      const top = target.getBoundingClientRect().top + window.scrollY - inset();
-      window.scrollTo({top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-    }
-  };
-  const inset = () => (header?.offsetHeight || 0) + 20 +
-    (window.getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
-  let frame = 0;
-  const track = () => {
-    if (frame || mode !== 'linear') return;
-    frame = window.requestAnimationFrame(() => {
-      frame = 0;
-      if (mode !== 'linear' || !root.isConnected) return;
-      const line = inset() + 28;
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      const idx = atBottom ? panels.length - 1 : Math.max(0, panels.findLastIndex(p=>p.getBoundingClientRect().top <= line));
-      if (idx !== activeIdx) highlight(idx);
-    });
-  };
-  modeBtns.forEach(btn => btn.addEventListener('click', () => {
-    if (mode === btn.dataset.rrMode) return;
-    mode = btn.dataset.rrMode;
-    syncView(activeIdx,activeIdx !== 0);
-  }));
-  stepBtns.forEach(btn => btn.addEventListener('click', () => syncView(Number(btn.dataset.rrStep))));
-  get('rr-prev').addEventListener('click', () => syncView((activeIdx + panels.length - 1) % panels.length));
-  get('rr-next').addEventListener('click', () => syncView((activeIdx + 1) % panels.length));
-  window.addEventListener('scroll', track, {passive:true});
-  window.addEventListener('resize', measureHeader);
-  window.addEventListener('resize', track);
-  syncView(0,false);
+  const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
   for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
@@ -1796,10 +1715,5 @@ export function bindRateResponseReport(D) {
     for (const key of Object.keys(data)) delete data[key];
     update();
   }));
-  return () => {
-    window.removeEventListener('scroll',track);
-    window.removeEventListener('resize',measureHeader);
-    window.removeEventListener('resize',track);
-    if (frame) window.cancelAnimationFrame(frame);
-  };
+  return cleanup;
 }

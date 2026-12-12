@@ -9,6 +9,13 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026-12-12 모험자본 의무와 분기별 수신 계획
+
+- 리스크점검 첫 항목에서 [분기별 수신 계획](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#venture-plan)을 엽니다. 기존 체크 키 `venture-sourcing`과 관련 Q&A를 유지합니다. 금리 대응 보고서와 연속·슬라이드 보기는 `public/report-navigation.js`를 공유합니다.
+- `ventureFundingEvidence`는 한국투자증권 별도 주석 9·18의 분기 말 발행어음과 IMA 수탁금입니다. 원자료 단위는 천 원입니다. 수탁금의 증감에는 평가 변동이 포함됩니다. 합산 순증을 전액 조정할 수 있는 것으로 해석하지 않습니다.
+- `public/venture-plan.js`의 계획 금액 단위는 억 원입니다. 직전 분기 말 잔액 차이에 다음 분기의 의무비율을 곱합니다. 2027년 적용분 20%, 2028년 1분기 적용분 25%입니다. 손익 비교는 별도 발행어음 가정입니다. 기존 기회비용 계산기의 전년 대비 증가분 산식을 변경하지 않습니다.
+- 자료 3종은 2026년 12월 12일 검토안과 기본 가정을 담은 파일입니다. 문서가 바뀌면 `public/venture-plan-2027.pdf`, `public/venture-plan-2027.pptx`, `public/venture-scenarios-2027.xlsx`도 함께 확인합니다. 사이트의 변경 전 버전은 49판, GitHub는 `6d1d0953`입니다.
+
 ## 2026-12-12 대출 비중과 발행어음 만기 분포
 
 - [STEP 04](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)에서는 상반기·연간 순증 기여도와 잔액 비중을 FISIS 원 단위 금액으로 계산합니다. 기업계는 소호와 법인의 소계입니다. 순감한 항목이 있으면 다른 항목의 기여도가 100%를 넘을 수 있습니다.
@@ -135,7 +142,7 @@
 
 | 리스크 | 연결 경로 / Q&A ID |
 | --- | --- |
-| 모험자본 조달 병목 | `guide-sizing-growth` (`#questions`) |
+| 모험자본 조달 병목 | `#venture-plan` 및 `guide-sizing-growth` (`#questions`) |
 | 금리 환경에 따른 대응 | `#rate-response` (전용 스토리라인 보고서 · Q&A `guide-2027-funding-outlook-bear-flattening`은 검색·해설용 보존) |
 | IMA 만기 집중 | `guide-ima-maturity` (`#questions`) |
 | 자본효율과 수신 한도 | `guide-sizing-growth` (`#questions`) |
