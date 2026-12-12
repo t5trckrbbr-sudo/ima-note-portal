@@ -918,6 +918,130 @@ function renderReportMarket(D, m) {
   </figure>`;
 }
 
+// STEP 05 uses illustrative positions, separate from the KIS portfolio and the STEP 06 calculator.
+function renderPortfolioTurnover() {
+  const retained = { balance: 60, pct: 4.00 };
+  const maturing = { balance: 40, pct: 3.50 };
+  const extra = 20, bondPct = 4.50;
+  const average = (balance, pct) =>
+    (retained.balance * retained.pct + balance * pct) / (retained.balance + balance);
+  const before = average(maturing.balance, maturing.pct);
+  const replaced = average(maturing.balance, bondPct);
+  const expanded = average(maturing.balance + extra, bondPct);
+  const lift = Math.round(100 * (expanded - before));
+  return `<article class="rr-decision rr-rollover" aria-labelledby="rr-rollover-title">
+    <header>
+      <span>① 자산 교체·확대</span>
+      <h3 id="rr-rollover-title">새 채권을 담아 평균 운용금리를 높인다</h3>
+      <p>2026년 중반 이후 금리가 올라 신규 채권 수익률이 기존 여신 평균을 웃도는 경우입니다.</p>
+    </header>
+    <figure>
+      <figcaption>자산과 부채의 만기 <span>가상 예시 · 기존 여신 100</span></figcaption>
+      <svg id="rr-reinvestment-path" viewBox="0 0 400 270" role="img" aria-labelledby="rr-reinvestment-title rr-reinvestment-desc" font-family="inherit" font-size="16" fill="#223e59">
+        <title id="rr-reinvestment-title">만기 회수금과 신규 자금으로 채권을 매입하는 과정</title>
+        <desc id="rr-reinvestment-desc">어음과 여신마다 시작일과 만기가 다릅니다. 금리 ${fmt(retained.pct)}%인 여신 ${retained.balance}은 유지하고, 만기가 된 ${fmt(maturing.pct)}% 여신 ${maturing.balance}을 수익률 ${fmt(bondPct)}% 채권으로 교체합니다. 같은 수익률로 채권 ${extra}을 추가 매입합니다.</desc>
+        <rect x="220" y="30" width="178" height="236" rx="7" fill="#f0f6ff"/>
+        <path d="M2 110H398" stroke="#d7e3ee"/>
+        <g fill="#516981" font-size="15" text-anchor="middle">
+          <text x="130" y="19">과거</text><text x="220" y="19" fill="#004ea2" font-weight="700">현재</text><text x="319" y="19">향후</text>
+        </g>
+        <g stroke="#b0c0d1" stroke-width="2" fill="none"><path d="M79 33H386l-6 -5m6 5-6 5"/></g>
+        <path d="M220 28V265" stroke="#6486ab" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <g font-weight="700">
+          <text x="2" y="68">부채</text><text x="2" y="175">자산</text>
+        </g>
+        <g font-size="15" fill="#486078"><text x="2" y="89">발행어음</text><text x="2" y="196">여신·채권</text></g>
+        <g fill="#d9e4ef">
+          <rect x="80" y="44" width="288" height="25" rx="6"/>
+          <rect x="144" y="76" width="72" height="25" rx="6"/>
+          <rect x="224" y="76" width="72" height="25" rx="6" fill="#d0e4ff"/>
+        </g>
+        <g text-anchor="middle" font-weight="600" font-size="15">
+          <text x="224" y="62">1년물</text><text x="180" y="94">3개월물</text><text x="260" y="94" fill="#004880">차환</text>
+        </g>
+        <rect x="88" y="119" width="278" height="34" rx="6" fill="#dce8f1"/>
+        <text x="227" y="142" text-anchor="middle" font-weight="700">여신 ${retained.balance} 유지 · ${fmt(retained.pct)}%</text>
+        <rect x="93" y="162" width="123" height="56" rx="6" fill="#eaf0f5"/>
+        <rect x="224" y="162" width="160" height="56" rx="6" fill="#07559b"/>
+        <path d="M207 183l8 7-8 7" fill="none" stroke="#07559b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+        <g text-anchor="middle" font-weight="700">
+          <text x="150" y="184">여신 ${maturing.balance} 만기</text><text x="150" y="206">${fmt(maturing.pct)}%</text>
+          <text x="304" y="184" fill="#fff">채권 ${maturing.balance} 매입</text><text x="304" y="206" fill="#fff">${fmt(bondPct)}%</text>
+        </g>
+        <rect x="224" y="228" width="160" height="32" rx="6" fill="#08735f"/>
+        <text x="304" y="249" text-anchor="middle" fill="#fff" font-weight="700">채권 ${extra} 추가 · ${fmt(bondPct)}%</text>
+        <text x="191" y="249" text-anchor="end" fill="#086754">신규 자금</text>
+        <path d="M199 243H217m-5-5 5 5-5 5" fill="none" stroke="#08735f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="rr-choice-result">
+        <div><strong>평균 운용금리</strong><b>${signed(lift,0)}bp</b></div>
+        <ol class="rr-rate-stages">
+          <li>기존 여신<strong>${fmt(before)}%</strong></li>
+          <li>만기분 교체<strong>${fmt(replaced)}%</strong></li>
+          <li>추가 매입<strong>${fmt(expanded)}%</strong></li>
+        </ol>
+      </div>
+    </figure>
+    <details class="rr-disclosure">
+      <summary>평균 운용금리 계산과 점검 항목</summary>
+      <p>금리는 연율이며 잔액을 100으로 둔 가상 포트폴리오입니다. 막대의 시작과 끝은 자산을 편입하거나 자금을 조달한 시점과 만기를 뜻합니다.</p>
+      <ul>
+        <li>교체 전 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance} × ${fmt(maturing.pct)}%) ÷ ${retained.balance+maturing.balance} = ${fmt(before)}%</li>
+        <li>교체 후 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance} × ${fmt(bondPct)}%) ÷ ${retained.balance+maturing.balance} = ${fmt(replaced)}%</li>
+        <li>확대 후 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance+extra} × ${fmt(bondPct)}%) ÷ ${retained.balance+maturing.balance+extra} = ${fmt(expanded)}%</li>
+      </ul>
+      <p>채권 수익률이 만기 여신 금리보다 높으면 교체 효과가 생깁니다. 추가 매입으로 평균을 더 높이려면 채권 수익률이 교체 후 평균도 넘어야 합니다.</p>
+      <p>추가 자금의 조달금리가 높으면 운용금리가 올라도 순이자마진(NIM)은 줄 수 있습니다. 만기 전에 매각하면 매각손익과 거래비용도 확인합니다.</p>
+      <p>시장성 채권은 매각이나 담보 조달이 쉬울 수 있습니다. 기존 한도 안에서 듀레이션, 신용등급, 발행인 집중도와 실제 시장 유동성을 점검합니다.</p>
+    </details>
+  </article>`;
+}
+
+function renderPromotionChoice(m) {
+  return `<article class="rr-decision rr-promo-choice" aria-labelledby="rr-promo-choice-title">
+    <header>
+      <span>② 발행 확대 속도 조절</span>
+      <h3 id="rr-promo-choice-title">타사 특판에 맞춰 금리를 올리지 않는다</h3>
+      <p>기존 만기분은 일반금리로 차환하고, 잔액을 늘리기 위한 고금리 특판은 건너뜁니다.</p>
+    </header>
+    <figure>
+      <figcaption>같은 만기의 발행어음 금리 <span>개념도</span></figcaption>
+      <svg id="rr-promo-path" viewBox="0 0 400 270" role="img" aria-labelledby="rr-promo-path-title rr-promo-path-desc" font-family="inherit" font-size="16" fill="#223e59">
+        <title id="rr-promo-path-title">경쟁사 특판 기간에도 당사 일반금리를 유지하는 예시</title>
+        <desc id="rr-promo-path-desc">다른 조건은 같다고 가정합니다. 경쟁사는 한시적으로 특판금리를 제시하고 당사는 일반금리를 유지합니다. 같은 금액을 조달할 때 추가 금리 부담을 피할 수 있지만 모집액은 줄 수 있습니다.</desc>
+        <rect x="116" y="30" width="176" height="198" rx="7" fill="#fff6e8"/>
+        <g fill="#516981" font-size="15" text-anchor="middle">
+          <text x="65" y="19">특판 전</text><text x="204" y="19" fill="#995006" font-weight="700">특판 기간</text><text x="348" y="19">종료 후</text>
+        </g>
+        <path d="M16 43V227H391M11 49 16 43 21 49M385 222 391 227 385 232" fill="none" stroke="#b0c0d1" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+        <g font-size="15" fill="#516981"><text x="29" y="54">금리</text><text x="389" y="252" text-anchor="end">시점</text></g>
+        <rect x="116" y="82" width="176" height="96" fill="#fde6be"/>
+        <path d="M28 178H116V82H292V178H384" fill="none" stroke="#c76808" stroke-width="3.5" stroke-dasharray="7 5"/>
+        <text x="204" y="66" text-anchor="middle" font-weight="700" fill="#974900">타사 특판금리</text>
+        <path d="M137 94V166M132 99l5-5 5 5M132 161l5 5 5-5" fill="none" stroke="#a2570c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <g font-weight="700" fill="#8b4604" text-anchor="middle"><text x="218" y="136">특판 가산금리</text></g>
+        <path d="M28 178H384" stroke="#07559b" stroke-width="4" stroke-linecap="round"/>
+        <g stroke-width="3" stroke="#07559b" fill="#fff"><circle cx="116" cy="178" r="5"/><circle cx="292" cy="178" r="5"/></g>
+        <text x="204" y="208" text-anchor="middle" fill="#004b8a" font-weight="700">당사 일반금리 유지</text>
+      </svg>
+      <div class="rr-choice-result">
+        <div><strong>발행 계획</strong><b>순증 속도 조절</b></div>
+        <dl class="rr-funding-actions">
+          <div><dt>만기 도래분</dt><dd>일반금리 차환</dd></div>
+          <div><dt>추가 모집</dt><dd>특판 미참여</dd></div>
+        </dl>
+      </div>
+    </figure>
+    <details class="rr-disclosure">
+      <summary>발행 여력과 차환 시 점검 항목</summary>
+      <p>2026년 9월 말 당사 발행어음 잔액은 ${fmt(m.kisNoteTril,2)}조 원, 발행한도는 ${fmt(m.kisCapTril,2)}조 원으로 한도의 ${fmt(m.kisUsagePct,1)}%를 사용했습니다.</p>
+      <p>그림은 시장금리와 만기가 같을 때 특판 가산금리만 비교한 예시입니다. 일반금리를 유지하면 신규 유입과 재예치가 줄 수 있습니다. 만기 상환에 필요한 현금과 대체 조달 비용을 먼저 확인합니다.</p>
+      <p>발행 순증을 늦추면 추가 운용자산과 향후 차환 물량도 줄어듭니다. 기존 잔액은 만기별 상환·차환 계획에 따라 관리합니다.</p>
+    </details>
+  </article>`;
+}
+
+
 export function renderRateResponseReport(D) {
   const evidence = D.rateResponseEvidence;
   const m = deriveMarketGroups(D);
@@ -1170,16 +1294,10 @@ export function renderRateResponseReport(D) {
     </section>
 
     <section class="panel rr-section" data-rr-panel="4" id="rr-sec-4">
-      <div class="panel-head"><div><div class="eyebrow">STEP 05 · 운용과 발행 총량</div><h2>선택지 ①·②는 기존 한도 안에서 어떤 위험을 바꾸나?</h2></div><span class="badge blue">05 / 09</span></div>
-      <div class="rr-grid2">
-        <article class="rr-inset"><h3>① 시장성 채권 등으로 자산 교체</h3>
-          <p>채권은 호가와 거래시장이 있어 대체투자나 비시장성 대출보다 매각·담보 조달이 쉬울 수 있습니다. 채권 비중 증가만으로 전체 위험이 커진다고 판단할 근거는 약합니다.</p>
-          <p><b>기존 관리 항목</b>은 매각 유동성, 듀레이션, 신용등급과 발행인 집중도입니다. 거래가 드문 장기·저신용 채권은 따로 살펴보되, 기존 한도 안의 교체라면 새로운 리스크 정책을 정할 사안은 제한적입니다.</p>
-        </article>
-        <article class="rr-inset"><h3>② 발행 확대 속도 조절</h3>
-          <p>특판 참여를 줄이거나 순증을 늦추면 공격적으로 확대하는 경로보다 신규로 떠안을 자산 위험과 향후 차환 물량이 줄어듭니다. 기존 잔액은 만기별 상환·차환 계획에 따라 관리합니다.</p>
-          <p><b>당사의 출발점</b>은 2026년 3분기 발행어음 ${fmt(m.kisNoteTril,2)}조 원, 발행한도 ${fmt(m.kisCapTril,2)}조 원, 소진율 ${fmt(m.kisUsagePct,1)}%입니다. 확대 속도를 조절하는 선택 자체에 별도 위험한도를 신설할 필요성은 낮습니다.</p>
-        </article>
+      <div class="panel-head"><div><div class="eyebrow">STEP 05 · 운용과 발행 총량</div><h2 tabindex="-1">금리가 오를 때, 운용과 발행을 어떻게 바꿀까?</h2></div><span class="badge blue">05 / 09</span></div>
+      <div class="rr-decisions">
+        ${renderPortfolioTurnover()}
+        ${renderPromotionChoice(m)}
       </div>
       <p class="rr-emphasis">③은 잔액이 같아도 고객의 인출 가능 시점이 앞당겨집니다. 다음 단계에서는 먼저 조달비가 얼마나 줄어드는지, 이어서 어떤 자산으로 인출에 대비할지 살펴봅니다.</p>
     </section>
@@ -1340,13 +1458,15 @@ export function bindRateResponseReport(D) {
   window.addEventListener('resize', measureHeader);
   window.addEventListener('resize', track);
   syncView(0,false);
-  const peers=get('rr-peer-rates');
-  peers?.addEventListener('ima:show-peer-rates',()=>{
-    syncView(Number(peers.closest('[data-rr-panel]').dataset.rrPanel),false);
-    peers.setAttribute('open','');
-    peers.querySelector('summary').focus({preventScroll:true});
-    window.scrollTo({top:peers.getBoundingClientRect().top+window.scrollY-inset(),behavior:'instant'});
-  });
+  for (const target of [get('rr-sec-4'), get('rr-peer-rates')]) {
+    target?.addEventListener('ima:show-report-view', () => {
+      syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
+      const disclosure = target.matches('details');
+      if (disclosure) target.setAttribute('open','');
+      target.querySelector(disclosure ? 'summary' : 'h2').focus({preventScroll:true});
+      window.scrollTo({top:target.getBoundingClientRect().top+window.scrollY-inset(),behavior:'instant'});
+    });
+  }
 
   const fields = {
     totalNoteTril: ['rr-note-total','rr-term-total'],

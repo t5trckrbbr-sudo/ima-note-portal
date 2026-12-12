@@ -1273,6 +1273,73 @@ tr[data-xray]{cursor:pointer}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
 .rr-chart-interpret .rr-source {margin-top:.55rem;font-size:.9rem}
+/* STEP 05 · matched diagrams for asset renewal and special-offer competition. */
+.rr-decisions {
+  display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+}
+.rr-decision {
+  --accent:#07559b; --wash:#eef6ff; --rule:#c9dff1;
+  min-width:0; padding:clamp(.9rem,1.65cqw,1.4rem); border-radius:.75rem;
+  border:1px solid #d3dfec; border-top:4px solid var(--accent);
+  color:#163454; background:#fff; break-inside:avoid;
+}
+.rr-promo-choice {--accent:#995006; --wash:#fff7e9; --rule:#efdabb}
+.rr-decision header>span {font-size:.93rem; font-weight:700; color:var(--accent)}
+.rr-decision h3 {font-size:clamp(1.08rem,2.05cqw,1.31rem); letter-spacing:-.035em; margin:.32rem 0 .38rem; color:#0d2948}
+.rr-decision header p {margin:0; line-height:1.55; font-size:1rem; color:#405771}
+.rr-decision figure {margin:1rem 0 0; padding-top:.85rem; border-top:1px solid #dce5ef}
+.rr-decision figcaption {display:flex; justify-content:space-between; gap:.2rem .5rem; align-items:baseline; flex-wrap:wrap; font-weight:700; font-size:1rem}
+.rr-decision figcaption span {font-weight:500; font-size:.875rem; color:#4d637a}
+.rr-decision svg {display:block; width:100%; height:auto; max-width:30rem; margin:.65rem auto 1rem; font-family:inherit; letter-spacing:-.018em}
+.rr-choice-result {
+  padding:.8rem .85rem 1rem; border-radius:.55rem; background:var(--wash);
+  font-size:.9rem; text-align:center; line-height:1.4; color:#405771;
+  print-color-adjust:exact; -webkit-print-color-adjust:exact;
+}
+.rr-choice-result>div {display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; flex-wrap:wrap; color:var(--accent); font-size:1rem}
+.rr-choice-result b {font-size:1.22rem}
+.rr-choice-result :is(ol,dl) {margin:.68rem 0 0; border-top:1px solid var(--rule); padding:.75rem 0 0; display:flex; list-style:none}
+.rr-choice-result :is(li,dl>div) {flex:1; position:relative}
+.rr-choice-result :is(li strong,dd) {display:block; margin:.22rem 0 0; font-weight:750; color:#163454; font-size:clamp(1.05rem,2cqw,1.25rem); letter-spacing:-.025em}
+.rr-rate-stages li+li::before {
+  content:""; position:absolute; top:45%; left:0; width:.45rem; height:.45rem;
+  transform:translateX(-50%) rotate(45deg); border:solid #6486ab; border-width:2px 2px 0 0;
+}
+.rr-rate-stages li:last-child strong {color:#086754}
+.rr-funding-actions div+div {border-left:1px solid var(--rule)}
+.rr-decision .rr-disclosure {margin-top:.75rem; padding-top:.35rem; border:0; font-size:1rem}
+.rr-decision summary {width:fit-content; padding:.25rem 0; line-height:1.5}
+.rr-decision summary:focus-visible {outline:3px solid #398bc8; outline-offset:2px}
+.rr-decision ul {padding-left:1.05rem; margin:.6rem 0}
+.rr-decision ul li {margin:.35rem 0; font-variant-numeric:tabular-nums}
+@container (max-width:53rem) {
+  .rr-decisions {grid-template-columns:minmax(0,1fr)}
+  .rr-decision {padding:1rem}
+  .rr-decision h3 {font-size:1.15rem}
+  .rr-decision svg {max-width:29rem}
+}
+@container (max-width:26rem) {
+  .rr-decisions {gap:.8rem}
+  .rr-decision {padding:.85rem .65rem}
+  .rr-decision figure {margin-top:.8rem}
+  .rr-decision svg {width:calc(100% + 1rem); max-width:none; margin-inline:-.5rem}
+  .rr-choice-result {padding:.7rem .3rem; font-size:.875rem}
+  .rr-choice-result>div {padding:0 .35rem}
+  .rr-choice-result b {font-size:1.12rem}
+  .rr-choice-result :is(li strong,dd) {font-size:1rem}
+}
+@container (max-width:18rem) {
+  .rr-choice-result :is(ol,dl) {flex-direction:column; gap:.4rem}
+  .rr-choice-result :is(li,dl>div) {display:flex; justify-content:space-between; align-items:baseline; gap:.2rem; padding-inline:.3rem}
+  .rr-funding-actions div+div {border:0}
+  .rr-rate-stages li+li::before {display:none}
+}
+@media print {
+  .rr-decisions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rr-decision .rr-disclosure:not([open]) {display:none}
+}
+
 /* STEP 06 keeps the nine retail schedules separate from the simulator. */
 .rr-section .rr-peers {
   color:#193853;

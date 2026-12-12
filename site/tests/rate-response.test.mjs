@@ -336,6 +336,39 @@ test('STEP 03 discloses nine comparable balances with 2026 entrants first and IM
   }
 });
 
+test('STEP 05 rolls only maturing loans into higher-yield bonds, then adds to the portfolio', () => {
+  const html=renderRateResponseReport(D);
+  const step=html.split('id="rr-sec-4"')[1].split('id="rr-sec-5"')[0];
+  assert.equal((step.match(/<figure>/g)||[]).length,2);
+  const diagram=step.split('id="rr-reinvestment-path"')[1].split('</svg>')[0];
+  assert.match(diagram,/role="img" aria-labelledby="rr-reinvestment-title rr-reinvestment-desc"/);
+  assert.match(diagram,/1년물[\s\S]*3개월물[\s\S]*차환/);
+  assert.match(diagram,/여신 60 유지 · 4\.00%[\s\S]*여신 40 만기[\s\S]*3\.50%[\s\S]*채권 40 매입[\s\S]*4\.50%[\s\S]*채권 20 추가 · 4\.50%/);
+  assert.match(step,/신규 채권 수익률이 기존 여신 평균을 웃도는 경우[\s\S]*가상 예시/);
+  const rates=[...step.matchAll(/<li>[^<]+<strong>([\d.]+)%<\/strong><\/li>/g)].map(m=>Number(m[1]));
+  assert.deepEqual(rates,[(60*4+40*3.5)/100,(60*4+40*4.5)/100,(60*4+60*4.5)/120]);
+  assert.ok(step.includes('<strong>평균 운용금리</strong><b>+'+Math.round(100*(rates[2]-rates[0]))+'bp</b>'));
+  assert.match(step,/추가 자금의 조달금리.*순이자마진\(NIM\).*줄 수 있습니다/);
+  assert.match(step,/매각손익.*거래비용/);
+});
+
+test('STEP 05 distinguishes ordinary refinancing from running a competing promotion', () => {
+  const report=renderRateResponseReport(D);
+  const step=report.split('id="rr-sec-4"')[1].split('id="rr-sec-5"')[0];
+  assert.match(step,/같은 만기의 발행어음 금리[\s\S]*개념도/);
+  const graph=step.split('id="rr-promo-path"')[1].split('</svg>')[0];
+  assert.match(graph,/role="img" aria-labelledby="rr-promo-path-title rr-promo-path-desc"/);
+  assert.match(graph,/특판 전[\s\S]*특판 기간[\s\S]*종료 후/);
+  assert.match(graph,/타사 특판금리[\s\S]*특판 가산금리[\s\S]*당사 일반금리 유지/);
+  assert.match(step,/만기 도래분.*일반금리 차환[\s\S]*추가 모집.*특판 미참여/);
+  assert.match(step,/재예치가 줄 수 있습니다/);
+  assert.match(step,/24\.47조 원.*27\.10조 원.*90\.3%/);
+  assert.equal((step.match(/<details class="rr-disclosure">/g)||[]).length,2);
+  assert.match(step,/③은 잔액이 같아도/);
+  assert.doesNotMatch(step,/\b(?:NaN|undefined|Infinity)\b/);
+});
+
+
 test('STEP 06 leads with the current KIS tenor curve and a net one-year conversion example', () => {
   const report=renderRateResponseReport(D);
   const step=report.slice(report.indexOf('id="rr-sec-5"'),report.indexOf('id="rr-sec-6"'));
