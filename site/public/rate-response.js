@@ -192,7 +192,6 @@ function deriveMarketGroups(D) {
     return { q3, est, delta: est - q3 };
   };
 
-  const incumbent4 = chain.length ? sumGroup(['kis', 'kb', 'mirae', 'nh']) : { q3: 53.18, est: 62.20, delta: 9.02 };
   const late3 = chain.length ? sumGroup(['kiwoom', 'hana', 'shinhan']) : { q3: 3.82, est: 13.80, delta: 9.98 };
   const new2 = chain.length ? sumGroup(['samsung', 'meritz']) : { q3: 0.24, est: 8.00, delta: 7.76 };
   const noteQ3 = k.promNote26Q3ExactTril ?? 57.24;
@@ -209,8 +208,6 @@ function deriveMarketGroups(D) {
     kisNoteTril: kisRow?.promNoteTril ?? 24.47,
     kisCapTril: kisRow?.legalCap200Tril ?? 27.10,
     kisUsagePct: kisRow?.limitUsagePct ?? 90.3,
-    incumbent4,
-    late3,
     new2,
     noteQ3,
     note27,
@@ -221,8 +218,6 @@ function deriveMarketGroups(D) {
     totalGrowthPct: (total27 / totalQ3 - 1) * 100,
     imaQ3,
     ima27,
-    late5Q3: late3.q3 + new2.q3,
-    late5Est: late3.est + new2.est,
     late5Delta,
     late5SharePct
   };
@@ -322,7 +317,7 @@ function renderGrowthScenario(evidence) {
   const total = RATE_RESPONSE_DEFAULTS.totalNoteTril;
   return `<aside class="rr-chart-interpret" id="rr-growth-scenario">
     <h3>반도체 호황이 가계 소비로 이어지면, 발행어음 마진은 얼마나 줄어들까?</h3>
-    <p>반도체 수출 호조가 이어지면 2027년 명목성장률은 올해보다 낮아져도 여전히 높을 수 있습니다. 기업 이익이 성과급과 배당으로 가계에 돌아가 소비가 늘고 물가를 밀어 올리면, 한국은행의 추가 금리 인상 압력도 커집니다.</p>
+    <p>반도체 수출 호조가 이어지고 기업 이익이 성과급과 배당으로 가계에 돌아가면 소비가 늘 수 있습니다. 늘어난 수요가 물가를 밀어 올리면 한국은행의 추가 금리 인상 압력도 커집니다.</p>
     <p>과거 당사 조달 실적을 바탕으로 발행어음 조달금리를 <b>기준금리 +${referencePremiumBp}bp</b>로 가정했습니다. 11월 26일 기준금리 ${fmt(policyRateAtReview)}%에서 두 차례 더 올리면 다음과 같습니다.</p>
     <div class="rr-rate-impact">
       <div><span>기준금리 · 25bp씩 두 차례</span><b>${fmt(policyRateAtReview)}% → ${fmt(policyRateAtReview+increaseBp/100)}%</b></div>
@@ -836,11 +831,25 @@ function renderReportGdp(gdp) {
       chartText(x,y(rate),fmt(rate,1),{dy,color,bold:true})).join('')+
       chartText(center,bottom,label,{dy:23,bold:true,style:'rr-period-label'});
   }).join('');
+  const {outlook}=gdp;
   return `<figure class="rr-data-figure" id="rr-gdp-growth">
-    <figcaption><h3>명목 GDP 성장률</h3><p>전년 대비 성장률은 높아졌지만 분기별 성장 속도는 둔화했습니다.</p></figcaption>
-    <div class="rr-plot-legend">${chartKey(chartBlue,'전년 동기 대비 · 원계열')}${chartKey(chartTeal,'전 분기 대비 · 계절조정')}</div>
-    ${chartSvg('rr-gdp-svg','최근 4개 분기의 명목 GDP 성장률(%). '+rows.map(r=>r.quarter+' 전년비 '+fmt(r.nominalYoy,1)+'%, 전기비 '+fmt(r.nominalQoq,1)+'%').join('. '),axis+bars+chartText(8,9,'%',{anchor:'end'}))}
-    <p class="rr-figure-note">2026년 3분기 명목 GDP는 전년 동기보다 <b>${fmt(rows.at(-1).nominalYoy,1)}%</b> 늘었습니다. 전 분기 대비 성장률은 1분기 ${fmt(rows[1].nominalQoq,1)}%에서 3분기 <b>${fmt(rows.at(-1).nominalQoq,1)}%</b>로 낮아졌습니다.</p>
+    <figcaption><h3>명목 GDP 성장률</h3></figcaption>
+    <div class="rr-gdp-layout">
+      <div class="rr-gdp-history">
+        <div class="rr-plot-legend">${chartKey(chartBlue,'전년 동기 대비 · 원계열')}${chartKey(chartTeal,'전 분기 대비 · 계절조정')}</div>
+        ${chartSvg('rr-gdp-svg','최근 4개 분기의 명목 GDP 성장률(%). '+rows.map(r=>r.quarter+' 전년비 '+fmt(r.nominalYoy,1)+'%, 전기비 '+fmt(r.nominalQoq,1)+'%').join('. '),axis+bars+chartText(8,9,'%',{anchor:'end'}))}
+        <p class="rr-figure-note">2026년 3분기 명목 GDP는 전년 동기보다 <b>${fmt(rows.at(-1).nominalYoy,1)}%</b> 늘었습니다.</p>
+      </div>
+      <aside class="rr-gdp-outlook" aria-labelledby="rr-outlook-label">
+        <div>
+          <span>한국은행 경제전망</span>
+          <h4 id="rr-outlook-label">${outlook.year}년 실질 GDP 성장률</h4>
+        </div>
+        <strong>${fmt(outlook.realGrowthPct,1)}%</strong>
+        <span>연간 · 전년 대비</span>
+        ${sourceLink(outlook.url,'경제전망보고서 · '+outlook.published.replaceAll('-','.'))}
+      </aside>
+    </div>
     <details class="rr-figure-detail"><summary>분기별 GDP 금액과 실질 성장률</summary>
       <div class="table-wrap"><table class="data-table">
         <caption>명목 GDP는 조 원, 성장률은 %. GDP 금액과 전기비는 계절조정 계열입니다.</caption>
@@ -909,36 +918,6 @@ function renderReportMarket(D, m) {
   </figure>`;
 }
 
-function renderReportGroups(m) {
-  const groups=[
-    {name:'선발 4사',firms:'한국투자 · KB · 미래에셋 · NH',amount:m.incumbent4,color:'#58718a'},
-    {name:'2025년 말 인가 3사',firms:'키움 · 하나 · 신한',amount:m.late3,color:chartBlue},
-    {name:'2026년 인가 2사',firms:'삼성 · 메리츠',amount:m.new2,color:chartTeal}
-  ];
-  const denominator=m.noteDelta;
-  const max=Math.max(10,Math.ceil(Math.max(...groups.map(g=>g.amount.delta))/5)*5);
-  const share=n=>denominator>0 ? fmt(100*n/denominator,1)+'%' : '—';
-  return `<figure class="rr-data-figure" id="rr-issuer-growth">
-    <figcaption><h3>증권사 그룹별 발행어음 순증</h3><p>2026년 9월 말에서 2027년 말까지 · 조 원</p></figcaption>
-    <div class="rr-contribution-chart" aria-label="인가 시점별 발행어음 순증액과 비중">
-      <div class="rr-bar-scale"><span>발행어음 순증액</span><span>0–${max}조 원</span></div>
-      ${groups.map(({name,firms,amount,color})=>`<div class="rr-issuer-row">
-        <div class="rr-issuer-line"><span><strong>${name}</strong><small>${firms}</small></span><span><b>${signed(amount.delta,2)}조</b><small>전체의 ${share(amount.delta)}</small></span></div>
-        <div class="rr-issuer-track" aria-hidden="true"><i style="width:${100*Math.max(0,amount.delta)/max}%;background:${color}"></i></div>
-      </div>`).join('')}
-    </div>
-    <p class="rr-figure-note">후발 5사의 순증 전망은 <b>${signed(m.late5Delta,2)}조 원</b>입니다. 9사 발행어음 순증 전망 ${signed(denominator,2)}조 원의 <b>${fmt(m.late5SharePct,1)}%</b>입니다. IMA는 별도 집계합니다.</p>
-    <details class="rr-figure-detail"><summary>그룹별 기초 잔액과 2027년 전망</summary>
-      <div class="table-wrap"><table class="data-table"><caption>발행어음 잔액과 순증액 · 조 원</caption>
-        <thead><tr><th scope="col">그룹</th><th scope="col">2026.3Q 확정</th><th scope="col">2027년 말 전망</th><th scope="col">순증</th><th scope="col">순증 비중</th></tr></thead>
-        <tbody>${groups.map(({name,amount})=>`<tr><th scope="row">${name}</th><td>${fmt(amount.q3)}</td><td>${fmt(amount.est)}</td><td>${signed(amount.delta,2)}</td><td>${share(amount.delta)}</td></tr>`).join('')}
-        <tr><th scope="row">후발 5사 소계</th><td>${fmt(m.late5Q3)}</td><td>${fmt(m.late5Est)}</td><td>${signed(m.late5Delta,2)}</td><td>${fmt(m.late5SharePct,1)}%</td></tr>
-        <tr><th scope="row">9사 합계</th><td>${fmt(m.noteQ3)}</td><td>${fmt(m.note27)}</td><td>${signed(denominator,2)}</td><td>${share(denominator)}</td></tr></tbody></table></div>
-      <p>당사 2026년 9월 말 잔액은 ${fmt(m.kisNoteTril)}조 원으로 한도의 ${fmt(m.kisUsagePct,1)}%입니다. 2027년 말 전망은 당사 26.90조 원, 키움 6.0조 원, 하나 4.5조 원, 신한 3.3조 원입니다. <a href="#funding">회사별 조달 전망</a></p>
-    </details>
-  </figure>`;
-}
-
 export function renderRateResponseReport(D) {
   const evidence = D.rateResponseEvidence;
   const m = deriveMarketGroups(D);
@@ -980,61 +959,72 @@ export function renderRateResponseReport(D) {
     <section class="rr-hero">
       <div class="rr-hero-eyebrow">한국투자증권 · 2027년 상반기 리스크점검</div>
       <h1>금리 환경에 따른 발행어음 대응</h1>
-      <p class="rr-hero-sub">단기 발행어음의 차환금리는 오르는데, 기업에 장기로 빌려줄 때 받을 수 있는 금리는 덜 오른다면 어떨까요? 금리곡선과 기업대출 경쟁을 함께 놓고 대응을 살펴봅니다.</p>
     </section>
-    <figure id="rr-rate-overview" class="panel rr-overview" aria-labelledby="rr-overview-caption">
-      <figcaption id="rr-overview-caption">장단기 금리차가 좁아질 때, 왜 발행어음 마진은 더 눌릴까?</figcaption>
+    <figure id="rr-rate-overview" class="rr-overview" aria-labelledby="rr-overview-caption">
+      <figcaption id="rr-overview-caption" class="sr-only">발행어음 마진을 압박하는 두 요인과 세 가지 대응</figcaption>
       <div class="rr-overview-flow">
-        <div class="rr-overview-drivers">
-          <div class="rr-overview-driver">
-            <div class="rr-overview-curve">
-              <strong>금리곡선 평탄화</strong>
-              <svg viewBox="0 0 136 80" role="img" aria-label="평탄화 전과 후의 수익률곡선 개념도. 단기금리가 장기금리보다 더 올라 기울기가 완만해집니다.">
-                <path d="M11 8V60H129" fill="none" stroke="#a3b3c4"/>
-                <path d="M15 54L124 21" fill="none" stroke="#687b90" stroke-width="2" stroke-dasharray="4 3"/>
-                <path d="M15 27L124 16" fill="none" stroke="#004ea2" stroke-width="3"/>
-                <text x="28" y="20" fill="#004ea2">평탄화 후</text>
-                <text x="68" y="48" fill="#4a5c70">평탄화 전</text>
-                <text x="10" y="75" fill="#4a5c70">단기</text><text x="128" y="75" text-anchor="end" fill="#4a5c70">장기</text>
-              </svg>
-            </div>
-            <dl class="rr-overview-factors">
-              <div>
-                <dt>단기금리 상승</dt>
-                <dd>전쟁으로 에너지·물류비가 오르고 반도체 호황으로 2026~2027년 경기가 강하면, 한국은행이 매파적 기조를 이어갈 것이란 기대가 단기금리를 밀어 올립니다.</dd>
-              </div>
-              <div>
-                <dt>장기금리 상승 제한</dt>
-                <dd>반도체 호황의 지속 여부는 불확실합니다. 중장기 물가가 안정될 것이란 기대까지 더해지면 장기금리는 단기금리만큼 오르기 어렵습니다.</dd>
-              </div>
-            </dl>
-          </div>
-          <div class="rr-overview-driver">
-            <strong>기업여신 가산금리 압박</strong>
-            <dl class="rr-overview-factors">
-              <div>
-                <dt>가계대출 억제 · 기업금융 확대</dt>
-                <dd>주택담보대출 위험가중치 하한이 높아지면 은행은 같은 대출에도 자본을 더 써야 합니다. 생산적 금융 정책은 은행의 기업대출 확대를 유도하고, 발행어음·IMA 사업자에게는 모험자본 공급 의무를 부과합니다.</dd>
-              </div>
-              <div>
-                <dt>저리 지원 · 운용 경쟁 심화</dt>
-                <dd>국민성장펀드의 저리대출은 지원 대상 기업의 이자 부담을 덜어줍니다. 은행·증권사가 같은 우량 기업을 두고 경쟁하면 신규 여신의 가산금리도 낮아집니다.</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
+        <ul class="rr-overview-drivers" aria-label="금리와 기업여신 여건">
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M5 6V41H44" opacity=".55"/>
+              <path d="M10 35Q23 23 43 15" stroke-dasharray="3 5" opacity=".75"/>
+              <path d="M10 18Q24 13 43 11M12 29V20m-4 4 4-4 4 4"/>
+            </svg>
+            <div><strong>금리곡선 평탄화</strong><span>단기금리가 더 빠르게 상승</span></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M5 41H43M9 40V12L26 6V40M26 18H39V40M15 17H19M15 24H19M15 31H19M32 24H33M32 31H33"/>
+            </svg>
+            <div><strong>기업대출 경쟁 심화</strong><span>기업여신 가산금리 하락</span></div>
+          </li>
+        </ul>
+        <svg class="rr-overview-wire" viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 50C30 50 18 100 42 100H52M0 150C30 150 18 100 42 100M45 94L52 100 45 106"/>
+        </svg>
         <div class="rr-overview-margin">
-          <strong>순이자마진(NIM)<br> 하락 압력</strong>
-          <p>단기 어음 차환비용은 먼저 오릅니다. 장단기 금리차가 줄고 기업여신 가산금리까지 낮아지면 장기로 운용해도 조달비 상승분을 만회하기 어렵습니다.</p>
+          <strong>순이자마진(NIM) <em>축소 압력</em></strong>
+          <svg viewBox="0 0 276 134" role="img" aria-label="개념도. 조달금리가 운용금리보다 더 빠르게 오르면서 두 금리의 차이가 좁아집니다.">
+            <path d="M14 37L255 18V44L14 105Z" fill="#6ab6fb" opacity=".16"/>
+            <path d="M14 37L255 18" stroke="#8cd5ff"/>
+            <path d="M14 105L255 44" stroke="#ffbf61"/>
+            <path class="rr-gap-marks" d="M14 46V96M10 51L14 46 18 51M10 91L14 96 18 91M255 24V38M252 27L255 24 258 27M252 35L255 38 258 35" stroke="#bcd3e8"/>
+            <circle cx="14" cy="37" r="4" fill="#8cd5ff"/><circle cx="255" cy="18" r="4" fill="#8cd5ff"/>
+            <circle cx="14" cy="105" r="4" fill="#ffbf61"/><circle cx="255" cy="44" r="4" fill="#ffbf61"/>
+            <text x="10" y="23" fill="#a2deff">운용금리</text>
+            <text x="10" y="128" fill="#ffd38e">조달금리</text>
+          </svg>
         </div>
+        <svg class="rr-overview-wire" viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 100H52M0 100C30 100 16 33 44 33H52M0 100C30 100 16 167 44 167H52M45 27L52 33 45 39M45 94L52 100 45 106M45 161L52 167 45 173"/>
+        </svg>
         <ol class="rr-overview-choices" aria-label="마진 압박에 대응하는 세 가지 선택지">
-          <li><span aria-hidden="true">①</span> 운용자산 교체</li>
-          <li><span aria-hidden="true">②</span> 외형 확대 속도 조절</li>
-          <li><span aria-hidden="true">③</span> 수시물 비중 확대</li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11H28L22 5M28 21H4L10 27"/></svg>
+            운용자산 교체
+          </li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9H17M23 9H28M4 23H9M15 23H28"/><circle cx="20" cy="9" r="3"/><circle cx="12" cy="23" r="3"/></svg>
+            외형 확대 속도 조절
+          </li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4C10 9 4 14 4 19a8 8 0 0 0 16 0C20 14 14 9 12 4ZM24 15V4M20 8L24 4 28 8"/></svg>
+            수시물 비중 확대
+          </li>
         </ol>
       </div>
       <details class="rr-disclosure rr-overview-sources">
-        <summary>금융위원회 정책 근거 보기</summary>
+        <summary>금리·기업대출 경쟁의 배경과 정책 근거</summary>
+        <dl class="rr-overview-factors">
+          <div><dt>단기금리 상승</dt>
+            <dd>전쟁으로 에너지·물류비가 오르고 반도체 호황으로 2026~2027년 경기가 강하면, 한국은행이 매파적 기조를 이어갈 것이란 기대가 단기금리를 밀어 올립니다.</dd></div>
+          <div><dt>장기금리 상승 제한</dt>
+            <dd>반도체 호황의 지속 여부는 불확실합니다. 중장기 물가가 안정될 것이란 기대까지 더해지면 장기금리는 단기금리만큼 오르기 어렵습니다.</dd></div>
+          <div><dt>가계대출 억제 · 기업금융 확대</dt>
+            <dd>주택담보대출 위험가중치 하한이 높아지면 은행은 같은 대출에도 자본을 더 써야 합니다. 생산적 금융 정책은 은행의 기업대출 확대를 유도하고, 발행어음·IMA 사업자에게는 모험자본 공급 의무를 부과합니다.</dd></div>
+          <div><dt>저리 지원 · 운용 경쟁 심화</dt>
+            <dd>국민성장펀드의 저리대출은 지원 대상 기업의 이자 부담을 덜어줍니다. 은행·증권사가 같은 우량 기업을 두고 경쟁하면 신규 여신의 가산금리도 낮아집니다.</dd></div>
+        </dl>
         <ul>
           <li><a href="https://www.fsc.go.kr/no010101/85432" target="_blank" rel="noopener">가계부채 관리와 은행 주택담보대출 위험가중치 하한 상향</a></li>
           <li><a href="https://www.fsc.go.kr/no010101/85692" target="_blank" rel="noopener">생산적 금융 전환과 종합금융투자사업자의 모험자본 공급 의무</a></li>
@@ -1049,7 +1039,6 @@ export function renderRateResponseReport(D) {
         <article class="rr-opt-card is-gold"><div><span class="rr-opt-kicker">선택지 ② · 발행 총량</span><h3>외형 확대 속도를 조절한다</h3><p>비싼 특판을 따라갈 때의 비용을 따져 발행 규모와 차환 시기를 결정합니다.</p></div></article>
         <article class="rr-opt-card is-teal"><div><span class="rr-opt-kicker">선택지 ③ · 조달 구성</span><h3>수시물 비중을 높인다</h3><p>만기가 돌아온 기간물을 수시물로 대체합니다. 고객이 바로 인출할 수 있는 금액도 함께 늘어납니다.</p></div></article>
       </div>
-      <p class="rr-emphasis">조달비를 줄이면서도 고객이 돈을 찾는 날 원화로 지급할 수 있을까요?</p>
     </section>
 
     <!-- STEP 02 -->
@@ -1079,10 +1068,7 @@ export function renderRateResponseReport(D) {
         </div>
         <span class="badge red">03 / 09</span>
       </div>
-      <div class="rr-chart-pair">
-        ${renderReportMarket(D,m)}
-        ${renderReportGroups(m)}
-      </div>
+      ${renderReportMarket(D,m)}
       <aside class="rr-chart-interpret"><h3>사업자 확대가 만드는 추가 조달 압력</h3>
         <p>포털 전망을 달성하려면 후발·신규 5사가 15개월 동안 발행어음 잔액을 ${fmt(m.late5Delta)}조 원 늘려야 합니다. 같은 고객 자금을 두고 모집하면 경쟁사의 특판 금리가 만기 차환 금리에도 영향을 줄 수 있습니다.</p>
         <p>기존 CMA까지 금리를 올리면 비용이 적용되는 잔액도 커집니다. 연 10bp를 1,000억 원에 추가 지급하면 연 1억 원, 10조 원에 적용하면 연 100억 원입니다. STEP 06에서 적용 평잔을 바꿔 볼 수 있습니다.</p>
@@ -1267,7 +1253,7 @@ export function renderRateResponseReport(D) {
     <section class="panel rr-section" data-rr-panel="8" id="rr-sec-8">
       <div class="panel-head"><div><div class="eyebrow">STEP 09 · 전제와 원자료</div><h2>어떤 숫자를 실측했고, 어떤 숫자를 바꿔 볼 수 있나?</h2></div><span class="badge">09 / 09</span></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>구분</th><th>해석 기준</th><th>원자료</th></tr></thead><tbody>
-        <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP와 실질 전기비는 지표·비교기간을 나눠 표시했습니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')}</td></tr>
+        <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP는 분기 실적이며 한국은행의 2027년 전망은 연간 실질 GDP 성장률입니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')} · ${sourceLink(evidence.gdp.outlook.url,'한국은행 경제전망보고서')}</td></tr>
         <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
         <tr><th scope="row">은행 여신</th><td>일반은행 원화대출 잔액 순증의 업종별 배분. 2026년 상반기 법인기업(개인사업자 제외) 비중 78.4%입니다.</td><td>금융감독원 FISIS 20개 일반은행 · 2020.4Q~2026.2Q</td></tr>

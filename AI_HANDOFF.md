@@ -9,6 +9,12 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026-12-12 금리 환경 대응 보고서 도입부
+
+- `#rate-response` 첫 화면은 금리곡선 평탄화와 기업대출 경쟁이 순이자마진을 압박하는 과정과 세 가지 대응을 도식화합니다. 선 그래프는 금리차 변화를 설명하는 개념도입니다. 거시 배경과 금융위 근거는 접어 두고 첫 장에서 펼쳐 읽을 수 있습니다. STEP 01의 마지막 질문 상자는 삭제했습니다.
+- STEP 02는 분기별 명목 GDP 실적 옆에 한국은행 [2026년 11월 경제전망보고서](https://www.bok.or.kr/portal/bbs/P0002359/view.do?nttId=11067100&menuNo=200066)의 2027년 연간 실질 GDP 성장률 전망 4.1%를 별도로 표시합니다. `rateResponseEvidence.gdp.outlook`에서 발표일, 전망 연도, 수치와 링크를 함께 갱신합니다. STEP 03은 그룹별 순증 도표와 접이식 그룹 표를 삭제하고 9사별 잔액표를 유지합니다.
+- 변경 직전 운영본은 Sites 버전 43과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v43-20261212)에 보관했습니다.
+
 ## 2026-12-12 STEP 06 증권사별 만기 금리
 
 - `#rate-response` STEP 06의 한투 전환 손익 아래에 `#rr-peer-rates`를 두었습니다. 비교표로 바로 연결할 때는 [전용 주소](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=peer-rates#rate-response)를 사용합니다. 개인 원화 일반 발행어음의 수시·CMA, 30·90·180·270일, 1년 금리와 각 사의 1년물−수시물 차이를 표시합니다. 만기별 한투 대비 차이는 같은 일수로 계산합니다. KB 1년물은 360일, NH 수시는 개인 발행어음형 CMA입니다. 금리가 없는 만기는 보간하지 않습니다.
@@ -17,7 +23,7 @@
 
 ## 2026-12-12 리스크점검 차트
 
-- 금리 환경 대응 보고서 STEP 02에는 국고채 수익률곡선과 명목 GDP 성장률, STEP 03에는 발행어음·IMA 합산 잔액과 발행어음 단독 순증 기여도를 표시합니다. 합산 그래프 아래 표는 2026년 인가 삼성·메리츠를 먼저 표시한 뒤 나머지 7사도 같은 기준으로 비교합니다. `promNoteDart202609`의 9월 말 공시 잔액과 `ib9FirmsCuriosityChain`의 2027년 말 전망을 회사 키로 연결합니다. 메리츠는 10월 판매 개시 전 기준이며 특판 한도를 잔액에 더하지 않습니다.
+- 금리 환경 대응 보고서 STEP 02에는 국고채 수익률곡선과 명목 GDP 성장률, STEP 03에는 발행어음·IMA 합산 잔액과 회사별 발행어음 전망을 표시합니다. 합산 그래프 아래 표는 2026년 인가 삼성·메리츠를 먼저 표시한 뒤 나머지 7사도 같은 기준으로 비교합니다. `promNoteDart202609`의 9월 말 공시 잔액과 `ib9FirmsCuriosityChain`의 2027년 말 전망을 회사 키로 연결합니다. 메리츠는 10월 판매 개시 전 기준이며 특판 한도를 잔액에 더하지 않습니다.
 - 이번 수정 직전 운영본은 Sites 버전 41(`appgprj_6af501e34be0819198d59a69f3ee6817~appgver_d83a17901b988191b485d276ef44e2c0`)과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v41-20261212)로 보관했습니다.
 - 차트를 바꾸기 전 운영본은 Sites 버전 38 (`appgprj_6af501e34be0819198d59a69f3ee6817~appgver_e515b0cf33ac819181abe74a83f3d3b6`) 및 GitHub 태그 [rollback/site-v38-20261212](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v38-20261212)로 복원할 수 있습니다.
 

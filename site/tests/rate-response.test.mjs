@@ -40,8 +40,7 @@ test('#rate-response storyline report renders all 9 steps, 2027 89T forecast com
     '+29.7%',
     '61.33조',
     '89.0조',
-    '+26.76조',
-    '+17.74조',
+    '17.74조 원',
     '66.3%',
     '78.4%',
     '개인사업자 제외',
@@ -59,6 +58,7 @@ test('opening leaves amounts for later, pension is collapsed and the legal basis
   const html = renderRateResponseReport(D);
   const opening = html.slice(html.indexOf('<section class="rr-hero">'), html.indexOf('<!-- STEP 02'));
   assert.doesNotMatch(opening, /[\d.]+\s*(%|bp|조 원|억 원)/i);
+  assert.doesNotMatch(opening, /조달비를 줄이면서도|rr-emphasis|rr-hero-sub/);
   assert.match(opening, /선택지 ① · 자산 운용[\s\S]*선택지 ② · 발행 총량[\s\S]*선택지 ③ · 조달 구성/);
   assert.match(html, /<details id="rr-pension" class="rr-disclosure"><summary>퇴직연금/);
   assert(html.indexOf('id="rr-liquidity-basis"') < html.indexOf('id="rr-note-total"'));
@@ -72,18 +72,26 @@ test('the qualitative overview connects flattening and loan spreads to all three
   const layout = /<section class="rr-hero">[\s\S]*?<\/section>\s*<figure id="rr-rate-overview"[^>]*>([\s\S]*?)<\/figure>\s*<section[^>]*data-rr-panel="0"/.exec(html);
   assert.ok(layout, 'the overview belongs between the report title and step one');
   const figure = layout[1];
-  assert.match(figure, /금리곡선 평탄화[\s\S]*기업여신 가산금리 압박[\s\S]*순이자마진\(NIM\)[\s\S]*하락 압력/);
-  assert.match(figure, /①<\/span> 운용자산 교체[\s\S]*②<\/span> 외형 확대 속도 조절[\s\S]*③<\/span> 수시물 비중 확대/);
+  const firstView = figure.slice(0,figure.indexOf('<details'));
+  assert.match(firstView, /금리곡선 평탄화[\s\S]*단기금리[\s\S]*기업대출 경쟁 심화[\s\S]*기업여신 가산금리 하락[\s\S]*순이자마진\(NIM\)[\s\S]*축소 압력/);
+  assert.match(firstView, /운용자산 교체[\s\S]*외형 확대 속도 조절[\s\S]*수시물 비중 확대/);
+  assert.doesNotMatch(firstView, /<p\b|<dl\b|<dd\b|<details\b/);
   assert.doesNotMatch(figure.replace(/<[^>]*>/g, ''), /[\d.]+\s*(%|bp|억|조 원)/i);
-  assert.equal((figure.match(/<svg /g) || []).length, 1);
+  const drivers = firstView.split('<ul')[1].split('</ul>')[0];
+  const choices = firstView.split('<ol')[1].split('</ol>')[0];
+  assert.equal((drivers.match(/<li>/g)||[]).length,2);
+  assert.equal((choices.match(/<li>/g)||[]).length,3);
+  assert.match(firstView, /<svg[^>]*role="img" aria-label="개념도[^"]*조달금리[^"]*운용금리[^"]*좁아집니다/);
+  assert.match(firstView, />운용금리<\/text>[\s\S]*>조달금리<\/text>/);
+  assert.equal((firstView.match(/class="rr-overview-wire"/g)||[]).length,2);
   const factors = Object.fromEntries([...figure.matchAll(/<dt>([^<]+)<\/dt>\s*<dd>([^<]+)<\/dd>/g)].map(match => [match[1], match[2]]));
   assert.match(factors['단기금리 상승'], /전쟁.*반도체.*2026~2027년.*한국은행.*매파/);
   assert.match(factors['장기금리 상승 제한'], /호황의 지속 여부.*중장기 물가.*안정/);
   assert.match(factors['가계대출 억제 · 기업금융 확대'], /주택담보대출 위험가중치 하한.*생산적 금융.*모험자본 공급 의무/);
   assert.match(factors['저리 지원 · 운용 경쟁 심화'], /국민성장펀드의 저리대출.*은행·증권사.*가산금리/);
-  assert.match(figure, /단기 어음 차환비용.*장단기 금리차.*기업여신 가산금리.*조달비 상승분/);
   const sources = /<details class="rr-disclosure rr-overview-sources">([\s\S]*?)<\/details>/.exec(figure);
   assert.ok(sources);
+  assert.ok(sources[1].includes('class="rr-overview-factors"'));
   for (const id of ['85432', '85692', '88337']) assert.ok(sources[1].includes('https://www.fsc.go.kr/no010101/' + id));
 });
 
@@ -267,10 +275,10 @@ test('KRW headroom is tested before FX settlement and never assumes current-day 
   assert.equal(constrained.feasibleIncomeEok,90);
 });
 
-test('each report step pairs a primary chart with a different measure and its accessible source table', () => {
+test('yield, GDP and market charts retain their source tables without a duplicate issuer group panel', () => {
   const html=renderRateResponseReport(D);
   const figures=[...html.matchAll(/<figure class="rr-data-figure" id="([^"]+)">([\s\S]*?)<\/figure>/g)];
-  assert.deepEqual(figures.map(m=>m[1]),['rr-market-curve','rr-gdp-growth','rr-market-balance','rr-issuer-growth']);
+  assert.deepEqual(figures.map(m=>m[1]),['rr-market-curve','rr-gdp-growth','rr-market-balance']);
   for (const [,id,body] of figures) {
     assert.match(body,/<figcaption>.*?<h3>/s,id);
     assert.match(body,/<details class="rr-figure-detail"><summary>.*?<table/s,id);
@@ -279,14 +287,29 @@ test('each report step pairs a primary chart with a different measure and its ac
   assert.match(figures[0][2],/<td>—<\/td><td>3\.69%<\/td><td>—<\/td><td>3\.68%<\/td>/);
   assert.match(figures[1][2],/29\.7%.*전기비 3\.9%/);
   assert.match(figures[2][2],/61\.33조 원[\s\S]*89\.0조 원/);
-  assert.match(figures[3][2],/17\.74조 원[\s\S]*26\.76조 원[\s\S]*66\.3%/);
-  assert.equal((figures[3][2].match(/class="rr-issuer-row"/g)||[]).length,3);
+  assert.doesNotMatch(html,/rr-issuer-growth|rr-issuer-row|증권사 그룹별 발행어음 순증|그룹별 기초 잔액/);
+});
+
+test('STEP 02 keeps the annual real GDP forecast separate from nominal quarterly observations', () => {
+  const report=renderRateResponseReport(D);
+  const panel=report.split('id="rr-gdp-growth"')[1].split('</figure>')[0];
+  const chart=panel.split('id="rr-gdp-svg"')[1].split('</svg>')[0];
+  assert.equal((chart.match(/<rect /g)||[]).length,8);
+  assert.doesNotMatch(chart,/2027년|4\.1%|실질 GDP/);
+  assert.match(panel,/명목 GDP 성장률[\s\S]*전년 동기보다 <b>29\.7%/);
+  const forecast=panel.split('<aside class="rr-gdp-outlook"')[1].split('</aside>')[0];
+  assert.match(forecast,/한국은행 경제전망[\s\S]*2027년 실질 GDP 성장률[\s\S]*<strong>4\.1%<\/strong>[\s\S]*연간 · 전년 대비/);
+  assert.match(forecast,/bok\.or\.kr\/portal\/bbs\/P0002359\/view\.do\?nttId=11067100&amp;menuNo=200066.*2026\.11\.26/);
+  assert.match(panel,/실질 전기비[\s\S]*<td>\+1\.1%<\/td>/);
+  const updated = structuredClone(D);
+  updated.rateResponseEvidence.gdp.outlook.realGrowthPct = 3.8;
+  assert.match(renderRateResponseReport(updated),/rr-gdp-outlook[\s\S]*<strong>3\.8%<\/strong>/);
 });
 
 test('STEP 02 connects growth to repricing, STEP 04 goes directly from corporate lending to the P5 loan', () => {
   const report=renderRateResponseReport(D);
   const step2=report.slice(report.indexOf('id="rr-gdp-growth"'),report.indexOf('id="rr-funding-backtest"'));
-  assert.match(step2,/전년 동기보다 <b>29\.7%[\s\S]*1분기 10\.5%[\s\S]*3\.9%/);
+  assert.doesNotMatch(step2,/둔화|낮아졌습니다|성장 속도|올해보다 낮아져도/);
   assert.match(step2,/반도체 수출[\s\S]*성과급과 배당[\s\S]*기준금리 \+30bp[\s\S]*3\.55% → 4\.05%[\s\S]*NIM −50bp[\s\S]*1,250억 원/);
   assert.ok(report.includes('id="rr-growth-fund-loan"'));
   assert.doesNotMatch(report,/rr-bank-gap|저축성수신금리|은행 금리차|11066953/);
@@ -294,7 +317,10 @@ test('STEP 02 connects growth to repricing, STEP 04 goes directly from corporate
 
 test('STEP 03 discloses nine comparable balances with 2026 entrants first and IMA kept separate', () => {
   const report=renderRateResponseReport(D);
-  const panel=report.slice(report.indexOf('id="rr-market-balance"'),report.indexOf('id="rr-issuer-growth"'));
+  const step=report.split('id="rr-sec-2"')[1].split('id="rr-sec-3"')[0];
+  assert.match(step,/66\.3%[\s\S]*사업자 확대가 만드는 추가 조달 압력[\s\S]*17\.74조 원/);
+  assert.doesNotMatch(step,/rr-chart-pair/);
+  const panel=step.split('id="rr-market-balance"')[1].split('</figure>')[0];
   const details=panel.slice(panel.indexOf('<details'));
   assert.doesNotMatch(details,/<th scope="row">202[1-5]년|연도 표시는 연말/);
   assert.match(details,/2026년 9월 말[\s\S]*2027년 말[\s\S]*20261116001244[^>]*>삼성증권.*0\.24.*4\.00.*\+3\.76[\s\S]*20261116001503[^>]*>메리츠증권.*0\.00.*4\.00.*\+4\.00/);

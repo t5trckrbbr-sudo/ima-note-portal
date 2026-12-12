@@ -794,10 +794,6 @@ tr[data-xray]{cursor:pointer}
 .rr-step-pill.active{background:#004ea2;border-color:#004ea2;color:#fff}
 .rr-slide-pager[hidden]{display:none}
 .rr-slide-pager{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:12px}
-.rr-hero{background:#0f243e;color:#fff;border-radius:14px;padding:24px 26px;display:grid;gap:16px}
-.rr-hero-eyebrow{font-size:12px;font-weight:700;color:#9fb6d0}
-.rr-hero h1{font-size:28px;line-height:1.25;margin:0;color:#fff}
-.rr-hero-sub{font-size:14.5px;color:#cbd5e1;margin:0}
 .rr-hero-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid rgba(255,255,255,.16);padding-top:16px}
 .rr-hero-cols>div{display:grid;gap:6px}
 .rr-hero-cols strong{font-size:13.5px;line-height:1.48;color:#f8fafc}
@@ -856,7 +852,6 @@ tr[data-xray]{cursor:pointer}
 
 /* 금리 환경 대응 보고서의 수치 비교와 시뮬레이터 */
 .rr-page,.rr-page .rr-section,.rr-page .rr-grid2>*,.rr-page .rr-grid3>*{min-width:0}
-.rr-page .rr-hero-sub{max-width:60em;font-size:16px;line-height:1.7}
 .rr-page .rr-opt-card p,.rr-page .rr-step-item p{font-size:14px;line-height:1.65}
 .rr-inset{background:#f6f9fd;border:1px solid #d8e3ef;border-radius:10px;padding:18px;min-width:0}
 .rr-section>.rr-inset,.rr-page .rr-sim-controls,.rr-page .rr-sim-title{margin-top:18px}
@@ -913,67 +908,94 @@ tr[data-xray]{cursor:pointer}
 @media(max-width:880px){.rr-basis{grid-template-columns:1fr;gap:4px}.rr-basis section{padding:10px 0}}
 @media(max-width:640px){.rr-money-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-inset{padding:13px}.rr-page .rr-step-nav{position:static}.rr-page .rr-sim-controls label{width:100%;justify-content:space-between}.rr-grid2{min-width:0}}
 
-/* 보고서 개요도: 두 가지 마진 압박 요인에서 세 가지 대응으로 이어지는 분기. */
+/* Report opening: the two pressures converge on the narrowing interest margin. */
+.rr-hero {
+  display:flex; flex-direction:column; align-items:flex-start; gap:.35rem;
+  padding:.35rem .1rem 0; color:#0a2344;
+}
+.rr-hero-eyebrow {
+  display:flex; align-items:center; gap:.55rem;
+  font-size:.875rem; line-height:1.5; font-weight:700; color:#325777;
+}
+.rr-hero-eyebrow::before {
+  content:""; width:2.1rem; height:.24rem; background:linear-gradient(90deg,#004ea2 68%,#e88300 68%);
+}
+.rr-hero h1 {margin:0; font-size:clamp(1.4rem,2.45vw,1.9rem); line-height:1.35; letter-spacing:-.04em}
 .rr-overview {
-  --rr-gap: 2.25rem;
-  --rr-join: calc(var(--rr-gap) / 2);
-  --rr-row-gap: .65rem;
-  --rr-wire: #748aa1;
-  container-type: inline-size;
-  margin: 0;
-  scroll-margin-top: 5rem;
+  container:rr-overview / inline-size;
+  margin:0; padding:clamp(.95rem,2.1vw,1.65rem);
+  border:1px solid #d4e0eb; border-radius:.84rem; background:#fff; color:#122f50;
+  scroll-margin-top:5rem; break-inside:avoid;
 }
-.rr-overview figcaption {word-break: keep-all; text-wrap: balance; margin-bottom: 1rem; color: #142d49; font-size: 1.18rem; font-weight: 750}
-.rr-overview-flow {display: grid; grid-template-columns: minmax(0,2.2fr) minmax(0,1.05fr) minmax(0,1fr); align-items: center; gap: var(--rr-gap); word-break: keep-all}
-.rr-overview-drivers, .rr-overview-choices {display: grid; gap: var(--rr-row-gap)}
-.rr-overview-choices {margin: 0; padding: 0; list-style: none}
-.rr-overview-driver, .rr-overview-margin, .rr-overview-choices li {position: relative; border-radius: 8px}
-.rr-overview-driver {padding: .75rem .9rem; border: 1px solid #ccdae7; background: #f5f9fc; color: #193b5e}
-.rr-overview-driver strong, .rr-overview-margin strong {line-height: 1.35; font-size: 1.02rem}
-.rr-overview-driver p, .rr-overview-margin p {margin: .3rem 0 0; font-size: .88rem; line-height: 1.55}
-.rr-overview-curve {display: grid; grid-template-columns: minmax(0,1fr) 6.8rem; align-items: center; gap: .6rem}
-.rr-overview-curve svg {display: block; width: 100%; height: auto}
-.rr-overview-factors {display: grid; gap: .6rem; margin: .35rem 0 0}
-.rr-overview-factors dt {color: #00477f; font-size: .9rem; font-weight: 750; line-height: 1.45}
-.rr-overview-factors dd {margin: .15rem 0 0; color: #334b61; font-size: .9rem; line-height: 1.55}
-.rr-overview-sources ul {margin: .35rem 0 0; padding-left: 1.25rem; line-height: 1.65}
-.rr-overview-curve text {font-family: inherit; font-size: 14px}
-.rr-overview-margin {padding: 1rem; background: #133453; color: #fff}
-.rr-overview-margin p {color: #e1ebf4}
-.rr-overview-choices li {display: flex; align-items: center; gap: .5rem; padding: .65rem .8rem; border: 1px solid #d6e0ea; border-left: 3px solid #004ea2; color: #172e48; background: #fff; font-size: .94rem; font-weight: 700}
-.rr-overview-choices li:nth-child(2) {border-left-color: #b16a15}
-.rr-overview-choices li:nth-child(3) {border-left-color: #0c725e}
-.rr-overview-choices span {font-size: 1.05rem}
-.rr-overview-driver::before, .rr-overview-margin::after {
-  content: ''; position: absolute; left: 100%; top: 50%; width: var(--rr-join); border-top: 1.5px solid var(--rr-wire);
+.rr-overview-flow {
+  display:grid; grid-template-columns:minmax(0,1.17fr) 5% minmax(0,1fr) 5% minmax(0,.92fr);
+  align-items:stretch; line-height:1.4; letter-spacing:-.025em;
 }
-.rr-overview-driver::after, .rr-overview-choices li::after {
-  content: ''; position: absolute; top: calc(var(--rr-row-gap) / -2 - 1px); bottom: calc(var(--rr-row-gap) / -2 - 1px); border-left: 1.5px solid var(--rr-wire);
+.rr-overview-flow :is(ul,ol) {display:grid; grid-auto-rows:1fr; list-style:none; padding:0; margin:0}
+.rr-overview-flow li {display:flex; align-items:center; gap:clamp(.65rem,1.3cqw,1.2rem); padding:.65rem 0}
+.rr-overview-flow li+li {border-top:1px solid #dce6ef}
+.rr-overview-flow li svg {
+  flex:none; fill:none; stroke:currentColor; stroke-width:2.3; stroke-linejoin:round; stroke-linecap:round;
 }
-.rr-overview-driver::after {left: calc(100% + var(--rr-join))}
-.rr-overview-choices li::after {right: calc(100% + var(--rr-join))}
-.rr-overview-driver:first-child::after, .rr-overview-choices li:first-child::after {top: 50%}
-.rr-overview-driver:last-child::after, .rr-overview-choices li:last-child::after {bottom: 50%}
-.rr-overview-margin::before, .rr-overview-choices li::before {
-  content: ''; position: absolute; right: 100%; top: calc(50% - 4px); width: var(--rr-join); height: 8px;
-  background: var(--rr-wire); clip-path: polygon(0 42%,calc(100% - 6px) 42%,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,calc(100% - 6px) 58%,0 58%);
+.rr-overview-drivers svg {width:clamp(2rem,4.7cqw,3.65rem); color:#065ca5}
+.rr-overview-drivers li:last-child svg {color:#087569}
+.rr-overview-drivers strong {font-size:clamp(1rem,1.93cqw,1.28rem); font-weight:750}
+.rr-overview-drivers span {display:block; margin-top:.3rem; font-size:clamp(.89rem,1.52cqw,1rem); color:#405771}
+.rr-overview-wire {width:100%; height:100%; min-height:0; overflow:visible; fill:none; stroke:#829db6}
+.rr-overview-wire path {stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke}
+.rr-overview-margin {
+  display:grid; place-items:center; align-content:center; gap:.45rem; padding:1.1rem .7rem .9rem;
+  color:#fff; background:linear-gradient(125deg,#0b274b,#0e3c63); border-radius:.8rem;
+  text-align:center; print-color-adjust:exact; -webkit-print-color-adjust:exact;
 }
-@container (max-width: 42rem) {
-  .rr-overview-flow {grid-template-columns: minmax(0,1fr); gap: 1.45rem}
-  .rr-overview-drivers {grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr))}
-  .rr-overview-driver::before, .rr-overview-driver::after, .rr-overview-choices li::before, .rr-overview-choices li::after {display: none}
-  .rr-overview-margin {text-align: center}
-  .rr-overview-margin br {display: none}
-  .rr-overview-margin::before, .rr-overview-margin::after {
-    left: calc(50% - 4px); right: auto; width: 8px; height: 1.1rem; border: 0; background: var(--rr-wire);
-    clip-path: polygon(42% 0,58% 0,58% calc(100% - 5px),100% calc(100% - 5px),50% 100%,0 calc(100% - 5px),42% calc(100% - 5px));
+.rr-overview-margin strong {font-size:clamp(1rem,1.93cqw,1.32rem); text-wrap:balance}
+.rr-overview-margin em {font-style:normal; color:#ffcd79; white-space:nowrap}
+.rr-overview-margin svg {display:block; width:100%; max-width:19.5rem; height:auto}
+.rr-overview-margin path[stroke] {fill:none; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round}
+.rr-overview-margin path.rr-gap-marks {stroke-width:1.6}
+.rr-overview-margin text {font:700 19px 'Noto Sans KR',sans-serif}
+.rr-overview-flow .rr-overview-choices {padding-left:1cqw}
+.rr-overview-choices li {font-size:clamp(1rem,1.8cqw,1.2rem); font-weight:700}
+.rr-overview-choices svg {box-sizing:border-box; width:clamp(2rem,4.2cqw,3.25rem); padding:.4rem; background:#eaf3ff; color:#004ea2; border-radius:.6rem}
+.rr-overview-choices li:nth-child(2) svg {background:#fff3df; color:#a55500}
+.rr-overview-choices li:last-child svg {background:#e4f5ef; color:#036958}
+.rr-overview-sources {margin-top:1.15rem; padding-top:.55rem; font-size:1rem}
+.rr-overview-sources summary {width:fit-content; font-size:.91rem; line-height:1.5}
+.rr-overview-sources summary:focus-visible {outline:3px solid #398bc8; outline-offset:2px}
+.rr-overview-sources ul {padding-left:1.25rem; margin:.6rem 0 0}
+.rr-overview-factors {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.85rem 1.5rem; margin:.75rem 0}
+.rr-overview-factors dt {color:#00477f; font-weight:700}
+.rr-overview-factors dd {margin:.15rem 0 0; color:#334b61; line-height:1.6}
+@container rr-overview (max-width:46rem) {
+  .rr-overview-flow {grid-template-columns:minmax(0,1fr)}
+  .rr-overview-flow .rr-overview-drivers {grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem}
+  .rr-overview-drivers li {padding:.2rem 0}
+  .rr-overview-wire {display:none}
+  .rr-overview-flow li+li {border:0}
+  .rr-overview-margin {position:relative; grid-template-columns:1fr 1.18fr; padding:.75rem; margin:1.5rem 0}
+  .rr-overview-margin strong {font-size:clamp(1.02rem,4.1cqw,1.28rem)}
+  .rr-overview-margin em {display:block}
+  .rr-overview-margin::before,.rr-overview-margin::after {
+    content:""; position:absolute; left:50%; width:.58rem; height:.58rem;
+    border:solid #6687a7; border-width:0 .14rem .14rem 0; transform:translateX(-50%) rotate(45deg);
   }
-  .rr-overview-margin::before {top: -1.3rem}
-  .rr-overview-margin::after {top: calc(100% + .16rem)}
-  .rr-overview-choices {grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem}
-  .rr-overview-choices li {flex-direction: column; justify-content: center; gap: .15rem; padding: .45rem .3rem; border-left-width: 1px; border-top: 3px solid #004ea2; text-align: center; line-height: 1.4; font-size: .875rem}
-  .rr-overview-choices li:nth-child(2) {border-top-color: #b16a15}
-  .rr-overview-choices li:nth-child(3) {border-top-color: #0c725e}
+  .rr-overview-margin::before {top:-1.14rem}
+  .rr-overview-margin::after {bottom:-.91rem}
+  .rr-overview-flow .rr-overview-choices {grid-template-columns:repeat(3,minmax(0,1fr)); padding-left:0}
+  .rr-overview-choices li {flex-direction:column; padding:0 .3rem; gap:.35rem; text-align:center; text-wrap:balance}
+  .rr-overview-choices li+li {border-left:1px solid #dce6ef}
+}
+@container rr-overview (max-width:29rem) {
+  .rr-overview-flow .rr-overview-drivers {grid-template-columns:1fr}
+  .rr-overview-flow .rr-overview-drivers li+li {padding-top:.65rem; border-top:1px solid #dce6ef}
+  .rr-overview-margin {grid-template-columns:1fr}
+  .rr-overview-margin em {display:inline}
+  .rr-overview-margin svg {max-width:15rem}
+  .rr-overview-choices li {font-size:.94rem}
+}
+@container rr-overview (max-width:18rem) {
+  .rr-overview-flow .rr-overview-choices {grid-template-columns:1fr; gap:.5rem}
+  .rr-overview-flow .rr-overview-choices li {flex-direction:row; border:0; padding:0; text-align:left}
 }
 
 /* 보고서 한정 · 당사 전환 손익과 원화 지급 여력 */
@@ -1200,6 +1222,27 @@ tr[data-xray]{cursor:pointer}
 .rr-data-figure .rr-plot-legend span {display:inline-flex;gap:.4rem;align-items:center}
 .rr-data-figure .rr-plot-legend i {display:inline-block;width:1.4rem;border-top:3px solid}
 #rr-gdp-growth .rr-plot-legend i {width:.65rem;border-top-width:.65rem;border-radius:.15rem}
+#rr-gdp-growth {container:rr-gdp / inline-size}
+.rr-gdp-layout {display:grid; grid-template-columns:minmax(0,1fr); margin-top:.75rem; gap:1rem; align-items:center}
+.rr-gdp-history {min-width:0}
+.rr-gdp-history .rr-figure-note {margin-bottom:0}
+.rr-gdp-outlook {
+  display:grid; justify-items:center; align-content:center; gap:.25rem; padding:1.25rem .8rem;
+  background:#eff6fc; border:1px solid #d0e3f3; border-radius:.6rem;
+  color:#36536f; font-size:.91rem; line-height:1.5; text-align:center;
+}
+.rr-gdp-outlook h4 {font-size:1.02rem; color:#122f50; margin:.22rem 0 0; letter-spacing:-.025em}
+.rr-gdp-outlook strong {font-size:2.75rem; font-weight:750; line-height:1.1; color:#004ea2; letter-spacing:-.03em; margin-top:.45rem}
+.rr-gdp-outlook a {font-size:.875rem; color:#085292; text-decoration:underline; text-underline-offset:.16em; margin-top:.6rem}
+@container rr-gdp (min-width:41rem) {
+  .rr-gdp-layout {grid-template-columns:minmax(0,1fr) clamp(14rem,26%,17rem); gap:1.25rem}
+}
+@container rr-gdp (min-width:25rem) and (max-width:40.999rem) {
+  .rr-gdp-outlook {grid-template-columns:1fr auto; align-items:center; justify-items:start; padding:.9rem 1rem; text-align:left}
+  .rr-gdp-outlook :is(strong,a) {margin-top:0}
+  .rr-gdp-outlook strong {font-size:2.05rem}
+  .rr-gdp-outlook>span {grid-area:2 / 2; justify-self:center}
+}
 .rr-data-figure .rr-data-plot {display:block;width:100%;height:clamp(14.25rem,31cqw,18rem);overflow:visible}
 .rr-data-plot text {font-family:inherit;font-size:.94rem;font-variant-numeric:tabular-nums}
 .rr-data-plot text[font-weight="700"] {font-size:1rem}
@@ -1226,17 +1269,6 @@ tr[data-xray]{cursor:pointer}
 .rr-figure-detail a {color:#07559b;text-decoration:underline;text-underline-offset:.15em}
 .rr-original-curve {background:#f5f8fb;border-radius:.4rem;padding:.5rem .6rem;margin-top:.65rem}
 .rr-original-curve svg {max-height:21rem}
-.rr-data-figure .rr-contribution-chart {margin:.55rem 0 1rem}
-.rr-bar-scale,.rr-issuer-line {display:flex;justify-content:space-between;align-items:baseline;gap:.7rem}
-.rr-bar-scale {font-size:.89rem;color:#475e71;margin-bottom:.2rem}
-.rr-issuer-row {margin:.4rem 0 .85rem;padding-top:.35rem}
-.rr-issuer-line>span {display:grid;gap:.14rem}
-.rr-issuer-line>span:last-child {flex-shrink:0;text-align:right}
-.rr-issuer-line strong {font-size:1rem}
-.rr-issuer-line b {font-size:1.2rem;line-height:1.25;color:#163951}
-.rr-issuer-line small {font-size:.89rem;color:#4b6070}
-.rr-issuer-track {height:.7rem;margin-top:.4rem;background:#e9eff4;border-radius:.2rem;overflow:hidden}
-.rr-issuer-track i {display:block;height:100%;border-radius:inherit}
 .rr-chart-interpret {margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid #32769e;border-radius:.18rem;background:#eff5fa}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
@@ -1380,7 +1412,7 @@ tr[data-xray]{cursor:pointer}
   .rr-tenors small {display:none}
   .rr-tenors span {overflow-wrap:normal;word-break:keep-all}
 }
-@container (min-width:72rem) {
+@container (min-width:90rem) {
   .rr-page .rr-chart-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container (max-width:32rem) {
