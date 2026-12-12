@@ -831,7 +831,7 @@ export function renderRateResponseReport(D) {
         <article class="rr-opt-card is-gold"><div><span class="rr-opt-kicker">선택지 ② · 발행 총량</span><h3>외형 확대 속도를 조절한다</h3><p>비싼 특판을 따라갈 때의 비용을 따져 발행 규모와 차환 시기를 결정합니다.</p></div></article>
         <article class="rr-opt-card is-teal"><div><span class="rr-opt-kicker">선택지 ③ · 조달 구성</span><h3>수시물 비중을 높인다</h3><p>만기가 돌아온 기간물을 수시물로 대체합니다. 고객이 바로 인출할 수 있는 금액도 함께 늘어납니다.</p></div></article>
       </div>
-      <p class="rr-emphasis">리스크관리의 질문은 세 번째 선택에서 달라집니다. 조달비를 줄이면서도 고객이 돈을 찾는 날 원화로 지급할 수 있을까요?</p>
+      <p class="rr-emphasis">조달비를 줄이면서도 고객이 돈을 찾는 날 원화로 지급할 수 있을까요?</p>
     </section>
 
     <!-- STEP 02 -->
