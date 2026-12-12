@@ -1457,6 +1457,32 @@
     ]
   },
   "rateResponseEvidence": {
+    "treasuryCurves": [
+      {
+        "label": "2분기 평균",
+        "m3": 2.66,
+        "y1": 3.12,
+        "y2": 3.5,
+        "y3": 3.622,
+        "spreadBp": 50.2
+      },
+      {
+        "label": "11월 13일",
+        "m3": 3.21,
+        "y1": 3.639,
+        "y2": 3.74,
+        "y3": 3.75,
+        "spreadBp": 11.1
+      },
+      {
+        "label": "11월 말",
+        "m3": null,
+        "y1": 3.69,
+        "y2": null,
+        "y3": 3.68,
+        "spreadBp": -1
+      }
+    ],
     "kisRetail": {
       "effectiveDate": "2026-12-02",
       "previousDemandPct": 2.85,

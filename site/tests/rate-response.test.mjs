@@ -246,3 +246,19 @@ test('KRW headroom is tested before FX settlement and never assumes current-day 
   assert.equal(constrained.maxFxPct,1.5);
   assert.equal(constrained.feasibleIncomeEok,90);
 });
+
+test('each report step pairs a primary chart with a different measure and its accessible source table', () => {
+  const html=renderRateResponseReport(D);
+  const figures=[...html.matchAll(/<figure class="rr-data-figure" id="([^"]+)">([\s\S]*?)<\/figure>/g)];
+  assert.deepEqual(figures.map(m=>m[1]),['rr-market-curve','rr-gdp-growth','rr-market-balance','rr-issuer-growth']);
+  for (const [,id,body] of figures) {
+    assert.match(body,/<figcaption>.*?<h3>/s,id);
+    assert.match(body,/<details class="rr-figure-detail"><summary>.*?<table/s,id);
+  }
+  assert.match(figures[0][2],/\+50\.2bp[\s\S]*\+11\.1bp[\s\S]*약 −1bp/);
+  assert.match(figures[0][2],/<td>—<\/td><td>3\.69%<\/td><td>—<\/td><td>3\.68%<\/td>/);
+  assert.match(figures[1][2],/29\.7%.*전기비 3\.9%/);
+  assert.match(figures[2][2],/61\.33조 원[\s\S]*89\.0조 원/);
+  assert.match(figures[3][2],/17\.74조 원[\s\S]*26\.76조 원[\s\S]*66\.3%/);
+  assert.equal((figures[3][2].match(/class="rr-issuer-row"/g)||[]).length,3);
+});

@@ -529,6 +529,198 @@ function haircutText(s) {
   return `인정액 ${compact(s.fxRecognizedEok)}억 원을 확보하려면 시가 할인율 ${RATE_RESPONSE_DEFAULTS.haircutPct}% 기준 약 ${fmt(s.fxMarketValueEok,0)}억 원의 적격 외화국채가 필요합니다.`;
 }
 
+// Keep labels in screen pixels. Only the drawing coordinates scale with the card.
+const chartBlue = '#07559b';
+const chartTeal = '#08735f';
+const chartRust = '#ad482c';
+const chartInk = '#1b3854';
+const chartAxis = '#486077';
+function chartText(x, y, value, { anchor='middle', dy=0, size=14, color=chartAxis, bold=false, style='' }={}) {
+  return `<text x="${x}%" y="${y}%" dy="${dy}" text-anchor="${anchor}" font-size="${size}" fill="${color}" font-weight="${bold?700:500}"${style?' class="'+style+'"':''}>${value}</text>`;
+}
+function chartRule(x1,y1,x2,y2,color='#d3e0e9',dash='') {
+  return `<line x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%" stroke="${color}" stroke-width="1" ${dash?'stroke-dasharray="'+dash+'"':''}/>`;
+}
+function chartPoint(x,y,color,radius=4) {
+  return `<circle cx="${x}%" cy="${y}%" r="${radius}" stroke="${color}" stroke-width="2.5" fill="white"/>`;
+}
+function chartSvg(id, description, drawing) {
+  return `<svg id="${id}" class="rr-data-plot" width="100%" height="252" role="img" aria-label="${description}" font-family="inherit">
+    <title>${description}</title>${drawing}</svg>`;
+}
+function chartKey(color, label, dashed=false) {
+  return `<span><i aria-hidden="true" style="border-color:${color};border-top-style:${dashed?'dashed':'solid'}"></i>${label}</span>`;
+}
+
+function renderReportCurve(D) {
+  const history=D.rateResponseEvidence.treasuryCurves;
+  const [quarter, november, late]=history;
+  const x=[17,42,67,91];
+  const y=rate=>85-(rate-2.5)*51;
+  const axis=[2.5,2.9,3.3,3.7].map(tick=>chartRule(11,y(tick),96,y(tick),tick===2.5?'#899db0':'#d1dfe9',tick===2.5?'':'3 4')+
+    chartText(9,y(tick),fmt(tick,1),{anchor:'end',dy:4})).join('');
+  const colors=['#637d94',chartBlue,chartRust];
+  const styles=['6 5','none','2 4'];
+  const maturities=['m3','y1','y2','y3'];
+  const curves=history.map((row,i)=>{
+    const points=maturities.flatMap((tenor,j)=>Number.isFinite(row[tenor]) ? [[x[j],y(row[tenor])]] : []);
+    const line=`<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points.map(pair=>pair.join(',')).join(' ')}" fill="none" stroke="${colors[i]}" stroke-width="${i===1?3:2.5}" stroke-dasharray="${styles[i]}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    return line+points.map(([cx,cy])=>chartPoint(cx,cy,colors[i],i===2?4.5:3.5)).join('');
+  }).join('');
+  const plot=axis+curves+chartText(2,9,'연 %',{anchor:'start'})+
+    chartText(x[1],y(late.y1),fmt(late.y1)+'%',{color:chartRust,dy:-12,bold:true})+
+    chartText(x[3],y(late.y3),fmt(late.y3)+'%',{color:chartRust,dy:24,bold:true})+
+    ['3개월','1년','2년','3년'].map((label,i)=>chartText(x[i],85,label,{dy:24,bold:true})).join('');
+  const spread=row=>(row===late?'약 ':'')+signed(row.spreadBp,row===late?0:1)+'bp';
+  const yieldCell=(row,tenor)=>{
+    if (!Number.isFinite(row[tenor])) return '—';
+    const decimals=row===late || tenor==='m3' || tenor==='y2' ? 2 : 3;
+    return fmt(row[tenor],decimals)+'%';
+  };
+  return `<figure class="rr-data-figure" id="rr-market-curve">
+    <figcaption><h3>국고채 수익률곡선</h3><p>3년물에서 1년물을 뺀 금리차가 어떻게 변했을까?</p></figcaption>
+    <div class="rr-plot-legend">${chartKey(colors[0],'2026년 2분기 평균',true)}${chartKey(chartBlue,'11월 13일')}${chartKey(chartRust,'11월 말 · 1년과 3년',true)}</div>
+    ${chartSvg('rr-curve-svg','국고채 만기별 수익률. 3년물과 1년물의 금리차는 2분기 '+spread(quarter)+', 11월 13일 '+spread(november)+', 11월 말 '+spread(late)+'.',plot)}
+    <dl class="rr-chart-readings">
+      <div><dt>2분기 평균</dt><dd>${spread(quarter)}</dd></div>
+      <div><dt>11월 13일</dt><dd>${spread(november)}</dd></div>
+      <div><dt>11월 말</dt><dd>${spread(late)}</dd></div>
+    </dl>
+    <details class="rr-figure-detail"><summary>만기별 금리와 산정 근거</summary>
+      <div class="table-wrap"><table class="data-table"><caption>국고채 만기별 연 수익률과 금리차 · —는 관측값 없음</caption><thead><tr><th scope="col">시점</th><th scope="col">3개월</th><th scope="col">1년</th><th scope="col">2년</th><th scope="col">3년</th><th scope="col">3년 − 1년</th></tr></thead>
+      <tbody>${history.map(row=>`<tr><th scope="row">${row.label}</th>${maturities.map(tenor=>`<td>${yieldCell(row,tenor)}</td>`).join('')}<td>${spread(row)}</td></tr>`).join('')}</tbody></table></div>
+      <p>2분기 평균과 11월 13일은 금융투자협회 민평 기준입니다. 11월 말 점선은 기존 보고서의 1년·3년 참고값을 연결했습니다. <a href="#funding">수신 전망의 금리 자료</a></p>
+      <div class="rr-original-curve"><p>기존 보고서의 10년물 포함 도식 · 10년 구간은 방향을 나타냅니다.</p>
+<svg viewBox="0 0 520 245" class="rr-chart-svg rr-reference-curve" role="img" aria-label="이전 보고서의 3개월~10년 만기 도식. 10년 구간은 방향만 나타냅니다.">
+            <rect width="520" height="245" rx="8" fill="#fff"/>
+            <line x1="50" y1="202" x2="492" y2="202" stroke="#64748b" stroke-width="1.3"/>
+            <line x1="50" y1="50" x2="492" y2="50" stroke="#e2e8f0" stroke-dasharray="4 3"/>
+            <line x1="50" y1="101" x2="492" y2="101" stroke="#e2e8f0" stroke-dasharray="4 3"/>
+            <line x1="50" y1="152" x2="492" y2="152" stroke="#e2e8f0" stroke-dasharray="4 3"/>
+            <text x="42" y="54" font-size="10" fill="#64748b" text-anchor="end">4.1%</text>
+            <text x="42" y="105" font-size="10" fill="#64748b" text-anchor="end">3.6%</text>
+            <text x="42" y="156" font-size="10" fill="#64748b" text-anchor="end">3.1%</text>
+            <text x="42" y="206" font-size="10" fill="#64748b" text-anchor="end">2.6%</text>
+            <polyline fill="none" stroke="#94a3b8" stroke-width="2.3" stroke-dasharray="5 3" points="85,196 185,150 285,110 385,99 468,80"/>
+            <text x="185" y="167" font-size="10" fill="#64748b" font-weight="700" text-anchor="middle">3.12% ('26.2Q)</text>
+            <polyline fill="none" stroke="#0f6e56" stroke-width="2.8" points="85,140 185,97 285,86 385,85 468,60"/>
+            <circle cx="185" cy="97" r="4" fill="#0f6e56"/><text x="185" y="85" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.64%</text>
+            <circle cx="385" cy="85" r="4" fill="#0f6e56"/><text x="385" y="73" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.75%</text>
+            <line x1="185" y1="92" x2="385" y2="93" stroke="#c4362e" stroke-width="4"/>
+            <circle cx="185" cy="92" r="5.5" fill="#c4362e"/><circle cx="385" cy="93" r="5.5" fill="#c4362e"/>
+            <rect x="166" y="110" width="248" height="28" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+            <text x="290" y="128" font-size="10.5" font-weight="800" fill="#b91c1c" text-anchor="middle">11.26 기준금리 3.25% 인상 후: 1Y(3.69%) ≈ 3Y(3.68%)</text>
+            <text x="85" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3개월</text>
+            <text x="185" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">1년물</text>
+            <text x="285" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">2년물</text>
+            <text x="385" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3년물</text>
+            <text x="468" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">10년물</text>
+          </svg>
+      </div>
+    </details>
+  </figure>`;
+}
+
+function renderReportGdp(gdp) {
+  const rows=gdp.quarters;
+  const maximum=Math.max(10,Math.ceil(Math.max(...rows.flatMap(r=>[r.nominalYoy,r.nominalQoq]))/10)*10);
+  const bottom=85, y=rate=>bottom-67*rate/maximum;
+  const ticks=Array.from({length:maximum/10+1},(_,i)=>10*i);
+  const axis=ticks.map(v=>chartRule(10,y(v),97,y(v),v?'#d3e0e9':'#8c9eaf',v?'3 4':'')+chartText(8,y(v),v,{anchor:'end',dy:4})).join('');
+  const bars=rows.map((r,i)=>{
+    const center=11+(i+.5)*86/rows.length;
+    const label=r.quarter.replace(/^20/,'').replace('. ','.').replace(' (잠정)','');
+    return [[r.nominalYoy,center-4.4,chartBlue,-11],[r.nominalQoq,center+4.4,chartTeal,-5]].map(([rate,x,color,dy])=>
+      `<rect x="${x-2.7}%" y="${y(rate)}%" width="5.4%" height="${bottom-y(rate)}%" rx="2" fill="${color}"/>`+
+      chartText(x,y(rate),fmt(rate,1),{dy,color,bold:true})).join('')+
+      chartText(center,bottom,label,{dy:23,bold:true,style:'rr-period-label'});
+  }).join('');
+  return `<figure class="rr-data-figure" id="rr-gdp-growth">
+    <figcaption><h3>명목 GDP 성장률</h3><p>전년 동기와 비교한 성장률과 직전 분기 대비 속도를 함께 봅니다.</p></figcaption>
+    <div class="rr-plot-legend">${chartKey(chartBlue,'전년 동기 대비 · 원계열')}${chartKey(chartTeal,'전 분기 대비 · 계절조정')}</div>
+    ${chartSvg('rr-gdp-svg','최근 4개 분기의 명목 GDP 성장률(%). '+rows.map(r=>r.quarter+' 전년비 '+fmt(r.nominalYoy,1)+'%, 전기비 '+fmt(r.nominalQoq,1)+'%').join('. '),axis+bars+chartText(8,9,'%',{anchor:'end'}))}
+    <p class="rr-source">한국은행 국민소득 · 2025년 4분기~2026년 3분기(잠정)</p>
+    <details class="rr-figure-detail"><summary>분기별 GDP 금액과 실질 성장률</summary>
+      <div class="table-wrap"><table class="data-table">
+        <caption>명목 GDP는 조 원, 성장률은 %. GDP 금액과 전기비는 계절조정 계열입니다.</caption>
+        <thead><tr><th scope="col">분기</th><th scope="col">명목 GDP</th><th scope="col">명목 전년비</th><th scope="col">명목 전기비</th><th scope="col">실질 전기비</th></tr></thead>
+        <tbody>${rows.map(row=>`<tr><th scope="row">${row.quarter}</th><td>${fmt(row.nominalSaTril,1)}조</td><td>${signed(row.nominalYoy)}%</td><td>${signed(row.nominalQoq)}%</td><td>${signed(row.realQoq)}%</td></tr>`).join('')}</tbody>
+      </table></div><p>${sourceLink(gdp.url,'한국은행 · 12월 9일 국민소득 잠정치')}</p>
+    </details>
+  </figure>`;
+}
+
+function renderReportMarket(D, m) {
+  const years=D.promNoteImaTrend.filter(row=>/^\d{4}$/.test(row.period));
+  // Plot year-end balances and the September observation at their actual quarter ends.
+  const points=years.map(row=>({quarter:Number(row.period)*4+4,label:row.period.slice(2),total:row.total}));
+  points.push({quarter:2026*4+3,label:'26.3Q',total:m.totalQ3},{quarter:2027*4+4,label:'27E',total:m.total27});
+  const firstQuarter=points[0].quarter;
+  const x=i=>16+77*(points[i].quarter-firstQuarter)/(points.at(-1).quarter-firstQuarter);
+  const max=Math.max(30,Math.ceil(Math.max(...points.map(p=>p.total))/30)*30);
+  const y=value=>85-70*value/max;
+  const axis=Array.from({length:max/30+1},(_,i)=>i*30).map(v=>
+    chartRule(10,y(v),97,y(v),v?'#d3e0e9':'#8c9eaf',v?'3 4':'')+chartText(8,y(v),v,{anchor:'end',dy:4})).join('');
+  const history=points.slice(0,-1);
+  const coordinates=history.map((row,i)=>[x(i),y(row.total)]);
+  const last=history.length-1, forecast=points.length-1;
+  const lines=`<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M ${x(0)},85 L ${coordinates.map(pair=>pair.join(',')).join(' ')} L ${x(last)},85 Z" fill="#e8f2fa"/>
+    <polyline points="${coordinates.map(pair=>pair.join(',')).join(' ')}" fill="none" stroke="${chartBlue}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <line x1="${x(last)}" y1="${y(m.totalQ3)}" x2="${x(forecast)}" y2="${y(m.total27)}" stroke="${chartRust}" stroke-width="3" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  const labels=points.map((row,i)=>{
+    const isForecast=i===forecast, color=isForecast?chartRust:chartBlue, value=fmt(row.total,i===last?2:1);
+    return chartPoint(x(i),y(row.total),color,i>=last?4.5:3.5)+chartText(x(i),y(row.total),value,{dy:-12,color,bold:true})+
+      chartText(x(i),85,row.label,{anchor:i===last-1?'end':'middle',dy:22,bold:i>=last});
+  }).join('');
+  const description='발행어음과 IMA 합산 잔액, 조 원. '+points.map((p,i)=>p.label+' '+p.total+(i===forecast?' 전망':'')).join(', ');
+  return `<figure class="rr-data-figure" id="rr-market-balance">
+    <figcaption><h3>발행어음·IMA 시장 잔액</h3><p>2021년 말부터 2027년 말 전망까지 · 조 원</p></figcaption>
+    <div class="rr-plot-legend">${chartKey(chartBlue,'확인된 잔액')}${chartKey(chartRust,'2027년 말 전망',true)}</div>
+    ${chartSvg('rr-market-svg',description,lines+axis+labels+chartText(2,8,'조 원',{anchor:'start'}))}
+    <p class="rr-figure-note">2026년 9월 말 <b>${fmt(m.totalQ3)}조 원</b>에서 2027년 말 <b>${fmt(m.total27,1)}조 원</b>으로, 15개월간 ${fmt(m.totalDelta,2)}조 원(${signed(m.totalGrowthPct,1)}%) 증가하는 전망입니다.</p>
+    <details class="rr-figure-detail"><summary>발행어음·IMA 잔액과 전망 가정</summary>
+      <div class="table-wrap"><table class="data-table"><caption>조 원 · 연도 표시는 연말 잔액</caption>
+        <thead><tr><th scope="col">시점</th><th scope="col">발행어음</th><th scope="col">IMA</th><th scope="col">합계</th></tr></thead>
+        <tbody>${years.map(row=>`<tr><th scope="row">${row.period}년</th><td>${fmt(row.promNote,1)}</td><td>${fmt(row.ima,1)}</td><td>${fmt(row.total,1)}</td></tr>`).join('')}
+        <tr><th scope="row">2026년 9월 말</th><td>${fmt(m.noteQ3)}</td><td>${fmt(m.imaQ3)}</td><td>${fmt(m.totalQ3)}</td></tr>
+        <tr><th scope="row">2027년 말 전망</th><td>${fmt(m.note27,1)}</td><td>${fmt(m.ima27,1)}</td><td>${fmt(m.total27,1)}</td></tr></tbody></table></div>
+      <p>발행어음 취급사는 2021년 4사, 2026년 9월 말 8사, 2027년 전망 9사입니다. 삼성·메리츠의 2027년 말 발행어음 잔액은 각각 4조 원, 평잔은 각각 2조 원으로 가정했습니다. <a href="#funding">수신 전망과 회사별 가정</a></p>
+    </details>
+  </figure>`;
+}
+
+function renderReportGroups(m) {
+  const groups=[
+    {name:'선발 4사',firms:'한국투자 · KB · 미래에셋 · NH',amount:m.incumbent4,color:'#58718a'},
+    {name:'2025년 말 인가 3사',firms:'키움 · 하나 · 신한',amount:m.late3,color:chartBlue},
+    {name:'2026년 인가 2사',firms:'삼성 · 메리츠',amount:m.new2,color:chartTeal}
+  ];
+  const denominator=m.noteDelta;
+  const max=Math.max(10,Math.ceil(Math.max(...groups.map(g=>g.amount.delta))/5)*5);
+  const share=n=>denominator>0 ? fmt(100*n/denominator,1)+'%' : '—';
+  return `<figure class="rr-data-figure" id="rr-issuer-growth">
+    <figcaption><h3>증권사 그룹별 발행어음 순증</h3><p>2026년 9월 말에서 2027년 말까지 · 조 원</p></figcaption>
+    <div class="rr-contribution-chart" aria-label="인가 시점별 발행어음 순증액과 비중">
+      <div class="rr-bar-scale"><span>발행어음 순증액</span><span>0–${max}조 원</span></div>
+      ${groups.map(({name,firms,amount,color})=>`<div class="rr-issuer-row">
+        <div class="rr-issuer-line"><span><strong>${name}</strong><small>${firms}</small></span><span><b>${signed(amount.delta,2)}조</b><small>전체의 ${share(amount.delta)}</small></span></div>
+        <div class="rr-issuer-track" aria-hidden="true"><i style="width:${100*Math.max(0,amount.delta)/max}%;background:${color}"></i></div>
+      </div>`).join('')}
+    </div>
+    <p class="rr-figure-note">후발 5사의 순증 전망은 <b>${signed(m.late5Delta,2)}조 원</b>입니다. 9사 발행어음 순증 전망 ${signed(denominator,2)}조 원의 <b>${fmt(m.late5SharePct,1)}%</b>입니다. IMA는 별도 집계합니다.</p>
+    <details class="rr-figure-detail"><summary>그룹별 기초 잔액과 2027년 전망</summary>
+      <div class="table-wrap"><table class="data-table"><caption>발행어음 잔액과 순증액 · 조 원</caption>
+        <thead><tr><th scope="col">그룹</th><th scope="col">2026.3Q 확정</th><th scope="col">2027년 말 전망</th><th scope="col">순증</th><th scope="col">순증 비중</th></tr></thead>
+        <tbody>${groups.map(({name,amount})=>`<tr><th scope="row">${name}</th><td>${fmt(amount.q3)}</td><td>${fmt(amount.est)}</td><td>${signed(amount.delta,2)}</td><td>${share(amount.delta)}</td></tr>`).join('')}
+        <tr><th scope="row">후발 5사 소계</th><td>${fmt(m.late5Q3)}</td><td>${fmt(m.late5Est)}</td><td>${signed(m.late5Delta,2)}</td><td>${fmt(m.late5SharePct,1)}%</td></tr>
+        <tr><th scope="row">9사 합계</th><td>${fmt(m.noteQ3)}</td><td>${fmt(m.note27)}</td><td>${signed(denominator,2)}</td><td>${share(denominator)}</td></tr></tbody></table></div>
+      <p>당사 2026년 9월 말 잔액은 ${fmt(m.kisNoteTril)}조 원으로 한도의 ${fmt(m.kisUsagePct,1)}%입니다. 2027년 말 전망은 당사 26.90조 원, 키움 6.0조 원, 하나 4.5조 원, 신한 3.3조 원입니다. <a href="#funding">회사별 조달 전망</a></p>
+    </details>
+  </figure>`;
+}
+
 export function renderRateResponseReport(D) {
   const evidence = D.rateResponseEvidence;
   const m = deriveMarketGroups(D);
@@ -651,69 +843,15 @@ export function renderRateResponseReport(D) {
         </div>
         <span class="badge amber">02 / 09</span>
       </div>
-      <div class="rr-grid2">
-        <div class="rr-subcard">
-          <div class="rr-subhead">
-            <b>국고채 수익률곡선 평탄화 추이 ('26.2Q ➔ '26.11.13 ➔ '26.11말 금통위 후)</b>
-            <span class="badge red">기준금리 3.25% ('26.11.26)</span>
-          </div>
-          <svg viewBox="0 0 520 245" class="rr-chart-svg" role="img" aria-label="국고채 3년 빼기 1년 스프레드가 50.2bp에서 0bp 수준으로 평탄화된 추이">
-            <rect width="520" height="245" rx="8" fill="#fff"/>
-            <line x1="50" y1="202" x2="492" y2="202" stroke="#64748b" stroke-width="1.3"/>
-            <line x1="50" y1="50" x2="492" y2="50" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <line x1="50" y1="101" x2="492" y2="101" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <line x1="50" y1="152" x2="492" y2="152" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <text x="42" y="54" font-size="10" fill="#64748b" text-anchor="end">4.1%</text>
-            <text x="42" y="105" font-size="10" fill="#64748b" text-anchor="end">3.6%</text>
-            <text x="42" y="156" font-size="10" fill="#64748b" text-anchor="end">3.1%</text>
-            <text x="42" y="206" font-size="10" fill="#64748b" text-anchor="end">2.6%</text>
-            <polyline fill="none" stroke="#94a3b8" stroke-width="2.3" stroke-dasharray="5 3" points="85,196 185,150 285,110 385,99 468,80"/>
-            <text x="185" y="167" font-size="10" fill="#64748b" font-weight="700" text-anchor="middle">3.12% ('26.2Q)</text>
-            <polyline fill="none" stroke="#0f6e56" stroke-width="2.8" points="85,140 185,97 285,86 385,85 468,60"/>
-            <circle cx="185" cy="97" r="4" fill="#0f6e56"/><text x="185" y="85" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.64%</text>
-            <circle cx="385" cy="85" r="4" fill="#0f6e56"/><text x="385" y="73" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.75%</text>
-            <line x1="185" y1="92" x2="385" y2="93" stroke="#c4362e" stroke-width="4"/>
-            <circle cx="185" cy="92" r="5.5" fill="#c4362e"/><circle cx="385" cy="93" r="5.5" fill="#c4362e"/>
-            <rect x="166" y="110" width="248" height="28" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
-            <text x="290" y="128" font-size="10.5" font-weight="800" fill="#b91c1c" text-anchor="middle">11.26 기준금리 3.25% 인상 후: 1Y(3.69%) ≈ 3Y(3.68%)</text>
-            <text x="85" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3개월</text>
-            <text x="185" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">1년물</text>
-            <text x="285" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">2년물</text>
-            <text x="385" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3년물</text>
-            <text x="468" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">10년물</text>
-          </svg>
-        </div>
-        <div class="rr-subcard">
-          <div class="rr-subhead">
-            <b>한국 명목 GDP 성장률 최근 4개 분기 추이 (한은 국민소득)</b>
-            <small class="muted">명목 GDP와 전기비는 계절조정, 전년비는 원계열</small>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">분기</th>
-                  <th scope="col">명목 GDP(SA)</th>
-                  <th scope="col">명목 전년비(YoY)</th>
-                  <th scope="col">명목 전기비(QoQ)</th>
-                  <th scope="col">실질 전기비</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${evidence.gdp.quarters.map(row=>`<tr${row.quarter.includes('잠정')?' class="rr-row-warn"':''}>
-                  <th scope="row">${row.quarter}</th><td class="rr-num">${fmt(row.nominalSaTril,1)}조</td><td class="rr-num"><b>${signed(row.nominalYoy)}%</b></td>
-                  <td class="rr-num">${signed(row.nominalQoq)}%</td><td class="rr-num">${signed(row.realQoq)}%</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="callout" style="margin:12px 0 0">
-            <b>단기금리와 장기금리가 다르게 움직이는 조건</b>
-            <p>한국은행은 11월 26일 기준금리를 3.25%로 올렸습니다. 12월 9일 발표된 3분기 명목 GDP 증가율은 전년 동기 대비 29.7%로, 당시 경기 흐름을 사후에 확인하는 자료입니다.</p>
-            <p>전 분기 대비 명목 성장률은 1분기 10.5%에서 3분기 3.9%로 둔화했습니다. 시장이 호황의 지속성을 낮게 보거나 중장기 물가 안정을 예상하면 장기금리가 단기금리보다 덜 오를 수 있습니다.</p>
-            <p class="rr-source">${sourceLink(evidence.policy.decisionUrl,'한국은행 11.26 통화정책방향')} · ${sourceLink(evidence.gdp.url,'12.9 국민소득 잠정치')}</p>
-          </div>
-        </div>
+      <div class="rr-chart-pair">
+        ${renderReportCurve(D)}
+        ${renderReportGdp(evidence.gdp)}
       </div>
+      <aside class="rr-chart-interpret"><h3>단기금리와 장기금리가 다르게 움직이는 조건</h3>
+        <p>한국은행은 11월 26일 기준금리를 3.25%로 올렸습니다. 12월 9일 발표된 3분기 명목 GDP 증가율은 전년 동기 대비 29.7%였습니다. 이는 당시 경기 흐름을 사후에 확인하는 자료입니다.</p>
+        <p>전 분기 대비 명목 성장률은 1분기 10.5%에서 3분기 3.9%로 둔화했습니다. 시장이 호황의 지속성을 낮게 보거나 중장기 물가 안정을 예상하면 장기금리가 단기금리보다 덜 오를 수 있습니다.</p>
+        <p class="rr-source">${sourceLink(evidence.policy.decisionUrl,'한국은행 11.26 통화정책방향')} · ${sourceLink(evidence.gdp.url,'12.9 국민소득 잠정치')}</p>
+      </aside>
       ${renderBacktest(D)}
       ${renderRatePaths()}
     </section>
@@ -727,100 +865,14 @@ export function renderRateResponseReport(D) {
         </div>
         <span class="badge red">03 / 09</span>
       </div>
-      <div class="rr-grid2">
-        <div class="rr-subcard">
-          <div class="rr-subhead">
-            <b>실적에서 전망으로: 발행어음 + IMA 시장 성장 추이 (조 원)</b>
-            <a href="#funding" style="font-size:11.5px;font-weight:700;color:#004ea2">수신 전망 탭 상세 ↗</a>
-          </div>
-          <svg viewBox="0 0 540 250" class="rr-chart-svg" role="img" aria-label="2021년 23.2조에서 2026.3Q ${fmt(m.totalQ3)}조, 2027E ${fmt(m.total27, 0)}조로 확대되는 시장 전망 그래프">
-            <rect width="540" height="250" rx="8" fill="#fff"/>
-            <rect x="420" y="16" width="100" height="196" rx="5" fill="#f3f7fd"/>
-            <line x1="46" y1="212" x2="516" y2="212" stroke="#64748b" stroke-width="1.3"/>
-            <line x1="46" y1="150" x2="516" y2="150" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-            <line x1="46" y1="88" x2="516" y2="88" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-            <line x1="46" y1="26" x2="516" y2="26" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-            <text x="38" y="216" font-size="10" fill="#64748b" text-anchor="end">0</text>
-            <text x="38" y="154" font-size="10" fill="#64748b" text-anchor="end">30</text>
-            <text x="38" y="92" font-size="10" fill="#64748b" text-anchor="end">60</text>
-            <text x="38" y="30" font-size="10" fill="#64748b" text-anchor="end">90</text>
-            <path d="M65,212 L65,164 L133,149 L201,137 L269,126 L337,106 L412,85 L412,212 Z" fill="#dbeafe" fill-opacity="0.6"/>
-            <polyline fill="none" stroke="#004ea2" stroke-width="3" points="65,164 133,149 201,137 269,126 337,106 412,85"/>
-            <line x1="412" y1="85" x2="492" y2="28" stroke="#c4362e" stroke-width="3.2" stroke-dasharray="6 4"/>
-            <circle cx="65" cy="164" r="3.5" fill="#fff" stroke="#004ea2" stroke-width="2"/><text x="65" y="154" font-size="10" fill="#475569" text-anchor="middle">23.2</text>
-            <circle cx="133" cy="149" r="3.5" fill="#fff" stroke="#004ea2" stroke-width="2"/><text x="133" y="139" font-size="10" fill="#475569" text-anchor="middle">30.7</text>
-            <circle cx="201" cy="137" r="3.5" fill="#fff" stroke="#004ea2" stroke-width="2"/><text x="201" y="127" font-size="10" fill="#475569" text-anchor="middle">36.1</text>
-            <circle cx="269" cy="126" r="3.5" fill="#fff" stroke="#004ea2" stroke-width="2"/><text x="269" y="116" font-size="10" fill="#475569" text-anchor="middle">41.5</text>
-            <circle cx="337" cy="106" r="3.5" fill="#fff" stroke="#004ea2" stroke-width="2"/><text x="337" y="96" font-size="10" fill="#475569" text-anchor="middle">50.9</text>
-            <circle cx="412" cy="85" r="5" fill="#fff" stroke="#0f243e" stroke-width="2.5"/><text x="404" y="72" font-size="11" font-weight="800" fill="#0f243e" text-anchor="middle">${fmt(m.totalQ3, 2)}조</text>
-            <circle cx="492" cy="28" r="6" fill="#fff" stroke="#c4362e" stroke-width="3"/><text x="478" y="18" font-size="12.5" font-weight="800" fill="#c4362e" text-anchor="middle">${fmt(m.total27, 1)}조</text>
-            <rect x="268" y="154" width="242" height="46" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
-            <text x="389" y="172" font-size="10.5" font-weight="800" fill="#991b1b" text-anchor="middle">발행어음 ${fmt(m.noteQ3, 2)}➔${fmt(m.note27, 1)}조 (+${fmt(m.noteDelta, 2)}조)</text>
-            <text x="389" y="190" font-size="10" font-weight="700" fill="#b91c1c" text-anchor="middle">IMA ${fmt(m.imaQ3, 2)}➔${fmt(m.ima27, 1)}조  |  인가사 4사 ➔ 9사 확대</text>
-            <text x="65" y="232" font-size="10" fill="#64748b" text-anchor="middle">'21(4사)</text>
-            <text x="133" y="232" font-size="10" fill="#64748b" text-anchor="middle">'22</text>
-            <text x="201" y="232" font-size="10" fill="#64748b" text-anchor="middle">'23</text>
-            <text x="269" y="232" font-size="10" fill="#64748b" text-anchor="middle">'24</text>
-            <text x="337" y="232" font-size="10" fill="#64748b" text-anchor="middle">'25</text>
-            <text x="412" y="232" font-size="10.5" font-weight="800" fill="#0f243e" text-anchor="middle">'26.3Q(8사)</text>
-            <text x="492" y="232" font-size="10.5" font-weight="800" fill="#c4362e" text-anchor="middle">'27E(9사)</text>
-          </svg>
-          <p class="muted" style="font-size:11.5px;margin-top:6px">* OpenDART '26.3Q 확정(${fmt(m.totalQ3, 2)}조) 대비 +${fmt(m.totalDelta, 2)}조(+${fmt(m.totalGrowthPct, 1)}%) 성장 전망 · 삼성·메리츠 각 연말 4.0조(연평잔 2.0조) 동일 기준.</p>
-        </div>
-        <div class="rr-subcard">
-          <div class="rr-subhead">
-            <b>9대 종투사 발행어음 순증(+${fmt(m.noteDelta, 2)}조) 주도 그룹 분해 (IMA 별도)</b>
-            <span class="badge red">후발·신규 5사 ${fmt(m.late5SharePct, 1)}% 집중</span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">경쟁 그룹 (인가 시점)</th>
-                  <th scope="col">'26.3Q 확정</th>
-                  <th scope="col">'27E 전망</th>
-                  <th scope="col">어음 순증액</th>
-                  <th scope="col">순증 비중</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><b>선발 4사</b> (한투·KB·미래·NH)<br><small class="muted">당사 ${fmt(m.kisNoteTril, 2)}➔26.90조 (한도 ${fmt(m.kisUsagePct, 1)}%)</small></td>
-                  <td class="rr-num">${fmt(m.incumbent4.q3, 2)}조</td>
-                  <td class="rr-num">${fmt(m.incumbent4.est, 2)}조</td>
-                  <td class="rr-num"><b>+${fmt(m.incumbent4.delta, 2)}조</b></td>
-                  <td class="rr-num">${fmt((m.incumbent4.delta / m.noteDelta) * 100, 1)}%</td>
-                </tr>
-                <tr>
-                  <td><b>'25말 인가 후발 3사</b><br><small class="muted">키움(6.0) · 하나(4.5) · 신한(3.3조)</small></td>
-                  <td class="rr-num">${fmt(m.late3.q3, 2)}조</td>
-                  <td class="rr-num"><b>${fmt(m.late3.est, 2)}조</b></td>
-                  <td class="rr-num rr-amber"><b>+${fmt(m.late3.delta, 2)}조</b></td>
-                  <td class="rr-num rr-amber"><b>${fmt((m.late3.delta / m.noteDelta) * 100, 1)}%</b></td>
-                </tr>
-                <tr class="rr-row-warn">
-                  <td><b>★ '26.09 신규 인가 2사</b><br><small class="muted">삼성(4.0) · 메리츠(4.0조, 평잔 각 2.0조)</small></td>
-                  <td class="rr-num">${fmt(m.new2.q3, 2)}조</td>
-                  <td class="rr-num"><b>${fmt(m.new2.est, 2)}조</b></td>
-                  <td class="rr-num rr-red"><b>+${fmt(m.new2.delta, 2)}조</b></td>
-                  <td class="rr-num rr-red"><b>${fmt((m.new2.delta / m.noteDelta) * 100, 1)}%</b></td>
-                </tr>
-                <tr style="background:#f3f6fb">
-                  <td><b>발행어음 합계</b><br><small style="color:#b91c1c;font-weight:700">(↳ 후발·신규 5사 소계)</small></td>
-                  <td class="rr-num"><b>${fmt(m.noteQ3, 2)}조</b><br><small>(${fmt(m.late5Q3, 2)}조)</small></td>
-                  <td class="rr-num"><b>${fmt(m.note27, 2)}조</b><br><small style="color:#b91c1c;font-weight:700">(${fmt(m.late5Est, 2)}조)</small></td>
-                  <td class="rr-num"><b>+${fmt(m.noteDelta, 2)}조</b><br><small style="color:#b91c1c;font-weight:800">(+${fmt(m.late5Delta, 2)}조!)</small></td>
-                  <td class="rr-num"><b>100.0%</b><br><small style="color:#b91c1c;font-weight:800">(${fmt(m.late5SharePct, 1)}%)</small></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="callout amber" style="margin:12px 0 0">
-            <b>사업자 확대가 만드는 추가 조달 압력</b>
-            <p>포털 전망을 달성하려면 <b>후발·신규 5사의 발행어음이 합계 ${fmt(m.late5Delta, 2)}조 원 순증</b>해야 합니다. 같은 고객 자금을 두고 모집하면 경쟁사의 특판이 만기 차환 금리까지 끌어올릴 수 있습니다. 여기에 기존 CMA 금리까지 올리면 신규 유치액보다 훨씬 넓은 잔액에 비용이 붙습니다. 예를 들어 연 10bp를 1,000억 원에만 더 주면 연 1억 원, 10조 원에 적용하면 연 100억 원입니다. STEP 06에서 적용 평잔을 바꿔 볼 수 있습니다.</p>
-          </div>
-        </div>
+      <div class="rr-chart-pair">
+        ${renderReportMarket(D,m)}
+        ${renderReportGroups(m)}
       </div>
+      <aside class="rr-chart-interpret"><h3>사업자 확대가 만드는 추가 조달 압력</h3>
+        <p>포털 전망을 달성하려면 후발·신규 5사가 15개월 동안 발행어음 잔액을 ${fmt(m.late5Delta)}조 원 늘려야 합니다. 같은 고객 자금을 두고 모집하면 경쟁사의 특판 금리가 만기 차환 금리에도 영향을 줄 수 있습니다.</p>
+        <p>기존 CMA까지 금리를 올리면 비용이 적용되는 잔액도 커집니다. 연 10bp를 1,000억 원에 추가 지급하면 연 1억 원, 10조 원에 적용하면 연 100억 원입니다. STEP 06에서 적용 평잔을 바꿔 볼 수 있습니다.</p>
+      </aside>
       ${renderSpecialOfferEvidence(D?.promissoryNoteSpecialOffers2026)}
       <details id="rr-pension" class="rr-disclosure"><summary>퇴직연금으로 수신 경로가 열릴 가능성은?</summary>
         <p>사업자별로 발행어음 편입이 확대되면 만기 자금의 재예치와 신규 고객 유치 경로가 넓어질 수 있습니다. 실제 편입 여부는 계좌 유형, 사업자의 상품 목록과 약관을 확인해야 합니다. 위 전망에는 연금 유입분을 별도로 가산하지 않았습니다.</p>

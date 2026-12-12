@@ -9,6 +9,11 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026-12-12 리스크점검 차트
+
+- 금리 환경 대응 보고서 STEP 02에는 국고채 수익률곡선과 명목 GDP 성장률, STEP 03에는 발행어음·IMA 합산 잔액과 발행어음 단독 순증 기여도를 표시합니다. 각 차트 아래에서 원수치와 근거를 열 수 있습니다.
+- 차트를 바꾸기 전 운영본은 Sites 버전 38 (`appgprj_6af501e34be0819198d59a69f3ee6817~appgver_e515b0cf33ac819181abe74a83f3d3b6`) 및 GitHub 태그 [rollback/site-v38-20261212](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v38-20261212)로 복원할 수 있습니다.
+
 ## 2026-12-12 금리 대응 보고서와 복구 기준
 
 - 리스크점검의 전용 페이지 `#rate-response`에서 9단계, 개요도, 연속 보기와 슬라이드 보기를 유지합니다. 새 자료는 두 데이터 파일의 `rateResponseEvidence`에 모았습니다. 2026년 12월 9일 국민소득 잠정치, 9~10월 예금은행 신규취급금리와 12월 2일 한국투자증권 개인 고시금리를 구분합니다. 시장 전망의 증감은 2026년 9월 말부터 2027년 말까지 15개월 누적입니다.

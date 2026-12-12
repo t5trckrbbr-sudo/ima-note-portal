@@ -1130,3 +1130,95 @@ tr[data-xray]{cursor:pointer}
   .rr-page .rr-pills {flex-basis:100%}
 }
 @media print { .rr-page .rr-step-nav {display:none} }
+
+/* Place charts above their source tables so a tall table cannot shrink the plot. */
+.rr-page .rr-chart-pair {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  gap:1rem;
+}
+.rr-page .rr-data-figure {
+  min-width:0;
+  margin:0;
+  padding:clamp(.85rem,2cqw,1.4rem);
+  border:1px solid #d7e2eb;
+  border-radius:.65rem;
+  background:white;
+  color:#18334e;
+}
+.rr-data-figure figcaption h3 {
+  margin:0;
+  font-size:clamp(1.12rem,2.3cqw,1.32rem);
+  line-height:1.45;
+}
+.rr-data-figure figcaption p {margin:.24rem 0 .8rem;color:#496078;font-size:1rem;line-height:1.55}
+.rr-data-figure .rr-plot-legend {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.35rem 1.1rem;
+  font-size:.92rem;
+  color:#344e65;
+  line-height:1.5;
+  margin-bottom:.3rem;
+}
+.rr-data-figure .rr-plot-legend span {display:inline-flex;gap:.4rem;align-items:center}
+.rr-data-figure .rr-plot-legend i {display:inline-block;width:1.4rem;border-top:3px solid}
+#rr-gdp-growth .rr-plot-legend i {width:.65rem;border-top-width:.65rem;border-radius:.15rem}
+.rr-data-figure .rr-data-plot {display:block;width:100%;height:clamp(14.25rem,31cqw,18rem);overflow:visible}
+.rr-data-plot text {font-family:inherit;font-size:.94rem;font-variant-numeric:tabular-nums}
+.rr-data-plot text[font-weight="700"] {font-size:1rem}
+.rr-page .rr-chart-readings {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;
+  margin:.45rem 0 .65rem;
+}
+.rr-chart-readings>div {padding:.5rem .65rem;border-top:3px solid #71869b;background:#f1f5f8;border-radius:.2rem}
+.rr-chart-readings>div:nth-child(2){border-color:#07559b;background:#edf5fb}
+.rr-chart-readings>div:nth-child(3){border-color:#ad482c;background:#fcf2ed}
+.rr-chart-readings dt {font-size:.89rem;color:#42576b;line-height:1.5}
+.rr-chart-readings dd {margin:.1rem 0 0;font-size:clamp(1.08rem,2.5cqw,1.36rem);font-weight:750}
+.rr-chart-readings>div:last-child dd {color:#934129}
+.rr-data-figure .rr-figure-note {margin:.65rem 0;line-height:1.62;font-size:1rem}
+.rr-figure-detail {border-top:1px solid #d6e1e9;margin-top:.85rem;padding-top:.3rem}
+.rr-figure-detail summary {font:inherit;font-size:.95rem;font-weight:700;line-height:1.5;color:#07559b;cursor:pointer;padding:.65rem 0}
+.rr-figure-detail summary:focus-visible {outline:3px solid #398bc8;outline-offset:1px;border-radius:.15rem}
+.rr-figure-detail .data-table {width:100%;min-width:0;table-layout:auto;font-size:.94rem;font-variant-numeric:tabular-nums}
+.rr-figure-detail .data-table :is(td,th) {padding:.65rem .36rem;text-align:right}
+.rr-figure-detail .data-table tr>*:first-child {text-align:left}
+.rr-figure-detail .data-table th {white-space:normal;line-height:1.45}
+.rr-figure-detail caption {font-size:.88rem}
+.rr-figure-detail p,.rr-data-figure .rr-source {margin:.55rem 0;font-size:.91rem;color:#405870;line-height:1.65}
+.rr-figure-detail a {color:#07559b;text-decoration:underline;text-underline-offset:.15em}
+.rr-original-curve {background:#f5f8fb;border-radius:.4rem;padding:.5rem .6rem;margin-top:.65rem}
+.rr-original-curve svg {max-height:21rem}
+.rr-data-figure .rr-contribution-chart {margin:.55rem 0 1rem}
+.rr-bar-scale,.rr-issuer-line {display:flex;justify-content:space-between;align-items:baseline;gap:.7rem}
+.rr-bar-scale {font-size:.89rem;color:#475e71;margin-bottom:.2rem}
+.rr-issuer-row {margin:.4rem 0 .85rem;padding-top:.35rem}
+.rr-issuer-line>span {display:grid;gap:.14rem}
+.rr-issuer-line>span:last-child {flex-shrink:0;text-align:right}
+.rr-issuer-line strong {font-size:1rem}
+.rr-issuer-line b {font-size:1.2rem;line-height:1.25;color:#163951}
+.rr-issuer-line small {font-size:.89rem;color:#4b6070}
+.rr-issuer-track {height:.7rem;margin-top:.4rem;background:#e9eff4;border-radius:.2rem;overflow:hidden}
+.rr-issuer-track i {display:block;height:100%;border-radius:inherit}
+.rr-chart-interpret {margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid #32769e;border-radius:.18rem;background:#eff5fa}
+.rr-chart-interpret h3 {font-size:1.04rem;margin:0}
+.rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
+.rr-chart-interpret .rr-source {margin-top:.55rem;font-size:.9rem}
+@container (min-width:72rem) {
+  .rr-page .rr-chart-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:32rem) {
+  .rr-page .rr-data-figure {padding:.8rem .65rem}
+  .rr-data-figure .rr-data-plot {height:14.25rem}
+  .rr-data-plot text,.rr-data-plot text[font-weight="700"] {font-size:.875rem}
+  .rr-chart-readings>div {padding:.43rem .3rem}
+  .rr-data-figure .rr-plot-legend {gap:.3rem .7rem;font-size:.88rem}
+  .rr-data-figure .rr-figure-detail .data-table :is(td,th) {padding:.5rem .2rem;font-size:.85rem}
+}
+@media print {
+  .rr-page .rr-chart-pair {display:block}
+  .rr-page .rr-data-figure {break-inside:avoid;margin-bottom:1rem}
+}
