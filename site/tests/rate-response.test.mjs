@@ -336,21 +336,57 @@ test('STEP 03 discloses nine comparable balances with 2026 entrants first and IM
   }
 });
 
-test('STEP 05 rolls only maturing loans into higher-yield bonds, then adds to the portfolio', () => {
-  const html=renderRateResponseReport(D);
-  const step=html.split('id="rr-sec-4"')[1].split('id="rr-sec-5"')[0];
+test('STEP 04 uses the same 12-bank balance series for stock and changes, counting SOHO once', () => {
+  const {bankLoans} = D.rateResponseEvidence;
+  assert.equal(new Set(bankLoans.banks).size,12);
+  assert.deepEqual(bankLoans.balances.map(row => row.month),['202012','202112','202212','202312','202412','202512','202606']);
+  for (const {household,soho,business,large} of bankLoans.balances) {
+    assert.ok(household>0 && soho>0 && business-soho>=large && large>0);
+  }
+  const [dec,june] = bankLoans.balances.slice(-2);
+  const total = row => row.household + row.business;
+  const corp = row => row.business - row.soho;
+  assert.equal(total(june),1603215256000000);
+  assert.equal(total(june)-total(dec),41620435000000);
+  assert.equal(corp(june)-corp(dec),32618092000000);
+  const section = data => renderRateResponseReport(data).split('id="rr-sec-3"')[1].split('id="rr-sec-4"')[0];
+  const step = section(D);
+  assert.doesNotMatch(step,/20개|일반은행|동결|\+53\.2조/);
+  assert.match(step,/시중·지방은행 12곳.*78\.4%/);
+  assert.match(step,/2025년<\/th>.*?\+53\.1조/);
+  assert.match(step,/\+41\.6조.*?\+8\.7조.*?\+0\.3조.*?\+32\.6조/);
+  assert.match(step,/<\/table>[\s\S]*id="rr-loan-balances"[\s\S]*id="rr-growth-fund-loan"/);
+  const detail = step.split('id="rr-loan-balances"')[1].split('</details>')[0];
+  assert.match(detail,/2026년 6월 말.*대출 잔액 보기[\s\S]*1,603\.2조 원/);
+  assert.match(detail,/가계 .*45\.9%[\s\S]*735\.5조 원[\s\S]*소호 .*19\.6%[\s\S]*314\.9조 원[\s\S]*법인 .*34\.5%[\s\S]*552\.8조 원/);
+  assert.match(detail,/기업대출 .*867\.7조 원.*잔액의 .*34\.5%.*순증의 .*78\.4%/);
+  assert.ok(detail.includes(bankLoans.url) && detail.includes('SA047'));
+  const changed = structuredClone(D);
+  changed.rateResponseEvidence.bankLoans.balances.at(-1).soho += 1e12;
+  const shifted = section(changed);
+  assert.match(shifted,/\+41\.6조.*?\+8\.7조.*?\+1\.3조.*?\+31\.6조/);
+  assert.match(shifted,/1,603\.2조 원[\s\S]*315\.9조 원[\s\S]*551\.8조 원/);
+});
+
+test('STEP 05 compares two actual 3-year Treasury yields and separates market moves from book returns', () => {
+  const section = data => renderRateResponseReport(data).split('id="rr-sec-4"')[1].split('id="rr-sec-5"')[0];
+  const step=section(D);
   assert.equal((step.match(/<figure>/g)||[]).length,2);
   const diagram=step.split('id="rr-reinvestment-path"')[1].split('</svg>')[0];
   assert.match(diagram,/role="img" aria-labelledby="rr-reinvestment-title rr-reinvestment-desc"/);
-  assert.match(diagram,/1년물[\s\S]*3개월물[\s\S]*차환/);
-  assert.match(diagram,/여신 60 유지 · 4\.00%[\s\S]*여신 40 만기[\s\S]*3\.50%[\s\S]*채권 40 매입[\s\S]*4\.50%[\s\S]*채권 20 추가 · 4\.50%/);
-  assert.match(step,/신규 채권 수익률이 기존 여신 평균을 웃도는 경우[\s\S]*가상 예시/);
-  const rates=[...step.matchAll(/<li>[^<]+<strong>([\d.]+)%<\/strong><\/li>/g)].map(m=>Number(m[1]));
-  assert.deepEqual(rates,[(60*4+40*3.5)/100,(60*4+40*4.5)/100,(60*4+60*4.5)/120]);
-  assert.ok(step.includes('<strong>평균 운용금리</strong><b>+'+Math.round(100*(rates[2]-rates[0]))+'bp</b>'));
-  assert.match(step,/추가 자금의 조달금리.*순이자마진\(NIM\).*줄 수 있습니다/);
-  assert.match(step,/매각손익.*거래비용/);
+  assert.match(diagram,/국고채 3년물.*\+62bp[\s\S]*2026\.01\.02 연 2\.935%, 2026\.12\.11 연 3\.555%/);
+  assert.match(diagram,/\+62bp<\/text>[\s\S]*2\.935%<\/text>[\s\S]*3\.555%<\/text>/);
+  assert.match(step,/평균 운용금리를 높인다[\s\S]*매입이 비교적 쉬운 시장성 채권[\s\S]*시장성 채권 매입[\s\S]*만기 여신.*기존 평균.*수익률이 높아야 합니다/);
+  assert.doesNotMatch(step,/여신 60|기존 여신 100|4\.50%|3\.80%|\+45bp|가상 포트폴리오/);
+  const {first,latest} = D.rateResponseEvidence.ktb3y;
+  assert.ok(step.includes(first.url) && step.includes(latest.url));
+  const changed=structuredClone(D);
+  changed.rateResponseEvidence.ktb3y.latest.yieldPct=2.835;
+  assert.match(section(changed),/−10bp<\/text>[\s\S]*2\.835%<\/text>/);
+  changed.rateResponseEvidence.ktb3y.latest.yieldPct=first.yieldPct;
+  assert.match(section(changed),/>0bp<\/text>/);
 });
+
 
 test('STEP 05 distinguishes ordinary refinancing from running a competing promotion', () => {
   const report=renderRateResponseReport(D);

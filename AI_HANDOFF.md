@@ -9,11 +9,11 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
-## 2026-12-12 STEP 05 자산 교체와 특판 대응
+## 2026-12-12 STEP 04 대출 잔액과 STEP 05 국고채 금리
 
-- [STEP 05 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=asset-strategy#rate-response)에서 두 도식을 봅니다. ①은 여신 60을 유지하고 만기 여신 40을 새 채권으로 교체한 뒤 20을 더 편입하는 가상 예시입니다. 잔액가중 운용금리 3.80% → 4.20% → 4.25%는 조달비·매각손익 차감 전의 예시입니다. 실제 포트폴리오와 NIM은 별도 검증이 필요합니다.
-- ②는 같은 만기와 시장금리에서 당사가 경쟁사 특판을 따라가지 않는 가상 경로입니다. 실제 특판 이력은 STEP 03, 현재 고시금리는 STEP 06에서 확인합니다. 산식, 한도 및 재예치 점검 사항은 두 도식 아래에 접어 두었습니다.
-- 변경 직전 운영본은 Sites 버전 44와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v44-20261212)에 보관했습니다.
+- [STEP 04 잔액 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-balances#rate-response)는 순증표 아래에서 6월 말 잔액을 엽니다. `rateResponseEvidence.bankLoans`에 금융감독원 FISIS SA047의 같은 시중·지방은행 12곳을 집계했습니다. 가계(B)와 기업(A)을 합산하고 A 안에서 소호(A20)를 분리합니다. 공공·기타, 인터넷전문은행과 특수은행은 제외합니다. 2025년 순증은 반올림 전 잔액으로 계산해 53.1조 원입니다.
+- [STEP 05 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=asset-strategy#rate-response)에서 ①은 `rateResponseEvidence.ktb3y`의 연초·최근 국고채 3년물 최종호가수익률 차이를 bp로 표시합니다. 최근 거래일, 금리, 출처를 함께 갱신합니다. 평균 운용금리 변화는 편입 수익률과 비중에 따라 달라집니다. ② 특판 대응 개념도는 유지합니다.
+- 변경 직전 운영본은 Sites 버전 45와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v45-20261212)에 보관했습니다.
 
 ## 2026-12-12 금리 환경 대응 보고서 도입부
 

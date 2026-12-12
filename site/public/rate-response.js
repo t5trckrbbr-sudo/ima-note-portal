@@ -918,81 +918,117 @@ function renderReportMarket(D, m) {
   </figure>`;
 }
 
-// STEP 05 uses illustrative positions, separate from the KIS portfolio and the STEP 06 calculator.
-function renderPortfolioTurnover() {
-  const retained = { balance: 60, pct: 4.00 };
-  const maturing = { balance: 40, pct: 3.50 };
-  const extra = 20, bondPct = 4.50;
-  const average = (balance, pct) =>
-    (retained.balance * retained.pct + balance * pct) / (retained.balance + balance);
-  const before = average(maturing.balance, maturing.pct);
-  const replaced = average(maturing.balance, bondPct);
-  const expanded = average(maturing.balance + extra, bondPct);
-  const lift = Math.round(100 * (expanded - before));
+// SA047, same 12 banks throughout. Personal business loans (A20) are inside A.
+function bankLending({ balances }) {
+  const levels = Object.fromEntries(balances.map(({ month, household, business, soho, large }) =>
+    [month, { total:household + business, household, soho, corporate:business - soho, large, business }]));
+  const delta = (start, end, years = 1) => Object.fromEntries(Object.keys(levels[end]).map(k =>
+    [k, (levels[end][k] - levels[start][k]) / years]));
+  const annual = [2021, 2022, 2023, 2024, 2025].map(year =>
+    ({ year, changes:delta((year - 1) + '12', year + '12') }));
+  return { annual, average:delta('202012', '202512', 5), half:delta('202512', '202606'), june:levels['202606'] };
+}
+
+const loanTril = won => fmt(won / 1e12, 1);
+const loanShare = (row, key) => fmt(100 * row[key] / row.total, 1) + '%';
+
+function renderLoanBalances(source, { june, half }) {
+  const categories = [['household','가계'], ['soho','소호'], ['corporate','법인']];
+  return `<details class="rr-disclosure rr-loan-balances" id="rr-loan-balances">
+    <summary>2026년 6월 말 가계·소호·기업 대출 잔액 보기</summary>
+    <figure aria-labelledby="rr-balances-label">
+      <figcaption id="rr-balances-label">시중·지방은행 12곳의 원화대출 잔액 <strong>합계 ${loanTril(june.total)}조 원</strong></figcaption>
+      <div class="rr-balance-bar" aria-hidden="true">${categories.map(([key]) =>
+        `<span class="rr-loan-${key}" style="flex:${june[key] / june.total}"></span>`).join('')}</div>
+      <dl>${categories.map(([key, label]) => `<div class="rr-loan-${key}">
+        <dt>${label} <span>${loanShare(june,key)}</span></dt>
+        <dd>${loanTril(june[key])}조 원</dd>
+      </div>`).join('')}</dl>
+      <p>기업대출 <b>${loanTril(june.business)}조 원</b>을 소호(개인사업자)와 법인으로 나눴습니다. 법인은 6월 말 잔액의 <b>${loanShare(june,'corporate')}</b>, 상반기 순증의 <b>${loanShare(half,'corporate')}</b>를 차지했습니다.</p>
+      <p class="rr-source">${sourceLink(source.url,'금융감독원 FISIS')} · 여신종별 원화대출금(${source.table}) · 시중 7곳과 지방 5곳 합산. 인터넷전문은행·특수은행과 공공·기타 대출은 제외했습니다.</p>
+    </figure>
+  </details>`;
+}
+
+function renderLoanChanges({ annual, average, half }) {
+  const row = (label, data, kind = '') => `<tr${kind ? ` class="${kind}"` : ''}><th scope="row">${label}</th>${
+    ['total','household','soho','corporate','large'].map(key => {
+      const value = signed(data[key] / 1e12, 1) + '조';
+      return `<td class="rr-num${kind === 'rr-row-warn' && ['corporate','large'].includes(key) ? ' rr-red' : ''}">${kind
+        ? `<b>${value}</b><br><small>(${key === 'total' ? '100%' : loanShare(data,key)})</small>` : value}</td>`;
+    }).join('')}</tr>`;
+  return annual.map(({year, changes}) => row(year + '년', changes)).join('') +
+    row('이전 5년 연평균', average, 'rr-loan-average') + row('2026.1H 잔액 순증', half, 'rr-row-warn');
+}
+
+function renderLoanBars({ annual, average, half }) {
+  const groups = [
+    [average, "'21~'25 연평균", '법인 비중 ' + loanShare(average,'corporate')],
+    [annual.at(-1).changes, '2025년 연간', '소호 순감'],
+    [half, '2026년 상반기', '법인 비중 ' + loanShare(half,'corporate')]
+  ];
+  const keys = ['household', 'soho', 'corporate'];
+  const scale = 120 / Math.max(...groups.flatMap(([data]) => keys.map(k => Math.abs(data[k]))));
+  return groups.map(([data,label,caption],i) => {
+    const cx = 96 + i * 138;
+    const bars = keys.map((key,j) => {
+      const value = data[key], x = cx + (j-1) * 32, height = Math.max(1,Math.abs(value) * scale);
+      const y = value >= 0 ? 192 - height : 192;
+      const color = value < 0 || (i === 2 && j === 2) ? '#c4362e' : ['#94a3b8','#f59e0b','#004ea2'][j];
+      return `<rect x="${x-14}" y="${y}" width="28" height="${height}" rx="1" fill="${color}"/>
+        <text x="${x}" y="${value >= 0 ? y-6 : y+height+11}" fill="${value < 0 ? '#b91c1c' : ['#475569','#a35600',color][j]}">${signed(value/1e12,1)}</text>`;
+    }).join('');
+    return `<g text-anchor="middle" font-weight="700" font-size="10">${bars}
+      <text x="${cx}" y="227" font-size="11" fill="#334155">${label}</text>
+      <text x="${cx}" y="243" fill="${['#004ea2','#64748b','#b91c1c'][i]}">(${caption})</text>
+    </g>`;
+  }).join('');
+}
+
+// Compare the same KTB tenor on two dates. This is a change in market yields.
+function renderPortfolioTurnover({ first, latest }) {
+  const bp = Math.round((latest.yieldPct - first.yieldPct) * 100);
+  const y1 = bp === 0 ? 124 : bp > 0 ? 180 : 68, y2 = 248 - y1;
+  const date = quote => quote.date.replaceAll('-', '.');
+  const yieldLabel = quote => fmt(quote.yieldPct,3) + '%';
+  const point = (quote, label, x, y, color) => `<g text-anchor="middle" fill="${color}">
+    <circle cx="${x}" cy="${y}" r="12" fill-opacity=".12"/>
+    <circle cx="${x}" cy="${y}" r="6" stroke="white" stroke-width="2"/>
+    <text x="${x}" y="${y-30}" font-size="27" font-weight="800">${yieldLabel(quote)}</text>
+    <text x="${x}" y="237" font-weight="700">${label}</text>
+    <text x="${x}" y="259" font-size="15" fill="#516980">${date(quote)}</text>
+  </g>`;
   return `<article class="rr-decision rr-rollover" aria-labelledby="rr-rollover-title">
     <header>
       <span>① 자산 교체·확대</span>
-      <h3 id="rr-rollover-title">새 채권을 담아 평균 운용금리를 높인다</h3>
-      <p>2026년 중반 이후 금리가 올라 신규 채권 수익률이 기존 여신 평균을 웃도는 경우입니다.</p>
+      <h3 id="rr-rollover-title">시장성 채권으로 평균 운용금리를 높인다</h3>
+      <p>금리 급등기에는 매입이 비교적 쉬운 시장성 채권을 활용해 높아진 금리로 빠르게 재투자할 수 있습니다.</p>
     </header>
     <figure>
-      <figcaption>자산과 부채의 만기 <span>가상 예시 · 기존 여신 100</span></figcaption>
-      <svg id="rr-reinvestment-path" viewBox="0 0 400 270" role="img" aria-labelledby="rr-reinvestment-title rr-reinvestment-desc" font-family="inherit" font-size="16" fill="#223e59">
-        <title id="rr-reinvestment-title">만기 회수금과 신규 자금으로 채권을 매입하는 과정</title>
-        <desc id="rr-reinvestment-desc">어음과 여신마다 시작일과 만기가 다릅니다. 금리 ${fmt(retained.pct)}%인 여신 ${retained.balance}은 유지하고, 만기가 된 ${fmt(maturing.pct)}% 여신 ${maturing.balance}을 수익률 ${fmt(bondPct)}% 채권으로 교체합니다. 같은 수익률로 채권 ${extra}을 추가 매입합니다.</desc>
-        <rect x="220" y="30" width="178" height="236" rx="7" fill="#f0f6ff"/>
-        <path d="M2 110H398" stroke="#d7e3ee"/>
-        <g fill="#516981" font-size="15" text-anchor="middle">
-          <text x="130" y="19">과거</text><text x="220" y="19" fill="#004ea2" font-weight="700">현재</text><text x="319" y="19">향후</text>
+      <figcaption>국고채 3년물 금리 <span>연 · 최종호가수익률</span></figcaption>
+      <svg id="rr-reinvestment-path" viewBox="0 0 400 270" role="img" aria-labelledby="rr-reinvestment-title rr-reinvestment-desc" font-family="inherit" font-size="16">
+        <title id="rr-reinvestment-title">국고채 3년물 금리 변화 ${signed(bp,0)}bp</title>
+        <desc id="rr-reinvestment-desc">${date(first)} 연 ${yieldLabel(first)}, ${date(latest)} 연 ${yieldLabel(latest)}. 두 거래일의 금리를 비교합니다.</desc>
+        <path d="M14 212H386" stroke="#cddbe9" stroke-width="1.5"/>
+        <path d="M72 212V${y1}H328M328 ${y2}V212" fill="none" stroke="#b6cadf" stroke-dasharray="4 4" stroke-width="1.5"/>
+        <path d="M72 ${y1}L328 ${y2}" stroke="#07559b" stroke-width="4" stroke-linecap="round"/>
+        <g transform="translate(200 ${bp >= 0 ? 68 : 179})">
+          <rect x="-58" y="-24" width="116" height="46" rx="23" fill="#004ea2"/>
+          <text text-anchor="middle" y="7" fill="white" font-size="24" font-weight="800">${signed(bp,0)}bp</text>
         </g>
-        <g stroke="#b0c0d1" stroke-width="2" fill="none"><path d="M79 33H386l-6 -5m6 5-6 5"/></g>
-        <path d="M220 28V265" stroke="#6486ab" stroke-width="1.5" stroke-dasharray="4 4"/>
-        <g font-weight="700">
-          <text x="2" y="68">부채</text><text x="2" y="175">자산</text>
-        </g>
-        <g font-size="15" fill="#486078"><text x="2" y="89">발행어음</text><text x="2" y="196">여신·채권</text></g>
-        <g fill="#d9e4ef">
-          <rect x="80" y="44" width="288" height="25" rx="6"/>
-          <rect x="144" y="76" width="72" height="25" rx="6"/>
-          <rect x="224" y="76" width="72" height="25" rx="6" fill="#d0e4ff"/>
-        </g>
-        <g text-anchor="middle" font-weight="600" font-size="15">
-          <text x="224" y="62">1년물</text><text x="180" y="94">3개월물</text><text x="260" y="94" fill="#004880">차환</text>
-        </g>
-        <rect x="88" y="119" width="278" height="34" rx="6" fill="#dce8f1"/>
-        <text x="227" y="142" text-anchor="middle" font-weight="700">여신 ${retained.balance} 유지 · ${fmt(retained.pct)}%</text>
-        <rect x="93" y="162" width="123" height="56" rx="6" fill="#eaf0f5"/>
-        <rect x="224" y="162" width="160" height="56" rx="6" fill="#07559b"/>
-        <path d="M207 183l8 7-8 7" fill="none" stroke="#07559b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
-        <g text-anchor="middle" font-weight="700">
-          <text x="150" y="184">여신 ${maturing.balance} 만기</text><text x="150" y="206">${fmt(maturing.pct)}%</text>
-          <text x="304" y="184" fill="#fff">채권 ${maturing.balance} 매입</text><text x="304" y="206" fill="#fff">${fmt(bondPct)}%</text>
-        </g>
-        <rect x="224" y="228" width="160" height="32" rx="6" fill="#08735f"/>
-        <text x="304" y="249" text-anchor="middle" fill="#fff" font-weight="700">채권 ${extra} 추가 · ${fmt(bondPct)}%</text>
-        <text x="191" y="249" text-anchor="end" fill="#086754">신규 자금</text>
-        <path d="M199 243H217m-5-5 5 5-5 5" fill="none" stroke="#08735f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${point(first, '연초', 72, y1, '#526d88')}
+        ${point(latest, '최근', 328, y2, '#004ea2')}
       </svg>
-      <div class="rr-choice-result">
-        <div><strong>평균 운용금리</strong><b>${signed(lift,0)}bp</b></div>
-        <ol class="rr-rate-stages">
-          <li>기존 여신<strong>${fmt(before)}%</strong></li>
-          <li>만기분 교체<strong>${fmt(replaced)}%</strong></li>
-          <li>추가 매입<strong>${fmt(expanded)}%</strong></li>
-        </ol>
+      <div class="rr-choice-result rr-bond-action">
+        <div><strong>만기 회수금·신규 자금</strong><span aria-hidden="true">→</span><b>시장성 채권 매입</b></div>
+        <p>교체할 때는 만기 여신 금리보다, 추가 매입할 때는 기존 평균보다 수익률이 높아야 합니다.</p>
       </div>
     </figure>
     <details class="rr-disclosure">
-      <summary>평균 운용금리 계산과 점검 항목</summary>
-      <p>금리는 연율이며 잔액을 100으로 둔 가상 포트폴리오입니다. 막대의 시작과 끝은 자산을 편입하거나 자금을 조달한 시점과 만기를 뜻합니다.</p>
-      <ul>
-        <li>교체 전 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance} × ${fmt(maturing.pct)}%) ÷ ${retained.balance+maturing.balance} = ${fmt(before)}%</li>
-        <li>교체 후 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance} × ${fmt(bondPct)}%) ÷ ${retained.balance+maturing.balance} = ${fmt(replaced)}%</li>
-        <li>확대 후 (${retained.balance} × ${fmt(retained.pct)}% + ${maturing.balance+extra} × ${fmt(bondPct)}%) ÷ ${retained.balance+maturing.balance+extra} = ${fmt(expanded)}%</li>
-      </ul>
-      <p>채권 수익률이 만기 여신 금리보다 높으면 교체 효과가 생깁니다. 추가 매입으로 평균을 더 높이려면 채권 수익률이 교체 후 평균도 넘어야 합니다.</p>
-      <p>추가 자금의 조달금리가 높으면 운용금리가 올라도 순이자마진(NIM)은 줄 수 있습니다. 만기 전에 매각하면 매각손익과 거래비용도 확인합니다.</p>
-      <p>시장성 채권은 매각이나 담보 조달이 쉬울 수 있습니다. 기존 한도 안에서 듀레이션, 신용등급, 발행인 집중도와 실제 시장 유동성을 점검합니다.</p>
+      <summary>국고채 금리 출처와 매입 시 점검 사항</summary>
+      <p>${sourceLink(first.url,'연합뉴스 ' + date(first))} · ${sourceLink(latest.url,'연합뉴스 ' + date(latest))}</p>
+      <p>두 시점의 금리 차이는 시장금리 변화를 보여줍니다. 실제 평균 운용금리 변화는 매입 수익률과 교체·추가 매입 비중에 달려 있습니다.</p>
+      <p>순이자마진(NIM)은 조달비도 함께 반영합니다. 매입 전에는 듀레이션과 신용위험, 매각 유동성을 확인합니다.</p>
     </details>
   </article>`;
 }
@@ -1044,6 +1080,7 @@ function renderPromotionChoice(m) {
 
 export function renderRateResponseReport(D) {
   const evidence = D.rateResponseEvidence;
+  const loans = bankLending(evidence.bankLoans);
   const m = deriveMarketGroups(D);
   const sim = computeRateResponseSim();
 
@@ -1209,17 +1246,17 @@ export function renderRateResponseReport(D) {
       <div class="panel-head">
         <div>
           <div class="eyebrow">STEP 04 · 은행의 기업여신 확대와 정책자금</div>
-          <h2>2026년 상반기 일반은행 원화대출 잔액 순증의 78.4%가 법인에 집중됐습니다</h2>
+          <h2>2026년 상반기 시중·지방은행 12곳의 원화대출 순증 중 법인 비중은 ${loanShare(loans.half,'corporate')}입니다</h2>
         </div>
         <span class="badge amber">04 / 09</span>
       </div>
       <div class="rr-grid2">
         <div class="rr-subcard">
           <div class="rr-subhead">
-            <b>일반은행 20개사 원화대출 잔액 순증 · 조 원</b>
-            <span class="badge blue">개인사업자 완전 분리</span>
+            <b>가계·소호·법인 원화대출 순증 · 조 원</b>
+            <span class="badge blue">소호 별도 집계</span>
           </div>
-          <svg viewBox="0 0 460 255" class="rr-chart-svg" role="img" aria-label="은행권 원화대출 잔액 순증 중 개인사업자를 제외한 순수 법인기업 비중이 5년 평균 64.1%에서 2026년 상반기 78.4%로 상승">
+          <svg viewBox="0 0 460 255" class="rr-chart-svg" role="img" aria-label="원화대출 순증 중 법인 비중. 2021~2025년 평균 ${loanShare(loans.average,'corporate')}, 2026년 상반기 ${loanShare(loans.half,'corporate')}">
             <rect width="460" height="255" rx="8" fill="#fff"/>
             <rect x="16" y="12" width="11" height="11" rx="2" fill="#94a3b8"/><text x="32" y="22" font-size="10" font-weight="700" fill="#475569">① 가계대출</text>
             <rect x="104" y="12" width="11" height="11" rx="2" fill="#f59e0b"/><text x="120" y="22" font-size="10" font-weight="700" fill="#b45309">② 소호(개인사업자)</text>
@@ -1227,76 +1264,43 @@ export function renderRateResponseReport(D) {
             <line x1="30" y1="192" x2="438" y2="192" stroke="#475569" stroke-width="1.4"/>
             <line x1="30" y1="74" x2="438" y2="74" stroke="#e2e8f0" stroke-dasharray="3 3"/>
             <line x1="30" y1="133" x2="438" y2="133" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-            <rect x="50" y="146" width="28" height="46" rx="2" fill="#94a3b8"/><text x="64" y="140" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">+16.2</text>
-            <rect x="82" y="170" width="28" height="22" rx="2" fill="#f59e0b"/><text x="96" y="164" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">+7.6</text>
-            <rect x="114" y="72" width="28" height="120" rx="2" fill="#004ea2"/><text x="128" y="65" font-size="10" font-weight="800" fill="#004ea2" text-anchor="middle">+42.6</text>
-            <text x="96" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">'21~'25 연평균</text>
-            <text x="96" y="240" font-size="9.5" font-weight="700" fill="#004ea2" text-anchor="middle">(법인비중 64.1%)</text>
-            <rect x="188" y="106" width="28" height="86" rx="2" fill="#94a3b8"/><text x="202" y="100" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">+30.3</text>
-            <rect x="220" y="192" width="28" height="11" rx="2" fill="#ef4444"/><text x="234" y="214" font-size="9.5" font-weight="700" fill="#b91c1c" text-anchor="middle">−3.1</text>
-            <rect x="252" y="119" width="28" height="73" rx="2" fill="#004ea2"/><text x="266" y="113" font-size="10" font-weight="800" fill="#004ea2" text-anchor="middle">+25.9</text>
-            <text x="234" y="230" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">2025년 연간</text>
-            <text x="234" y="245" font-size="9.5" fill="#64748b" text-anchor="middle">(소호 순감)</text>
-            <rect x="326" y="167" width="28" height="25" rx="2" fill="#94a3b8"/><text x="340" y="161" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">+8.7</text>
-            <rect x="358" y="190" width="28" height="2" rx="1" fill="#f59e0b"/><text x="372" y="185" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">+0.3</text>
-            <rect x="390" y="100" width="28" height="92" rx="2" fill="#c4362e"/><text x="404" y="93" font-size="10.5" font-weight="800" fill="#c4362e" text-anchor="middle">+32.6</text>
-            <text x="372" y="224" font-size="10.5" font-weight="800" fill="#b91c1c" text-anchor="middle">★ '26.1H (반년)</text>
-            <text x="372" y="240" font-size="9.5" font-weight="800" fill="#b91c1c" text-anchor="middle">(법인 비중 78.4%)</text>
+            ${renderLoanBars(loans)}
           </svg>
-          <p class="muted" style="font-size:11.5px;margin-top:6px">* 모든 연도에서 <b>법인기업 수치는 개인사업자(소호)를 100% 제외한 순수 법인(대기업+중소법인)</b> 기준입니다.</p>
+          <p class="muted" style="font-size:11.5px;margin-top:6px">기업자금대출에서 소호(개인사업자)를 뺀 금액을 법인 대출로 집계했습니다.</p>
         </div>
         <div class="rr-subcard">
           <div class="rr-subhead">
-            <b>연도별 원화대출 잔액 순증과 비중 · 20개 일반은행</b>
-            <small class="muted">FISIS 원장 확정</small>
+            <b>기간별 원화대출 순증 · 시중 7곳과 지방 5곳</b>
+            <small class="muted">FISIS SA047</small>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
                   <th scope="col">기간</th>
-                  <th scope="col">총 순증합계</th>
+                  <th scope="col">세 항목 합계</th>
                   <th scope="col">① 가계대출</th>
                   <th scope="col">② 소호</th>
-                  <th scope="col">③ 법인(소호제외)¹</th>
-                  <th scope="col">↳ 대기업 단독</th>
+                  <th scope="col">③ 법인</th>
+                  <th scope="col">법인 중 대기업</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td>2021년</td><td class="rr-num">+98.9조</td><td class="rr-num">+38.3조</td><td class="rr-num">+26.7조</td><td class="rr-num">+33.9조</td><td class="rr-num">+4.8조</td></tr>
-                <tr><td>2022년 <small class="muted">(가계 순감)</small></td><td class="rr-num">+40.8조</td><td class="rr-num muted">−19.7조</td><td class="rr-num">+9.5조</td><td class="rr-num">+51.1조</td><td class="rr-num">+21.5조</td></tr>
-                <tr><td>2023년 <small class="muted">(가계 순감)</small></td><td class="rr-num">+53.4조</td><td class="rr-num muted">−1.7조</td><td class="rr-num">+2.0조</td><td class="rr-num">+53.1조</td><td class="rr-num">+25.5조</td></tr>
-                <tr><td>2024년</td><td class="rr-num">+86.2조</td><td class="rr-num">+34.0조</td><td class="rr-num">+3.1조</td><td class="rr-num">+49.1조</td><td class="rr-num">+22.3조</td></tr>
-                <tr><td>2025년 <small class="muted">(소호 순감)</small></td><td class="rr-num">+53.2조</td><td class="rr-num"><b>+30.3조</b></td><td class="rr-num muted">−3.1조</td><td class="rr-num"><b>+25.9조</b></td><td class="rr-num">+12.9조</td></tr>
-                <tr style="background:#f3f6fb">
-                  <td><b>이전 5년 연평균</b></td>
-                  <td class="rr-num"><b>+66.5조</b><br><small>(100%)</small></td>
-                  <td class="rr-num"><b>+16.2조</b><br><small>(24.4%)</small></td>
-                  <td class="rr-num"><b>+7.6조</b><br><small>(11.5%)</small></td>
-                  <td class="rr-num" style="color:#004ea2"><b>+42.6조</b><br><small><b>(64.1%)</b></small></td>
-                  <td class="rr-num"><b>+17.4조</b><br><small>(26.2%)</small></td>
-                </tr>
-                <tr class="rr-row-warn">
-                  <td><b>2026.1H 잔액 순증</b></td>
-                  <td class="rr-num"><b>+41.6조</b><br><small>(100%)</small></td>
-                  <td class="rr-num"><b>+8.7조</b><br><small>(20.8% ↓)</small></td>
-                  <td class="rr-num"><b>+0.3조</b><br><small>(0.8% 동결)</small></td>
-                  <td class="rr-num rr-red"><b>+32.6조</b><br><small><b>(78.4%)</b></small></td>
-                  <td class="rr-num rr-red"><b>+21.8조</b><br><small><b>(52.5%)</b></small></td>
-                </tr>
+                ${renderLoanChanges(loans)}
               </tbody>
             </table>
           </div>
-          <p class="muted" style="font-size:11.3px;margin-top:8px">법인 대출은 기업자금대출에서 개인사업자대출을 뺀 잔액입니다. 78.4%는 잔액 순증 41.6조 원 중 법인 순증 32.6조 원의 비중입니다. 연간과 반기의 기간 차이에 유의하세요.</p>
+          <p class="muted" style="font-size:11.3px;margin-top:8px">상반기 순증 ${loanTril(loans.half.total)}조 원 중 법인이 ${loanTril(loans.half.corporate)}조 원입니다. 합계와 비중은 반올림 전 잔액으로 계산했습니다.</p>
         </div>
       </div>
+      ${renderLoanBalances(evidence.bankLoans, loans)}
       ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
     </section>
 
     <section class="panel rr-section" data-rr-panel="4" id="rr-sec-4">
       <div class="panel-head"><div><div class="eyebrow">STEP 05 · 운용과 발행 총량</div><h2 tabindex="-1">금리가 오를 때, 운용과 발행을 어떻게 바꿀까?</h2></div><span class="badge blue">05 / 09</span></div>
       <div class="rr-decisions">
-        ${renderPortfolioTurnover()}
+        ${renderPortfolioTurnover(evidence.ktb3y)}
         ${renderPromotionChoice(m)}
       </div>
       <p class="rr-emphasis">③은 잔액이 같아도 고객의 인출 가능 시점이 앞당겨집니다. 다음 단계에서는 먼저 조달비가 얼마나 줄어드는지, 이어서 어떤 자산으로 인출에 대비할지 살펴봅니다.</p>
@@ -1374,7 +1378,8 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP는 분기 실적이며 한국은행의 2027년 전망은 연간 실질 GDP 성장률입니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')} · ${sourceLink(evidence.gdp.outlook.url,'한국은행 경제전망보고서')}</td></tr>
         <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
-        <tr><th scope="row">은행 여신</th><td>일반은행 원화대출 잔액 순증의 업종별 배분. 2026년 상반기 법인기업(개인사업자 제외) 비중 78.4%입니다.</td><td>금융감독원 FISIS 20개 일반은행 · 2020.4Q~2026.2Q</td></tr>
+        <tr><th scope="row">은행 여신</th><td>시중·지방은행 12곳의 가계·소호·법인 대출 잔액과 순증입니다. 기업자금대출에서 개인사업자를 분리했습니다.</td><td>${sourceLink(evidence.bankLoans.url,'금융감독원 FISIS SA047')} · 2020.4Q~2026.2Q</td></tr>
+        <tr><th scope="row">국고채 3년물</th><td>연초와 최근 거래일의 최종호가수익률을 비교합니다.</td><td>${[evidence.ktb3y.first,evidence.ktb3y.latest].map(q => sourceLink(q.url, '연합뉴스 ' + q.date)).join(' · ')}</td></tr>
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
         <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 추가 원화 보유비용은 연 100bp입니다. 외화국채 인정으로 확보한 원화를 재투자하면 비용 차감 후 수익률이 현금보다 연 400bp 높다고 가정합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
@@ -1458,7 +1463,7 @@ export function bindRateResponseReport(D) {
   window.addEventListener('resize', measureHeader);
   window.addEventListener('resize', track);
   syncView(0,false);
-  for (const target of [get('rr-sec-4'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-loan-balances'), get('rr-sec-4'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');
@@ -1467,6 +1472,13 @@ export function bindRateResponseReport(D) {
       window.scrollTo({top:target.getBoundingClientRect().top+window.scrollY-inset(),behavior:'instant'});
     });
   }
+
+  const balances = get('rr-loan-balances');
+  balances.querySelector('summary').addEventListener('click', event => {
+    if (balances.hasAttribute('open')) return;
+    event.preventDefault();
+    balances.dispatchEvent(new Event('ima:show-report-view'));
+  });
 
   const fields = {
     totalNoteTril: ['rr-note-total','rr-term-total'],

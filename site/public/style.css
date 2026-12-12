@@ -1273,6 +1273,37 @@ tr[data-xray]{cursor:pointer}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}
 .rr-chart-interpret .rr-source {margin-top:.55rem;font-size:.9rem}
+/* STEP 04 · matched bank population for balances and net changes. */
+#rr-sec-3 .rr-subcard .data-table :is(th,td) {padding:.72rem .32rem; font-variant-numeric:tabular-nums}
+#rr-sec-3 .rr-subcard .data-table th {font-size:.75rem; line-height:1.4; white-space:normal; color:#4d637a}
+#rr-sec-3 .rr-subcard .data-table td {font-size:.8rem}
+#rr-sec-3 .rr-subcard .data-table th[scope="row"] {background:transparent; white-space:nowrap; color:#163454}
+.rr-loan-average {background:#f3f6fb}
+#rr-sec-3 .rr-subcard .rr-row-warn th[scope="row"] {background:#fef2f2}
+.rr-loan-average td:nth-child(5) {color:#004ea2}
+.rr-loan-balances {border:1px solid #ccdeee; border-radius:.6rem; padding:0; background:#f3f8fe}
+.rr-section .rr-loan-balances summary {padding:.9rem 1rem; font-size:1rem; line-height:1.5}
+.rr-loan-balances summary:focus-visible {outline:3px solid #398bc8; outline-offset:2px}
+.rr-loan-balances figure {margin:0; padding:1rem; background:white; border-radius:0 0 .6rem .6rem; color:#183752}
+.rr-loan-balances figcaption {display:flex; justify-content:space-between; align-items:baseline; gap:.4rem; flex-wrap:wrap; font-size:1rem; font-weight:700}
+.rr-loan-balances strong {color:#004b91; font-size:1.25rem}
+.rr-balance-bar {display:flex; height:1rem; border-radius:.3rem; overflow:hidden; margin:.85rem 0; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+.rr-loan-household {--loan-color:#849ab3}
+.rr-loan-soho {--loan-color:#f59e0b}
+.rr-loan-corporate {--loan-color:#004ea2}
+.rr-balance-bar span,.rr-loan-balances dt::before {background:var(--loan-color)}
+.rr-loan-balances dl {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 .8rem; gap:.5rem; font-variant-numeric:tabular-nums}
+.rr-loan-balances dt::before {content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:.12rem; margin-right:.4rem}
+.rr-loan-balances dt {font-weight:700}
+.rr-loan-balances dt span {font-size:.95rem; font-weight:500; color:#486078; margin-left:.24rem}
+.rr-loan-balances dd {font-size:1.25rem; font-weight:750; margin:.22rem 0 0; color:#0a2a4b}
+.rr-loan-balances figure p:last-child {margin-bottom:0; color:#50667c; font-size:.9rem}
+@container (max-width:36rem) {
+  .rr-loan-balances dl {grid-template-columns:1fr; gap:0}
+  .rr-loan-balances dl div {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; padding:.5rem 0; border-bottom:1px solid #e1ebf4}
+  .rr-loan-balances dd {font-size:1.1rem; margin:0}
+}
+
 /* STEP 05 · matched diagrams for asset renewal and special-offer competition. */
 .rr-decisions {
   display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1299,14 +1330,18 @@ tr[data-xray]{cursor:pointer}
 }
 .rr-choice-result>div {display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; flex-wrap:wrap; color:var(--accent); font-size:1rem}
 .rr-choice-result b {font-size:1.22rem}
-.rr-choice-result :is(ol,dl) {margin:.68rem 0 0; border-top:1px solid var(--rule); padding:.75rem 0 0; display:flex; list-style:none}
-.rr-choice-result :is(li,dl>div) {flex:1; position:relative}
-.rr-choice-result :is(li strong,dd) {display:block; margin:.22rem 0 0; font-weight:750; color:#163454; font-size:clamp(1.05rem,2cqw,1.25rem); letter-spacing:-.025em}
-.rr-rate-stages li+li::before {
-  content:""; position:absolute; top:45%; left:0; width:.45rem; height:.45rem;
-  transform:translateX(-50%) rotate(45deg); border:solid #6486ab; border-width:2px 2px 0 0;
+.rr-choice-result dl {margin:.68rem 0 0; border-top:1px solid var(--rule); padding:.75rem 0 0; display:flex; list-style:none}
+.rr-choice-result dl>div {flex:1; position:relative}
+.rr-choice-result dd {display:block; margin:.22rem 0 0; font-weight:750; color:#163454; font-size:clamp(1.05rem,2cqw,1.25rem); letter-spacing:-.025em}
+.rr-bond-action>div {align-items:center; justify-content:center; gap:.28rem .5rem}
+.rr-bond-action span {font-size:1.15rem}
+.rr-bond-action b {font-size:1.1rem}
+.rr-bond-action p {font-size:.96rem; line-height:1.55; margin:.6rem 0 0; padding-top:.6rem; border-top:1px solid var(--rule); text-align:left}
+@container (max-width:26rem) {
+  .rr-bond-action>div {flex-direction:column; align-items:center; gap:.15rem}
+  .rr-bond-action span {transform:rotate(90deg); line-height:1}
+  .rr-bond-action p {padding-inline:.5rem}
 }
-.rr-rate-stages li:last-child strong {color:#086754}
 .rr-funding-actions div+div {border-left:1px solid var(--rule)}
 .rr-decision .rr-disclosure {margin-top:.75rem; padding-top:.35rem; border:0; font-size:1rem}
 .rr-decision summary {width:fit-content; padding:.25rem 0; line-height:1.5}
@@ -1327,13 +1362,12 @@ tr[data-xray]{cursor:pointer}
   .rr-choice-result {padding:.7rem .3rem; font-size:.875rem}
   .rr-choice-result>div {padding:0 .35rem}
   .rr-choice-result b {font-size:1.12rem}
-  .rr-choice-result :is(li strong,dd) {font-size:1rem}
+  .rr-choice-result dd {font-size:1rem}
 }
 @container (max-width:18rem) {
-  .rr-choice-result :is(ol,dl) {flex-direction:column; gap:.4rem}
-  .rr-choice-result :is(li,dl>div) {display:flex; justify-content:space-between; align-items:baseline; gap:.2rem; padding-inline:.3rem}
+  .rr-choice-result dl {flex-direction:column; gap:.4rem}
+  .rr-choice-result dl>div {display:flex; justify-content:space-between; align-items:baseline; gap:.2rem; padding-inline:.3rem}
   .rr-funding-actions div+div {border:0}
-  .rr-rate-stages li+li::before {display:none}
 }
 @media print {
   .rr-decisions {grid-template-columns:repeat(2,minmax(0,1fr))}
