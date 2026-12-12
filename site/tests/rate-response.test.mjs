@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import { renderDetail } from '../public/details.js';
 import {
   backtestFundingRate,
+  assessLiquidity,
+  transitionByTerm,
+  renderSimSummaryHtml,
   RATE_RESPONSE_DEFAULTS,
   computeRateResponseSim,
   renderRateResponseReport
@@ -171,4 +174,75 @@ test('mix and buffer effects can each be isolated; controls preserve 7% KRW and 
   assert.equal(capped.fxRecognizedEok, 3300);
   assert.equal(capped.krwFloorEok, 7700);
   assert.deepEqual(computeRateResponseSim({totalNoteTril:'',targetDemandPct:NaN,fxPickupBp:'bad'}), computeRateResponseSim());
+});
+
+test('policy phases come from actual changes, including unchanged quarters just after a hike', () => {
+  const {phases,withinTen,recentMedian,rows} = backtestFundingRate(D);
+  assert.deepEqual(phases.map(({phase,count,median})=>[phase,count,median.toFixed(1)]),
+    [['인상',8,'35.7'],['동결',19,'31.0'],['인하',7,'47.4']]);
+  assert.equal(withinTen,17);
+  assert.equal(recentMedian.toFixed(1),'24.4');
+  assert.equal(rows.find(r=>r.quarter==='201903').phase,'동결');
+  assert.equal(rows.find(r=>r.quarter==='202412').phase,'인하');
+  assert.equal(rows.find(r=>r.quarter==='202212').phase,'인상');
+  assert.equal(rows.find(r=>r.quarter==='202412').policy.toFixed(6),'3.184783');
+});
+
+test('dated sources separate nominal GDP and bank new business from the 15-month forecast', () => {
+  const html=renderRateResponseReport(D);
+  for (const text of ['+6.3%', '+3.3%', '−0.1%', '867.3조', '12월 9일', '15개월간', '2026.1H 잔액 순증',
+    '4.49%', '4.55%', '3.45%', '3.62%', '104bp', '93bp', '−11bp', '120bp → 105bp']) {
+    assert.ok(html.includes(text), text);
+  }
+  for (const id of ['11067596','11067084','11066953','48103']) assert.ok(html.includes(id));
+  assert.doesNotMatch(html,/신규분|867\.5조|\b(?:NaN|undefined|Infinity)\b/);
+  assert.equal(new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...html.matchAll(/\bid="/g)].length);
+  assert.ok(html.includes('당사 실측치나 내부 한도를 뜻하지 않습니다'));
+});
+
+test('retail renewal by term, incremental premium and breakeven are distinct from the peer baseline', () => {
+  const retail=D.rateResponseEvidence.kisRetail;
+  assert.equal(retail.effectiveDate,'2026-12-02');
+  const base=transitionByTerm(computeRateResponseSim(),retail);
+  assert.deepEqual(base.map(r=>r.gapBp),[0,50,85,105]);
+  assert.deepEqual(base.map(r=>r.net),[-25,100,187.5,237.5]);
+  assert.equal(base[0].breakEvenBp,null);
+  assert.equal(base[1].breakEvenBp,10);
+  const s=computeRateResponseSim({premiumBp:10,premiumBalanceTril:10,selectedTerm:1});
+  assert.equal(s.premiumCostEok,100);
+  assert.equal(transitionByTerm(s,retail)[1].net,0);
+  assert.match(renderSimSummaryHtml(s,retail),/id="rr-combined"[^>]*>\+180억 원/);
+  assert.equal(computeRateResponseSim({premiumBalanceTril:25}).premiumBalanceTril,15);
+  assert.equal(transitionByTerm(computeRateResponseSim({premiumBalanceTril:0}),retail)[1].breakEvenBp,null);
+});
+
+test('standalone recognition and incremental benefit reconcile across both deployment paths', () => {
+  const s=computeRateResponseSim();
+  assert.equal(s.baseFxEok,150);
+  assert.equal(s.extraFxEok,30);
+  assert.equal(s.initialKrwEok-s.krwFloorEok,2000);
+  assert.ok(renderSimSummaryHtml(s).includes('+287.6억 원'));
+  for(const targetDemandPct of [50,60,71,80]) for(const fxCapPct of [0,0.5,2,3]) {
+    const item=computeRateResponseSim({totalNoteTril:24.47,targetDemandPct,fxCapPct,premiumBp:10});
+    assert.ok(Math.abs(item.fxAddonEok-item.baseFxEok-item.extraFxEok)<1e-8);
+    assert.ok(Math.abs(item.netShiftWeightedEok+item.baseFxEok+item.extraFxEok-item.combinedWeightedEok)<1e-8);
+    assert.doesNotMatch(renderSimSummaryHtml(item),/NaN|undefined|Infinity/);
+  }
+});
+
+test('KRW headroom is tested before FX settlement and never assumes current-day treasury proceeds', () => {
+  const s=computeRateResponseSim();
+  const a=assessLiquidity(s);
+  assert.deepEqual([a.dueEok,a.surplusEok,a.maxFxPct,a.usableFxEok,a.feasibleIncomeEok],[12000,-1500,2,3000,120]);
+  assert.deepEqual([5,6,7,8,10].map(x=>assessLiquidity(s,x).surplusEok),[3000,1500,0,-1500,-4500]);
+  assert.equal(assessLiquidity(s,0).maxFxPct,3);
+  assert.equal(assessLiquidity(s,10).maxFxPct,0);
+  assert.equal(assessLiquidity(s,11).residualShortfallEok,1500);
+  assert.equal(assessLiquidity(computeRateResponseSim({fxCapPct:1})).usableFxEok,1500);
+  const liquid=assessLiquidity(computeRateResponseSim({otherKrwEok:2250,safetyEok:750}));
+  assert.equal(liquid.surplusEok,0);
+  assert.equal(liquid.maxFxPct,3);
+  const constrained=assessLiquidity(computeRateResponseSim({otherKrwEok:500,safetyEok:1250}));
+  assert.equal(constrained.maxFxPct,1.5);
+  assert.equal(constrained.feasibleIncomeEok,90);
 });

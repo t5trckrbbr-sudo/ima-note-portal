@@ -162,7 +162,7 @@ export function bindDetail(id,D,onNavigate=tab=>{location.hash=tab;}){
  if(id==='ima-maturity'){bindIma3FirmsComparisonPanel(D);bindImaPayoffPanel();bindImaOldNcr();}
  if(id==='ib-funding')bindIbSynchronizedExplorer(D,onNavigate);
  if(id==='kis-mirae')document.querySelectorAll('[data-ledger]').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('[data-ledger]').forEach(x=>x.classList.toggle('active',x===el));document.getElementById('ledger-detail').innerHTML=ledger(D,el.dataset.ledger);}));
- if(id==='rate-response')bindRateResponseReport();
+ if(id==='rate-response')return bindRateResponseReport(D);
  if(id==='pension-risk'){
  const fiveRiskOrder=['venture-sourcing','funding-competition','ima-maturity','capital-efficiency','asset-concentration'];
  const sixRiskOrder=['venture-sourcing','funding-competition','bear-flattening','ima-maturity','capital-efficiency','asset-concentration'];

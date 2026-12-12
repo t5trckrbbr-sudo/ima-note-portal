@@ -24,7 +24,12 @@ export const RATE_RESPONSE_DEFAULTS = Object.freeze({
   fxCapPct: 3,
   fxPickupBp: 400,
   haircutPct: 5,
-  cashDragBp: 100
+  cashDragBp: 100,
+  premiumBalanceTril: 10,
+  premiumBp: 0,
+  stressPct: 8,
+  otherKrwEok: 0,
+  safetyEok: 0
 });
 
 function inputNumber(value, fallback, min, max) {
@@ -41,6 +46,15 @@ export function computeRateResponseSim(raw = {}) {
   const pickupBp = inputNumber(raw.fxPickupBp, d.fxPickupBp, 0, 600);
   const shiftedTril = totalTril * (targetDem - d.baseDemandPct) / 100;
   const targetDemandTril = totalTril * targetDem / 100;
+  const premiumBalanceTril = Math.min(targetDemandTril, inputNumber(raw.premiumBalanceTril,d.premiumBalanceTril,0,totalTril));
+  const premiumBp = inputNumber(raw.premiumBp,d.premiumBp,0,200);
+  const premiumCostEok = premiumBalanceTril * premiumBp;
+  const selectedTerm = Math.trunc(inputNumber(raw.selectedTerm,-1,-1,3));
+  const stressPct = inputNumber(raw.stressPct,d.stressPct,0,100);
+  const otherKrwEok = inputNumber(raw.otherKrwEok,d.otherKrwEok,0,1000000);
+  const safetyEok = inputNumber(raw.safetyEok,d.safetyEok,0,1000000);
+  const initialDemandTril = totalTril * d.baseDemandPct / 100;
+  const initialKrwEok = initialDemandTril * d.bufferTotalPct * 100;
   const onePctEok = targetDemandTril * 100;
   const totalBufferEok = onePctEok * d.bufferTotalPct;
   const fxRecognizedEok = onePctEok * fxCap;
@@ -52,54 +66,117 @@ export function computeRateResponseSim(raw = {}) {
   const grossOneYrEok = shiftedTril * (oneYearRatePct - demandRatePct) * 100;
   const extraCashDragEok = shiftedTril * (d.bufferTotalPct / 100) * d.cashDragBp;
   const fxAddonEok = fxRecognizedEok * pickupBp / 10000;
+  const baseFxEok = initialDemandTril * fxCap / 100 * pickupBp;
+  const extraFxEok = shiftedTril * fxCap / 100 * pickupBp;
   return {
     totalTril, targetDem, targetDemandTril, shiftedTril, fxCap, pickupBp,
+    initialDemandTril, initialKrwEok, baseFxEok, extraFxEok, selectedTerm,
+    premiumBalanceTril, premiumBp, premiumCostEok, stressPct, otherKrwEok, safetyEok,
     onePctEok, totalBufferEok, krwFloorEok, fxRecognizedEok, fxMarketValueEok,
     grossWeightedEok, grossOneYrEok, extraCashDragEok, fxAddonEok,
     weightedSavingBp: grossWeightedEok / totalTril,
     oneYearSavingBp: grossOneYrEok / totalTril,
-    netShiftWeightedEok: grossWeightedEok - extraCashDragEok,
-    netShiftOneYrEok: grossOneYrEok - extraCashDragEok,
-    combinedWeightedEok: grossWeightedEok - extraCashDragEok + fxAddonEok,
-    combinedOneYrEok: grossOneYrEok - extraCashDragEok + fxAddonEok
+    netShiftWeightedEok: grossWeightedEok - extraCashDragEok - premiumCostEok,
+    netShiftOneYrEok: grossOneYrEok - extraCashDragEok - premiumCostEok,
+    combinedWeightedEok: grossWeightedEok - extraCashDragEok - premiumCostEok + fxAddonEok,
+    combinedOneYrEok: grossOneYrEok - extraCashDragEok - premiumCostEok + fxAddonEok
   };
 }
 
-// 한국은행 기준금리 추이의 변경일을 포함해 달력 일수로 가중한 분기평균, 단위 %.
-// 출처 https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643
-const quarterBasePct = Object.freeze({
-  '201803': 1.5, '201806': 1.5, '201809': 1.5, '201812': 1.586957,
-  '201903': 1.75, '201906': 1.75, '201909': 1.546196, '201912': 1.290761,
-  '202003': 1.167582, '202006': 0.656593, '202009': 0.5, '202012': 0.5,
-  '202103': 0.5, '202106': 0.5, '202109': 0.597826, '202112': 0.850543,
-  '202203': 1.213889, '202206': 1.563187, '202209': 2.285326, '202212': 3.043478,
-  '202303': 3.466667, '202306': 3.5, '202309': 3.5, '202312': 3.5,
-  '202403': 3.5, '202406': 3.5, '202409': 3.5, '202412': 3.184783,
-  '202503': 2.902778, '202506': 2.659341, '202509': 2.5, '202512': 2.5,
-  '202603': 2.5, '202606': 2.5
-});
+// All balances used for annual interest are in trillion KRW. 1 trillion × 1 bp = 1억원.
+export function transitionByTerm(s, retail) {
+  return retail.terms.map(({ days, ratePct }) => {
+    const gapBp = Math.round((ratePct - retail.demandPct) * 100);
+    const gross = s.shiftedTril * gapBp;
+    const afterCash = gross - s.extraCashDragEok;
+    return {
+      days, ratePct, gapBp, gross, afterCash,
+      net: afterCash - s.premiumCostEok,
+      breakEvenBp: s.premiumBalanceTril > 0 && afterCash > 0 ? afterCash / s.premiumBalanceTril : null
+    };
+  });
+}
+
+// Cash available until the first usable KRW proceeds. FX holdings never count as day-zero cash.
+export function assessLiquidity(s, outflowPct = s.stressPct) {
+  const d = RATE_RESPONSE_DEFAULTS;
+  const dueEok = s.onePctEok * outflowPct;
+  const requiredEok = Math.max(0, dueEok + s.safetyEok - s.otherKrwEok);
+  const surplusEok = s.krwFloorEok + s.otherKrwEok - dueEok - s.safetyEok;
+  const maxFxEok = Math.max(0, Math.min(d.fxCapPct * s.onePctEok, s.totalBufferEok - requiredEok));
+  const usableFxEok = Math.min(s.fxRecognizedEok, maxFxEok);
+  return {
+    dueEok, surplusEok, maxFxEok, maxFxPct: maxFxEok / s.onePctEok,
+    residualShortfallEok: Math.max(0, requiredEok - s.totalBufferEok),
+    topUpEok: Math.max(0, -surplusEok), usableFxEok,
+    feasibleIncomeEok: usableFxEok * s.pickupBp / 10000
+  };
+}
+
+// Classify by changes on actual decision dates during each quarter. An unchanged
+// quarter immediately after a rate move can still have a different quarterly average.
+function policyQuarters(changes) {
+  const result = new Map();
+  const timeline = changes.map(([date, rate]) => [Date.parse(date), rate]);
+  const day = 86400000;
+  const end = new Date(timeline.at(-1)[0]);
+  for (let year = new Date(timeline[0][0]).getUTCFullYear(); year <= end.getUTCFullYear(); year++) {
+    for (let month = 3; month <= 12; month += 3) {
+      const start = Date.UTC(year, month - 3, 1), stop = Date.UTC(year, month, 1);
+      if (start <= timeline[0][0] || start > end.getTime()) continue;
+      let i = timeline.findLastIndex(([at]) => at < start);
+      const prior = timeline[i][1];
+      let total = 0;
+      for (let t = start; t < stop; t += day) {
+        if (timeline[i + 1]?.[0] === t) i++;
+        total += timeline[i][1];
+      }
+      const direction = Math.sign(timeline[i][1] - prior);
+      result.set(String(year) + String(month).padStart(2, '0'), {
+        policy: +(total * day / (stop - start)).toFixed(6),
+        phase: ['인하', '동결', '인상'][direction + 1]
+      });
+    }
+  }
+  return result;
+}
+
 const referencePremiumBp = 30;
 const policyRateAtReview = 3.25;
+function medianSpread(rows) {
+  const values = rows.map(r => r.spread).sort((a,b) => a-b);
+  if (!values.length) return null;
+  const k = Math.floor(values.length / 2);
+  return (values[k] + values[Math.floor((values.length - 1) / 2)]) / 2;
+}
 
 export function backtestFundingRate(D) {
   const rows = [];
+  const changes = D?.rateResponseEvidence?.policy?.changes;
+  if (!changes?.length) return { rows };
+  const rates = policyQuarters(changes);
   for (const q of D?.fundingRate10YrDataset2016_2026?.quarterlyFirmRates ?? []) {
-    const policy = quarterBasePct[q.baseMonth];
+    const rate = rates.get(q.baseMonth);
     const actual = q.notePct?.kis;
-    if (!Number.isFinite(actual) || !Number.isFinite(policy)) continue;
+    if (!Number.isFinite(actual) || !rate) continue;
+    const { policy, phase } = rate;
     const spread = (actual - policy) * 100;
-    rows.push({ quarter: q.baseMonth, actual, policy, estimate: policy + referencePremiumBp / 100, spread });
+    rows.push({ quarter: q.baseMonth, actual, policy, phase, estimate: policy + referencePremiumBp / 100, spread });
   }
   if (!rows.length) return { rows };
-  const spreads = rows.map(r => r.spread).sort((a, b) => a - b);
-  const n = spreads.length;
+  rows.sort((a,b) => a.quarter.localeCompare(b.quarter));
+  const phases = ['인상','동결','인하'].map(phase => {
+    const group = rows.filter(row => row.phase === phase);
+    return { phase, count: group.length, median: medianSpread(group) };
+  });
   return {
-    rows,
-    median: (spreads[Math.floor((n - 1) / 2)] + spreads[Math.floor(n / 2)]) / 2,
-    mean: spreads.reduce((sum, n) => sum + n, 0) / n,
-    mae: spreads.reduce((sum, n) => sum + Math.abs(n - referencePremiumBp), 0) / n
+    rows, phases, median: medianSpread(rows), recentMedian: medianSpread(rows.slice(-8)),
+    withinTen: rows.filter(row => Math.abs(row.spread - referencePremiumBp) <= 10 + 1e-8).length,
+    mean: rows.reduce((sum, row) => sum + row.spread, 0) / rows.length,
+    mae: rows.reduce((sum, row) => sum + Math.abs(row.spread - referencePremiumBp), 0) / rows.length
   };
 }
+
 
 function deriveMarketGroups(D) {
   const k = D?.globalKpis || {};
@@ -153,7 +230,8 @@ const signed = (n, digits = 1) => (n < 0 ? '−' : n > 0 ? '+' : '') + fmt(Math.
 const quarterLabel = key => key.slice(0, 4) + '.' + (Number(key.slice(4)) / 3) + 'Q';
 
 function renderBacktest(D) {
-  const { rows, median, mean, mae } = backtestFundingRate(D);
+  const stats = backtestFundingRate(D);
+  const { rows, median, mean, mae } = stats;
   if (!rows.length) return '<p>당사 발행어음 실효금리와 기준금리를 함께 확인할 수 있는 분기가 없습니다.</p>';
   const w = 640, h = 186, left = 41, right = 14, top = 12, bottom = 31;
   const ceiling = Math.max(1, Math.ceil(Math.max(...rows.map(r => Math.max(r.actual, r.estimate)))));
@@ -174,10 +252,11 @@ function renderBacktest(D) {
       <polyline points="${series('actual')}" fill="none" stroke="#004ea2" stroke-width="3"/>
     </svg>
     <p>분기별 모형 오차의 절댓값은 평균 <b>${fmt(mae)}bp</b>였습니다. 차환이 늦게 반영되거나 특판 비중이 커지면 실제 비용은 기준선에서 벗어납니다.</p>
+    ${renderGapHistory(stats)}
     <details class="rr-disclosure"><summary>분기별 실측치와 산식 보기</summary>
-      <p>한국투자증권 별도 기준. FISIS 분기 이자비용(SF321 A27) ÷ 전·기말 발행어음 평균잔액(SF325 A13) × 400으로 연환산했습니다. 한국은행 기준금리는 변경일부터 분기 말까지 달력 일수로 가중했습니다. 가산폭은 실제 금리에서 기준금리를 뺀 값이며, 특정 만기 고시금리와는 다를 수 있습니다.</p>
-      <div class="table-wrap"><table class="data-table"><caption class="sr-only">한국투자증권 분기 실효조달금리 백테스트</caption><thead><tr><th>분기</th><th>실제 조달금리</th><th>평균 기준금리</th><th>기준금리 +30bp</th><th>실제 가산폭</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><th scope="row">${quarterLabel(r.quarter)}</th><td>${fmt(r.actual)}%</td><td>${fmt(r.policy)}%</td><td>${fmt(r.estimate)}%</td><td>${signed(r.spread)}bp</td></tr>`).join('')}</tbody></table></div>
+      <p>한국투자증권 별도 기준입니다. 포털 10년 원천표의 발행어음 실효금리를 사용했습니다. 원천표 산식은 분기 이자비용(SF321 A27)을 전·기말 평균잔액(SF325 A13+A11)으로 나누고 400을 곱해 연환산합니다. 한국은행 기준금리는 변경일부터 분기 말까지 달력 일수로 가중했습니다. 가산폭은 실제 금리에서 기준금리를 뺀 값이며, 특정 만기 고시금리와는 다를 수 있습니다.</p>
+      <div class="table-wrap"><table class="data-table"><caption class="sr-only">한국투자증권 분기 실효조달금리 백테스트</caption><thead><tr><th>분기</th><th>기준금리 결정</th><th>실제 조달금리</th><th>평균 기준금리</th><th>기준금리 +30bp</th><th>실제 가산폭</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><th scope="row">${quarterLabel(r.quarter)}</th><td>${r.phase}</td><td>${fmt(r.actual)}%</td><td>${fmt(r.policy)}%</td><td>${fmt(r.estimate)}%</td><td>${signed(r.spread)}bp</td></tr>`).join('')}</tbody></table></div>
       <p class="rr-source"><a href="#ib-funding">9사 조달금리 원천표</a> · <a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리 변경 이력</a></p>
     </details>
   </article>`;
@@ -258,37 +337,200 @@ function renderLiquidityBasis() {
   <p class="rr-emphasis"><b>제안은 총 10% 유지입니다.</b> 수시물 대비 최소 7%는 당일 지급 가능한 원화 현금성자산으로 두고, 나머지 최대 3%p에 한해 적격 외화국채의 인정액을 채웁니다. 외화국채가 부족하면 차액도 원화로 보유합니다. 이때 7%는 제안한 원화 하한입니다. 당일 유출 스트레스가 더 크면 원화 하한을 더 높게 잡습니다.</p>`;
 }
 
-function renderFundingEffect(s) {
-  return `<h3>기간물 차환분을 수시물로 바꾸면</h3>
-    <p>발행어음 ${fmt(s.totalTril,1)}조 원 중 수시물 비중을 50%에서 ${fmt(s.targetDem,1)}%로 높이면 <b>${fmt(s.shiftedTril,2)}조 원</b>의 조달금리가 바뀝니다. 기존 기간물은 만기에 교체하고 수시 금리는 동일하다고 가정했습니다.</p>
-    <div class="table-wrap"><table class="data-table"><caption>동일 잔액을 1년 유지한 경우 · 세전</caption>
-    <thead><tr><th>대체할 기간물</th><th>수시물과 금리차</th><th>전체 조달금리 하락폭</th><th>연 이자비용 절감</th></tr></thead>
-    <tbody><tr><th scope="row">기존 만기 구성 비례</th><td>${fmt((weightedTermRatePct-demandRatePct)*100,1)}bp</td><td><b>${fmt(s.weightedSavingBp,1)}bp</b></td><td><b>${fmt(s.grossWeightedEok,1)}억 원</b></td></tr>
-    <tr><th scope="row">1년물 우선 차환</th><td>${fmt((oneYearRatePct-demandRatePct)*100,0)}bp</td><td><b>${fmt(s.oneYearSavingBp,1)}bp</b></td><td><b>${fmt(s.grossOneYrEok,1)}억 원</b></td></tr></tbody></table></div>
-    <p>수시물 증가분에 필요한 현금성자산도 늘어납니다. 기존 10%를 전부 원화로 채우는 경우의 추가 보유비용을 연 100bp로 가정하면 <b>${fmt(s.extraCashDragEok,1)}억 원</b>입니다. 이를 차감한 조달구성 변경 효과는 연 <b>${fmt(s.netShiftWeightedEok,1)}억~${fmt(s.netShiftOneYrEok,1)}억 원</b>입니다.</p>`;
+const sourceLink = (url, label) => `<a href="${url.replaceAll('&','&amp;')}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const compact = n => fmt(n, Number.isInteger(+n.toFixed(1)) ? 0 : 1);
+const delta = n => Math.abs(n) < 1e-7 ? '0' : (n < 0 ? '−' : '+') + compact(Math.abs(n));
+const tone = n => n < -1e-7 ? 'rr-loss' : n > 1e-7 ? 'rr-gain' : '';
+
+function renderBankGap(bank) {
+  const [sep, oct] = bank.periods.map(r => ({ ...r, gap: Math.round((r.businessLoanPct - r.savingPct)*100) }));
+  const diff = key => Math.round((oct[key] - sep[key])*100);
+  return `<article class="rr-inset rr-evidence" id="rr-bank-gap">
+    <h3>기업대출금리가 올라도 수신금리가 더 오르면 금리차는 줄어듭니다</h3>
+    <p>${bank.basis} · 9월에서 10월 사이 기업대출금리는 ${diff('businessLoanPct')}bp, 저축성수신금리는 ${diff('savingPct')}bp 올랐습니다.</p>
+    <div class="rr-gap-chart">
+      ${[sep,oct].map(r=>`<div class="rr-gap-row">
+        <b>${r.month}</b><div><span>기업대출 ${fmt(r.businessLoanPct)}% − 저축성수신 ${fmt(r.savingPct)}%</span>
+        <div class="rr-spark" aria-hidden="true"><i style="width:${r.gap / Math.max(sep.gap,oct.gap) * 100}%"></i></div></div><strong>${r.gap}bp</strong>
+      </div>`).join('')}
+      <div class="rr-bank-change"><b>${delta(oct.gap-sep.gap)}bp</b><span>한 달간 금리차 변화</span></div>
+    </div>
+    <p class="rr-evidence-note">위의 대출 잔액은 은행 자금이 어디로 향했는지 보여줍니다. 이 금리차는 새로 취급한 두 상품군의 단순 비교입니다. 만기와 고객 구성이 달라 당사 NIM이나 정책자금의 영향은 별도로 확인해야 합니다.</p>
+    <p class="rr-source">${sourceLink(bank.url,'한국은행 · 2026년 10월 금융기관 가중평균금리')}</p>
+  </article>`;
 }
 
-export function renderSimSummaryHtml(s) {
-  const krwPct = RATE_RESPONSE_DEFAULTS.bufferTotalPct - s.fxCap;
-  return `<div class="rr-money-flow" aria-label="외화국채로 대체할 수 있는 금액">
+function renderGapHistory({ rows, phases, recentMedian, withinTen }) {
+  return `<div class="rr-regimes" id="rr-phase-analysis">
+    <h4>금리 결정에 따라 가산폭이 어떻게 달랐을까?</h4>
+    <p>분기 말 기준금리를 직전 분기 말과 비교했습니다. 막대는 각 구간의 조달금리 가산폭 중앙값입니다.</p>
+    <div class="rr-phase-bars">${phases.filter(p=>p.count).map(p=>`<div><span>${p.phase} · ${p.count}개 분기</span>
+      <strong>${signed(p.median)}bp</strong><div class="rr-spark" aria-hidden="true"><i style="width:${Math.max(0,p.median)/Math.max(1,...phases.map(x=>x.median))*100}%"></i></div></div>`).join('')}</div>
+    <p>최근 ${Math.min(8,rows.length)}개 분기 중앙값은 <b>${signed(recentMedian)}bp</b>입니다. 전체 ${rows.length}개 분기 중 <b>${withinTen}개</b>에서 실제 조달금리가 ‘기준금리 +30bp’와 10bp 이내로 일치했습니다. 금리 인하기에도 기존 고금리 약정이 만기까지 남아 가산폭이 커질 수 있습니다.</p>
+  </div>`;
+}
+
+function termRows(s, retail) {
+  const rows = transitionByTerm(s,retail);
+  const low = Math.min(0, ...rows.map(r=>r.net)), high = Math.max(0, ...rows.map(r=>r.net));
+  const width = high - low || 1;
+  return rows.map((row, i) => `<button type="button" class="rr-term-row" data-rr-term="${i}" aria-pressed="${s.selectedTerm===i}" aria-controls="rr-choice rr-sim-output">
+    <span>${row.days}</span><span>${fmt(row.ratePct)}%</span><span>${row.gapBp}bp</span>
+    <span class="rr-diverging" aria-hidden="true"><i style="left:${-low*100/width}%"></i><b class="${tone(row.net)}" style="left:${100*(Math.min(0,row.net)-low)/width}%;width:${Math.abs(row.net)*100/width}%"></b></span>
+    <strong class="${tone(row.net)}">${delta(row.net)}억</strong></button>`).join('');
+}
+
+function fundingBasis(s, retail) {
+  const chosen = retail && s.selectedTerm >= 0 ? transitionByTerm(s,retail)[s.selectedTerm] : null;
+  return chosen ? { label:'한국투자증권 개인 ' + chosen.days, ...chosen } : {
+    label:'선발 4사 · 업권 만기 가중', gapBp:(weightedTermRatePct-demandRatePct)*100,
+    gross:s.grossWeightedEok, net:s.netShiftWeightedEok, afterCash:s.grossWeightedEok-s.extraCashDragEok
+  };
+}
+
+function renderChoice(s, retail) {
+  const basis=fundingBasis(s, retail);
+  const breakEven = basis.breakEvenBp ?? (basis.afterCash > 0 && s.premiumBalanceTril > 0 ? basis.afterCash / s.premiumBalanceTril : null);
+  return `<div class="rr-choice-line"><span>${basis.label}</span><strong>연 ${delta(basis.net)}억 원</strong></div>
+    <p>연 이자 절감 ${compact(basis.gross)}억 − 추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 − 우대금리 비용 ${compact(s.premiumCostEok)}억</p>
+    <p>${breakEven !== null ? `우대금리가 적용되는 평잔 ${fmt(s.premiumBalanceTril)}조 원에 <b>약 ${fmt(breakEven,1)}bp</b>를 더 주면 전환 이익이 사라집니다.` : basis.afterCash <= 0 ? '우대금리를 지급하기 전에도 전환으로 남는 이익이 없습니다.' : '우대금리가 적용되는 평잔이 0원입니다.'} 법정 비율을 맞추기 위해 단기자산을 더 확보해야 한다면 그 비용도 차감해야 합니다.</p>`;
+}
+
+function renderTermAnalysis(s, retail) {
+  const last=retail.terms.at(-1);
+  const gapBefore=Math.round((last.previousPct-retail.previousDemandPct)*100);
+  const gapAfter=Math.round((last.ratePct-retail.demandPct)*100);
+  return `<article class="rr-inset rr-evidence" id="rr-kis-terms">
+    <h3>개인 수시물과 7~90일 약정물은 금리가 같습니다</h3>
+    <p>한국투자증권 개인 고시금리 · ${retail.effectiveDate.replaceAll('-','.')} 적용. 만기 자금 전액을 같은 기간물로 다시 받을 때와 수시물로 돌릴 때를 비교합니다.</p>
+    <div class="rr-reprice">
+      <div><span>수시 · CMA</span><b>${fmt(retail.previousDemandPct)}% → ${fmt(retail.demandPct)}%</b><small>${delta(Math.round((retail.demandPct-retail.previousDemandPct)*100))}bp</small></div>
+      <div><span>1년 약정</span><b>${fmt(last.previousPct)}% → ${fmt(last.ratePct)}%</b><small>${delta(Math.round((last.ratePct-last.previousPct)*100))}bp</small></div>
+      <div><span>1년물과 수시물의 금리차</span><b>${gapBefore}bp → ${gapAfter}bp</b><small>${delta(gapAfter-gapBefore)}bp</small></div>
+    </div>
+    <div class="rr-sim-controls" aria-label="기간물 전환 가정">
+      <label>발행어음 <input type="number" id="rr-term-total" min="1" max="100" step="0.01" value="${s.totalTril}">조 원</label>
+      <label>수시물 50%에서 <input type="number" id="rr-term-dem" min="50" max="80" step="1" value="${s.targetDem}">%로</label>
+      <button class="btn" type="button" data-rr-reset>기본 예시 복원</button>
+    </div>
+    <p id="rr-term-caption">${termCaption(s)}</p>
+    <div class="rr-terms" role="group" aria-label="전환 대상 만기 선택">
+      <div class="rr-term-row rr-labels" aria-hidden="true"><span>약정 기간</span><span>금리</span><span>금리차</span><span>손익 비교</span><span>연간 손익</span></div>
+      <div id="rr-term-rows">${termRows(s,retail)}</div>
+    </div>
+    <p class="rr-source">약정 기간을 선택하면 아래 손익과 STEP 07이 함께 바뀝니다. <button type="button" data-rr-term="-1" class="rr-reference" aria-pressed="true">업권 가중 예시로 보기</button></p>
+    <div id="rr-choice" class="rr-choice" aria-live="polite">${renderChoice(s,retail)}</div>
+    <details class="rr-disclosure" id="rr-premium"><summary>기존 고객에게도 우대금리를 더 주면 얼마가 들까?</summary>
+      <p>금리 조정 시 CMA는 시행일부터, 일반 수시물·기간물은 신규 입금분부터 적용합니다. 아래에는 수시물 유치를 위해 추가로 지급할 금리와 그 금리가 실제로 적용될 평잔만 넣습니다. 공통 기준금리 인상분은 제외합니다.</p>
+      <div class="rr-sim-controls">
+        <label>우대 적용 평잔 <input id="rr-premium-book" type="number" min="0" max="${s.targetDemandTril}" step="0.01" value="${s.premiumBalanceTril}">조 원</label>
+        <label>추가 우대금리 <input id="rr-premium-bp" type="number" min="0" max="200" step="1" value="${s.premiumBp}">bp</label>
+      </div>
+      <div id="rr-premium-impact">${premiumImpact(s,retail)}</div>
+    </details>
+    <p class="rr-evidence-note"><b>만기 선택의 조건</b> 장기 약정물을 수시물로 바꾸면 고객이 더 일찍 인출할 수 있습니다. 전환 전후의 1개월·3개월 상환액과 같은 기간 만기도래 자산을 비교해 두 기간의 유동성비율이 각각 100% 이상인지 확인합니다.</p>
+    <p class="rr-source">${sourceLink(retail.url,'한국투자증권 · 퍼스트 원화 발행어음 수익률 조정 안내')}</p>
+  </article>`;
+}
+
+function termCaption(s) {
+  return `<b>${fmt(s.shiftedTril)}조 원</b>을 각 만기에서 수시물로 옮긴 경우의 세전 손익입니다. 금리와 평잔은 1년간 유지합니다. 증가분의 10%인 원화 ${compact(s.shiftedTril*1000)}억 원의 보유비용은 연 ${RATE_RESPONSE_DEFAULTS.cashDragBp}bp로 가정했습니다.`;
+}
+
+function premiumImpact(s,retail) {
+  const example=transitionByTerm(s,retail)[1];
+  return `<p>추가 비용은 연 <b>${compact(s.premiumCostEok)}억 원</b>입니다. 우대 적용 평잔은 수시물 잔액 ${fmt(s.targetDemandTril)}조 원 이내로 제한합니다.</p>
+  <div class="rr-premium-grid">${[5,10,15,20].map(bp=>`<div><span>+${bp}bp</span><b>${compact(s.premiumBalanceTril*bp)}억 원</b></div>`).join('')}</div>
+  <p>91~180일물 전환 효과는 우대 전 연 ${delta(example.afterCash)}억 원, 입력한 우대금리를 반영하면 연 ${delta(example.net)}억 원입니다.</p>`;
+}
+
+function renderFundingEffect(s) {
+  return `<h3>시장 평균을 적용한 참고 시나리오</h3>
+    <p>기간물 ${fmt(s.shiftedTril)}조 원을 교체한다고 가정합니다. 아래 금액은 추가 원화 보유비용과 우대금리를 차감하기 전의 연간 이자 절감액입니다.</p>
+    <div class="table-wrap"><table class="data-table"><caption>선발 4사 · 2026.11.13 고시금리 기준</caption>
+    <thead><tr><th scope="col">대체 대상</th><th scope="col">금리차</th><th scope="col">전체 원가 하락</th><th scope="col">절감액</th></tr></thead>
+    <tbody><tr><th scope="row">만기 가중</th><td>${fmt((weightedTermRatePct-demandRatePct)*100,1)}bp</td><td>${fmt(s.weightedSavingBp,1)}bp</td><td>${compact(s.grossWeightedEok)}억</td></tr>
+    <tr><th scope="row">1년물</th><td>${fmt((oneYearRatePct-demandRatePct)*100,0)}bp</td><td>${fmt(s.oneYearSavingBp,1)}bp</td><td>${compact(s.grossOneYrEok)}억</td></tr></tbody></table></div>
+    <p>추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 원과 우대금리 비용 ${compact(s.premiumCostEok)}억 원을 차감하면 만기 가중 예시는 연 ${delta(s.netShiftWeightedEok)}억 원, 1년물 예시는 연 ${delta(s.netShiftOneYrEok)}억 원입니다.</p>`;
+}
+
+export function renderSimSummaryHtml(s, retail) {
+  const d=RATE_RESPONSE_DEFAULTS;
+  const basis = fundingBasis(s, retail);
+  const liquidity = assessLiquidity(s);
+  const combined = basis.net + s.fxAddonEok;
+  const cashReleased = s.initialKrwEok - s.krwFloorEok;
+  const sameSpreadGain = cashReleased * s.pickupBp / 10000;
+  const sameSpreadNet = basis.gross - s.premiumCostEok + sameSpreadGain;
+  return `<div class="rr-money-flow" aria-label="외화국채 인정액 계산">
     <div><span>발행어음 잔액</span><b>${fmt(s.totalTril,1)}조 원</b></div>
-    <div><span>수시물 ${fmt(s.targetDem,1)}%</span><b>${fmt(s.targetDemandTril,2)}조 원</b></div>
-    <div><span>수시물의 1%p</span><b>${fmt(s.onePctEok,0)}억 원</b></div>
-    <div><span>외화국채 ${fmt(s.fxCap,1)}%p 인정액</span><b id="rr-fx-amount">${fmt(s.fxRecognizedEok,0)}억 원</b></div>
+    <div><span>수시물 ${compact(s.targetDem)}%</span><b>${fmt(s.targetDemandTril)}조 원</b></div>
+    <div><span>수시물의 1%p</span><b>${compact(s.onePctEok)}억 원</b></div>
+    <div><span>외화국채 ${compact(s.fxCap)}%p 인정액</span><b id="rr-fx-amount">${compact(s.fxRecognizedEok)}억 원</b></div>
   </div>
-  <figure class="rr-buffer-figure"><figcaption>내부 유동성 완충자산 합계 ${fmt(s.totalBufferEok/10000,2)}조 원 · 수시물의 10%</figcaption>
-    <div class="rr-buffer-meter" role="img" aria-label="원화 현금성 ${fmt(krwPct,1)}%, 외화국채 ${fmt(s.fxCap,1)}%"><i style="width:${krwPct*10}%"></i><i style="width:${s.fxCap*10}%"></i></div>
-    <p>원화 현금성 <b>${fmt(krwPct,1)}% · ${fmt(s.krwFloorEok,0)}억 원</b>　외화국채 <b>${fmt(s.fxCap,1)}% · ${fmt(s.fxRecognizedEok,0)}억 원</b></p>
+  <figure class="rr-buffer-figure"><figcaption>완충자산 합계 ${compact(s.totalBufferEok)}억 원 · 수시물의 10%</figcaption>
+    <div class="rr-buffer-meter" aria-hidden="true"><i style="width:${100-s.fxCap*10}%"></i><i style="width:${s.fxCap*10}%"></i></div>
+    <p>당일 원화 ${compact(d.bufferTotalPct-s.fxCap)}% · ${compact(s.krwFloorEok)}억 원　후속 보충용 외화국채 ${compact(s.fxCap)}% · ${compact(s.fxRecognizedEok)}억 원</p>
   </figure>
-  <div class="rr-grid2 rr-effects">
-    <section><h3>조달 쪽 · 기간물 이자비용 절감</h3><strong>${fmt(s.grossWeightedEok,1)}억~${fmt(s.grossOneYrEok,1)}억 원 / 년</strong><p>전체 발행어음 원가가 ${fmt(s.weightedSavingBp,1)}~${fmt(s.oneYearSavingBp,1)}bp 낮아집니다. 기간물의 실제 차환 순서에 따라 달라집니다.</p></section>
-    <section><h3>운용 쪽 · 현금 대비 외화국채 추가수익</h3><strong id="rr-fx-income">연 ${fmt(s.fxAddonEok,1)}억 원</strong><p>${fmt(s.fxRecognizedEok,0)}억 원 × 현금 대비 순수익률 ${fmt(s.pickupBp/100,2)}%(${fmt(s.pickupBp,0)}bp). 순수익률은 환헤지·거래비용과 기존 현금 이자를 반영한 시나리오입니다.</p></section>
+  <h3>외화국채 인정 효과 <span id="rr-fx-income">연 ${compact(s.fxAddonEok)}억 원</span>은 어디서 생길까?</h3>
+  <p>기존 수시물 ${fmt(s.initialDemandTril)}조 원에 대한 인정 효과와, 수시물을 늘려 추가로 인정받는 금액의 효과를 구분했습니다.</p>
+  <div class="rr-contributions">
+    <div><span>수시물 전환 손익</span><strong>${delta(basis.net)}억 원</strong><small>이자 절감액에서 추가 원화 보유비용과 우대 이자를 차감</small></div>
+    <div><span>외화국채 인정만</span><strong>${delta(s.baseFxEok)}억 원</strong><small>기존 ${fmt(s.initialDemandTril)}조 × ${compact(s.fxCap)}% × ${fmt(s.pickupBp/100)}%</small></div>
+    <div><span>두 조치를 병행한 추가분</span><strong>${delta(s.extraFxEok)}억 원</strong><small>증가분 ${fmt(s.shiftedTril)}조 × ${compact(s.fxCap)}% × ${fmt(s.pickupBp/100)}%</small></div>
   </div>
-  <div class="rr-total"><b>두 조치를 함께 적용한 연간 효과</b><strong id="rr-combined">${fmt(s.combinedWeightedEok,1)}억~${fmt(s.combinedOneYrEok,1)}억 원</strong><p>조달 이자 절감 − 수시물 증가에 따른 원화 기준 추가 보유비용 ${fmt(s.extraCashDragEok,1)}억 원 + 외화국채 운용차익 ${fmt(s.fxAddonEok,1)}억 원. 비교 출발점은 수시물 50%, 완충자산 전액 원화입니다.</p></div>
-  <details class="rr-disclosure"><summary>연중 적용기간과 외화국채 인정액 계산</summary><p>운용차익은 전환 가능한 인정액을 기준으로 한 1년 평잔 예시입니다. 반년만 유지하면 연간 효과의 약 절반입니다. 시가 할인율을 5%로 두면 ${fmt(s.fxRecognizedEok,0)}억 원을 인정받는 데 필요한 시가는 ${fmt(s.fxMarketValueEok,0)}억 원입니다. 할인·담보 소요분의 별도 조달비용이 있으면 실제 손익에서 추가 차감합니다.</p></details>`;
+  <div class="rr-total">
+    <b>${basis.label} · 두 조치를 함께 적용한 연간 효과</b>
+    <strong id="rr-combined" aria-live="polite">${delta(combined)}억 원</strong>
+    <p>수시물 50% · 완충자산 전액 원화와 비교한 세전 예시입니다. 이자 절감액 ${compact(basis.gross)}억 원에서 원화 보유비용 ${compact(s.extraCashDragEok)}억 원과 우대금리 비용 ${compact(s.premiumCostEok)}억 원을 뺐습니다. 외화국채는 현금 대비 연 ${compact(s.pickupBp)}bp를 가정했습니다.</p>
+    ${s.selectedTerm < 0 ? `<p>선발 4사의 1년물만 교체할 경우 같은 가정에서 연 ${delta(s.combinedOneYrEok)}억 원입니다.</p>` : ''}
+    <p id="rr-before-stress">${liquidity.topUpEok > 1e-7 ? `STEP 08의 순유출 가정에서는 원화 ${compact(liquidity.topUpEok)}억 원이 부족합니다. 위 금액은 부족분을 보충하기 전의 값입니다.` : 'STEP 08에서 원화가 필요한 시점과 인출 규모를 확인하세요.'}</p>
+  </div>
+  <div class="rr-carry-check">
+    <h3>이미 보유한 외화국채를 인정받는 경우</h3>
+    <p>기존 국채에서 받는 이자는 그대로입니다. 새로 운용할 수 있는 원화를 기준으로 수익을 계산해야 합니다. 원화 보유비용과 재투자 순수익률을 모두 연 ${compact(s.pickupBp)}bp로 맞추면 다음과 같습니다.</p>
+    <p><b>원화 순여유액 ${delta(cashReleased)}억 원</b> × ${compact(s.pickupBp)}bp = 연 ${delta(sameSpreadGain)}억 원. 우대금리 차감 후 이자 절감액 ${compact(basis.gross-s.premiumCostEok)}억 원을 합치면 <b>연 ${delta(sameSpreadNet)}억 원</b>입니다. 위 합계와 따로 비교합니다.</p>
+  </div>`;
+}
+
+function renderStress(s) {
+  const result = assessLiquidity(s);
+  const diff = s.krwFloorEok-s.initialKrwEok;
+  const deficit = result.surplusEok < -1e-7;
+  const diffText = Math.abs(diff) < 1e-7 ? '같습니다' : `${compact(Math.abs(diff))}억 원 ${diff < 0 ? '줄어듭니다' : '늘어납니다'}`;
+  const stressLevels = [...new Set([5,6,7,8,10,s.stressPct])].sort((a,b)=>a-b);
+  const cashBar=(label,cash,other)=>`<div class="rr-cash-row"><span>${label}</span>
+      <span class="rr-cash-band" aria-hidden="true"><i style="width:${100*cash/s.totalBufferEok}%"></i><i style="width:${100*other/s.totalBufferEok}%"></i></span>
+      <strong>${compact(cash)}억 원</strong></div>`;
+  return `<figure class="rr-stress-figure">
+    <figcaption>수시물 ${fmt(s.initialDemandTril)}조 원 → ${fmt(s.targetDemandTril)}조 원 · 당일 지급 가능한 원화는 전환 전과 비교해 ${diffText}.</figcaption>
+    <div class="rr-cash-legend"><span>당일 원화</span><span>외화국채 인정액</span></div>
+    ${cashBar('전환 전 · 수시물 50%',s.initialKrwEok,0)}
+    ${cashBar(`수시물 ${compact(s.targetDem)}% · 전액 원화`,s.totalBufferEok,0)}
+    ${cashBar(`수시물 ${compact(s.targetDem)}% · 국채 ${compact(s.fxCap)}%p`,s.krwFloorEok,s.fxRecognizedEok)}
+  </figure>
+  <div class="rr-stress-result ${deficit ? 'is-short' : ''}" aria-live="polite">
+    <div><span>환전 전 순유출 ${compact(s.stressPct)}%</span><strong>${compact(result.dueEok)}억 원</strong></div>
+    <div><span>안전여유 반영 후 원화 ${deficit?'부족':'잔여'}</span><strong>${compact(Math.abs(result.surplusEok))}억 원</strong></div>
+    <div><span>외화국채 인정 가능 상한</span><strong>${fmt(Math.floor((result.maxFxPct + 1e-9)*100)/100,2)}%p</strong></div>
+  </div>
+  <p>${result.residualShortfallEok>1e-7 ?
+    `완충자산을 전액 원화로 보유해도 <b>${compact(result.residualShortfallEok)}억 원</b>이 부족합니다. 추가 원화 재원을 먼저 확보해야 합니다.` :
+    `${deficit ? `외화국채 인정액 중 <b>${compact(result.topUpEok)}억 원</b>을 원화로 대체해야 합니다.` : '현재 선택한 원화 규모로 가정한 순유출과 안전여유를 충당합니다.'} 인정 상한을 반영하면 외화국채 <b>${compact(result.usableFxEok)}억 원</b>을 인정할 수 있고, 현금 대비 운용 수익은 연 <b>${compact(result.feasibleIncomeEok)}억 원</b>입니다.`}</p>
+  <div class="table-wrap"><table class="data-table rr-sensitivity"><caption>원화 지급 민감도 · 단위 억 원, 외화국채 대금 입금 전</caption>
+    <thead><tr><th scope="col">누적 순유출률</th><th scope="col">필요 원화</th><th scope="col">잔여 또는 부족</th></tr></thead>
+    <tbody>${stressLevels.map(pct=>{
+      const a=assessLiquidity(s,pct);
+      return `<tr${pct===s.stressPct?' class="rr-selected"':''}><th scope="row">${compact(pct)}%${pct===s.stressPct?' · 선택':''}</th><td>${compact(a.dueEok)}</td><td class="${tone(a.surplusEok)}">${delta(a.surplusEok)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function haircutText(s) {
+  return `인정액 ${compact(s.fxRecognizedEok)}억 원을 확보하려면 시가 할인율 ${RATE_RESPONSE_DEFAULTS.haircutPct}% 기준 약 ${fmt(s.fxMarketValueEok,0)}억 원의 적격 외화국채가 필요합니다.`;
 }
 
 export function renderRateResponseReport(D) {
+  const evidence = D.rateResponseEvidence;
   const m = deriveMarketGroups(D);
   const sim = computeRateResponseSim();
 
@@ -317,7 +559,7 @@ export function renderRateResponseReport(D) {
     </div>
 
     <nav class="rr-step-nav" aria-label="스토리라인 단계 이동">
-      ${stepTitles.map((label, idx) => `<button type="button" class="rr-step-pill ${idx === 0 ? 'active' : ''}" data-rr-step="${idx}">${label}</button>`).join('')}
+      <div class="rr-pills">${stepTitles.map((label, idx) => `<button type="button" class="rr-step-pill ${idx === 0 ? 'active' : ''}" data-rr-step="${idx}">${label}</button>`).join('')}</div>
       <div class="rr-slide-pager" id="rr-slide-pager" hidden>
         <button type="button" class="btn" id="rr-prev">◀ 이전</button>
         <strong id="rr-slide-count">1 / ${stepTitles.length}</strong>
@@ -444,7 +686,7 @@ export function renderRateResponseReport(D) {
         <div class="rr-subcard">
           <div class="rr-subhead">
             <b>한국 명목 GDP 성장률 최근 4개 분기 추이 (한은 국민소득)</b>
-            <small class="muted">단위: 조 원(계절조정) · %</small>
+            <small class="muted">명목 GDP와 전기비는 계절조정, 전년비는 원계열</small>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -458,16 +700,17 @@ export function renderRateResponseReport(D) {
                 </tr>
               </thead>
               <tbody>
-                <tr><td>2025. 4Q</td><td class="rr-num">692.1조</td><td class="rr-num"><b>+6.0%</b></td><td class="rr-num">+3.9%</td><td class="rr-num">−0.2%</td></tr>
-                <tr><td>2026. 1Q</td><td class="rr-num">764.9조</td><td class="rr-num"><b>+17.1%</b></td><td class="rr-num rr-red"><b>+10.5%</b></td><td class="rr-num">+1.8%</td></tr>
-                <tr><td>2026. 2Q</td><td class="rr-num">834.9조</td><td class="rr-num"><b>+26.4%</b></td><td class="rr-num rr-red"><b>+9.2%</b></td><td class="rr-num">+0.6%</td></tr>
-                <tr class="rr-row-warn"><td><b>2026. 3Q (잠정)</b></td><td class="rr-num"><b>~867.5조</b></td><td class="rr-num rr-red"><b>+29.7%</b></td><td class="rr-num rr-teal"><b>+3.9% (둔화)</b></td><td class="rr-num"><b>+1.1%</b></td></tr>
+                ${evidence.gdp.quarters.map(row=>`<tr${row.quarter.includes('잠정')?' class="rr-row-warn"':''}>
+                  <th scope="row">${row.quarter}</th><td class="rr-num">${fmt(row.nominalSaTril,1)}조</td><td class="rr-num"><b>${signed(row.nominalYoy)}%</b></td>
+                  <td class="rr-num">${signed(row.nominalQoq)}%</td><td class="rr-num">${signed(row.realQoq)}%</td></tr>`).join('')}
               </tbody>
             </table>
           </div>
           <div class="callout" style="margin:12px 0 0">
-            <b>금리 Flat의 두 축</b>
-            <p>• <b>단기 상방(3.25%):</b> 반도체 수출단가 급등·물가(PPI +7.7% · CPI +2.8%)로 전년비 명목 성장률이 +29.7%에 달하며 한은이 '26.11.26 기준금리를 3.25%로 인상.<br>• <b>장기 상단 제한:</b> 반면 전기비(QoQ) 명목 성장률은 +10.5% ➔ +3.9%로 둔화되고 비IT 내수 부진·안전자산 선호가 겹쳐 장기 국고채 금리 상승은 막힘.</p>
+            <b>단기금리와 장기금리가 다르게 움직이는 조건</b>
+            <p>한국은행은 11월 26일 기준금리를 3.25%로 올렸습니다. 12월 9일 발표된 3분기 명목 GDP 증가율은 전년 동기 대비 29.7%로, 당시 경기 흐름을 사후에 확인하는 자료입니다.</p>
+            <p>전 분기 대비 명목 성장률은 1분기 10.5%에서 3분기 3.9%로 둔화했습니다. 시장이 호황의 지속성을 낮게 보거나 중장기 물가 안정을 예상하면 장기금리가 단기금리보다 덜 오를 수 있습니다.</p>
+            <p class="rr-source">${sourceLink(evidence.policy.decisionUrl,'한국은행 11.26 통화정책방향')} · ${sourceLink(evidence.gdp.url,'12.9 국민소득 잠정치')}</p>
           </div>
         </div>
       </div>
@@ -479,8 +722,8 @@ export function renderRateResponseReport(D) {
     <section class="panel rr-section" data-rr-panel="2" id="rr-sec-2">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">STEP 03 · 경쟁사 신규 등장과 수신 경쟁 (포털 2027년 시장 규모 예측 연동)</div>
-          <h2>2027년 어음 순증(+${fmt(m.noteDelta, 1)}조)의 ${fmt(m.late5SharePct, 0)}%가 후발·신규 5사 전망 물량이다</h2>
+          <div class="eyebrow">STEP 03 · 수신 경쟁과 특판 금리</div>
+          <h2>2026년 9월 말부터 2027년 말까지 15개월간 어음 순증의 ${fmt(m.late5SharePct, 1)}%를 후발 5사가 차지할 전망입니다</h2>
         </div>
         <span class="badge red">03 / 09</span>
       </div>
@@ -574,7 +817,7 @@ export function renderRateResponseReport(D) {
           </div>
           <div class="callout amber" style="margin:12px 0 0">
             <b>사업자 확대가 만드는 추가 조달 압력</b>
-            <p>포털 전망을 달성하려면 <b>후발·신규 5사의 발행어음이 합계 ${fmt(m.late5Delta, 2)}조 원 순증</b>해야 합니다. 같은 고객 자금을 두고 모집하면 경쟁사의 특판이 만기 차환 금리까지 끌어올릴 수 있습니다. 이 효과는 앞 단계의 기준금리 인상 시나리오와 별개입니다.</p>
+            <p>포털 전망을 달성하려면 <b>후발·신규 5사의 발행어음이 합계 ${fmt(m.late5Delta, 2)}조 원 순증</b>해야 합니다. 같은 고객 자금을 두고 모집하면 경쟁사의 특판이 만기 차환 금리까지 끌어올릴 수 있습니다. 여기에 기존 CMA 금리까지 올리면 신규 유치액보다 훨씬 넓은 잔액에 비용이 붙습니다. 예를 들어 연 10bp를 1,000억 원에만 더 주면 연 1억 원, 10조 원에 적용하면 연 100억 원입니다. STEP 06에서 적용 평잔을 바꿔 볼 수 있습니다.</p>
           </div>
         </div>
       </div>
@@ -589,8 +832,8 @@ export function renderRateResponseReport(D) {
     <section class="panel rr-section" data-rr-panel="3" id="rr-sec-3">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">STEP 04 · 운용 단 경쟁 심화 (20개 일반은행 원화대출 잔액 순증)</div>
-          <h2>은행 대출 잔액 순증의 78.4%가 법인에 집중됐다</h2>
+          <div class="eyebrow">STEP 04 · 기업여신 경쟁과 금리차</div>
+          <h2>2026년 상반기 일반은행 원화대출 잔액 순증의 78.4%가 법인에 집중됐습니다</h2>
         </div>
         <span class="badge amber">04 / 09</span>
       </div>
@@ -622,7 +865,7 @@ export function renderRateResponseReport(D) {
             <rect x="358" y="190" width="28" height="2" rx="1" fill="#f59e0b"/><text x="372" y="185" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">+0.3</text>
             <rect x="390" y="100" width="28" height="92" rx="2" fill="#c4362e"/><text x="404" y="93" font-size="10.5" font-weight="800" fill="#c4362e" text-anchor="middle">+32.6</text>
             <text x="372" y="224" font-size="10.5" font-weight="800" fill="#b91c1c" text-anchor="middle">★ '26.1H (반년)</text>
-            <text x="372" y="240" font-size="9.5" font-weight="800" fill="#b91c1c" text-anchor="middle">(법인비중 78.4%!)</text>
+            <text x="372" y="240" font-size="9.5" font-weight="800" fill="#b91c1c" text-anchor="middle">(법인 비중 78.4%)</text>
           </svg>
           <p class="muted" style="font-size:11.5px;margin-top:6px">* 모든 연도에서 <b>법인기업 수치는 개인사업자(소호)를 100% 제외한 순수 법인(대기업+중소법인)</b> 기준입니다.</p>
         </div>
@@ -658,19 +901,20 @@ export function renderRateResponseReport(D) {
                   <td class="rr-num"><b>+17.4조</b><br><small>(26.2%)</small></td>
                 </tr>
                 <tr class="rr-row-warn">
-                  <td><b>★ 2026.1H 신규분</b></td>
+                  <td><b>2026.1H 잔액 순증</b></td>
                   <td class="rr-num"><b>+41.6조</b><br><small>(100%)</small></td>
                   <td class="rr-num"><b>+8.7조</b><br><small>(20.8% ↓)</small></td>
                   <td class="rr-num"><b>+0.3조</b><br><small>(0.8% 동결)</small></td>
-                  <td class="rr-num rr-red"><b>+32.6조</b><br><small><b>(78.4% 집중!)</b></small></td>
-                  <td class="rr-num rr-red"><b>+21.8조</b><br><small><b>(52.5%!)</b></small></td>
+                  <td class="rr-num rr-red"><b>+32.6조</b><br><small><b>(78.4%)</b></small></td>
+                  <td class="rr-num rr-red"><b>+21.8조</b><br><small><b>(52.5%)</b></small></td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="muted" style="font-size:11.3px;margin-top:8px">③ 법인 대출은 기업자금대출에서 개인사업자대출을 뺀 잔액입니다. 대기업과 중소법인을 합산했습니다.</p>
+          <p class="muted" style="font-size:11.3px;margin-top:8px">법인 대출은 기업자금대출에서 개인사업자대출을 뺀 잔액입니다. 78.4%는 잔액 순증 41.6조 원 중 법인 순증 32.6조 원의 비중입니다. 연간과 반기의 기간 차이에 유의하세요.</p>
         </div>
       </div>
+      ${renderBankGap(evidence.bankRates)}
       ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
     </section>
 
@@ -690,130 +934,228 @@ export function renderRateResponseReport(D) {
     </section>
 
     <section class="panel rr-section" data-rr-panel="5" id="rr-sec-5">
-      <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2>수시물 비중이 높아지면 전체 조달금리는 얼마나 낮아질까?</h2></div><span class="badge green">06 / 09</span></div>
-      <div class="rr-grid2">
-        <article class="rr-inset"><h3>발행어음 고시금리의 만기 차이</h3>
-          <p>2026년 11월 13일 선발 4사 평균입니다. 당시 1년 약정금리와 수시물의 차이는 120bp였습니다.</p>
-          <div class="rr-quote-chart" role="img" aria-label="수시 2.80%, 3개월 3.15%, 6개월 3.55%, 1년 4.00%">
-          ${[['수시',2.80],['3개월',3.15],['6개월',3.55],['1년',4.00]].map(([tenor,rate])=>`<div><span>${tenor}</span><i style="width:${rate/4*100}%"></i><b>${fmt(rate)}%</b></div>`).join('')}
-          </div>
-          <p>기존 만기 구성에 비례해 줄일 때는 기간물 가중금리 3.63%를 적용합니다. 1~3개월 구간 대표금리 3.00%, 3~6개월 3.55%, 6~12개월 4.00%에 업권 만기 비중 9.6·16.7·20.0을 정규화해 가중한 예시입니다.</p>
-          <p class="rr-source"><a href="#funding">단기 수익률곡선과 업권 만기 분포</a></p>
-        </article>
-        <article class="rr-inset" id="rr-demand-effect">${renderFundingEffect(sim)}</article>
-      </div>
+      <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2>어떤 기간물을 수시물로 바꾸면 조달비가 줄어들까?</h2></div><span class="badge green">06 / 09</span></div>
+      ${renderTermAnalysis(sim, evidence.kisRetail)}
+      <details class="rr-disclosure" id="rr-market-compare"><summary>선발 4사 기준으로 비교하기 · 만기 가중과 1년물</summary>
+        <div class="rr-grid2">
+          <article class="rr-inset"><h3>선발 4사 평균 · 2026년 11월 13일</h3>
+            <div class="rr-quote-chart" role="img" aria-label="수시 2.80%, 3개월 3.15%, 6개월 3.55%, 1년 4.00%">
+            ${[['수시',2.80],['3개월',3.15],['6개월',3.55],['1년',4.00]].map(([tenor,rate])=>`<div><span>${tenor}</span><i style="width:${rate/4*100}%"></i><b>${fmt(rate)}%</b></div>`).join('')}
+            </div>
+            <p>1~3개월 3.00%, 3~6개월 3.55%, 6~12개월 4.00%에 업권 만기 비중 9.6·16.7·20.0을 가중한 연 ${fmt(weightedTermRatePct)}%입니다. 비중은 2026년 1분기 업권 잔액에서 1개월 이하를 제외한 값입니다.</p>
+            <p class="rr-source"><a href="#funding">단기 수익률곡선과 업권 만기 분포</a></p>
+          </article>
+          <article class="rr-inset" id="rr-demand-effect">${renderFundingEffect(sim)}</article>
+        </div>
+      </details>
     </section>
     <section class="panel rr-section" data-rr-panel="6" id="rr-sec-6">
       <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2>수시물의 10%를 지키면서 외화국채를 어디까지 인정할까?</h2></div><span class="badge green">07 / 09</span></div>
       ${renderLiquidityBasis()}
-      <h3 class="rr-sim-title">25조 원 규모의 예시로 보는 손익</h3>
-      <p>아래 잔액과 금리차는 시나리오 입력값입니다. 수시물 비중을 바꾸면 앞 단계의 조달비와 아래의 운용차익이 함께 바뀝니다.</p>
+      <h3 class="rr-sim-title">수시물 확대와 외화국채 인정의 효과를 따로 계산해 보세요</h3>
+      <p>STEP 06에서 고른 만기와 우대금리를 적용합니다. 잔액과 수시물 비중은 양쪽에서 함께 바뀝니다.</p>
       <div class="rr-sim-controls" aria-label="발행어음 조달·운용 시뮬레이션 입력">
         <label>발행어음 잔액 <input type="number" id="rr-note-total" min="1" max="100" step="0.01" value="${sim.totalTril}">조 원</label>
         <label>목표 수시물 비중 <input type="number" id="rr-target-dem" min="50" max="80" step="1" value="${sim.targetDem}">%</label>
-        <label>외화국채 인정분 <input type="number" id="rr-fx-cap" min="0" max="3" step="0.5" value="${sim.fxCap}">%p</label>
+        <label>외화국채 인정분 <input type="number" id="rr-fx-cap" min="0" max="3" step="0.1" value="${sim.fxCap}">%p</label>
         <label>현금 대비 연 순수익률 <input type="number" id="rr-fx-pickup" min="0" max="600" step="10" value="${sim.pickupBp}">bp</label>
-        <button type="button" class="btn" id="rr-sim-reset">기본 예시 복원</button>
+        <button type="button" class="btn" id="rr-sim-reset" data-rr-reset>기본 예시 복원</button>
       </div>
-      <div id="rr-sim-output">${renderSimSummaryHtml(sim)}</div>
+      <div id="rr-sim-output">${renderSimSummaryHtml(sim,evidence.kisRetail)}</div>
+      <details class="rr-disclosure"><summary>손익 가정과 외화국채 필요 시가</summary>
+        <p>원화 완충자산을 추가로 쌓는 기회비용은 연 100bp로 고정했습니다. 외화국채를 새로 매입하는 예시의 순수익률은 환헤지와 거래 비용, 기존 현금에서 받던 이자를 반영한 금리차입니다. 두 금리차는 서로 다른 운용 기회를 가정하므로 실제 집행 시 같은 기준으로도 비교합니다.</p>
+        <p id="rr-haircut">${haircutText(sim)}</p>
+        <p>1년간 평잔을 유지한 세전 금액입니다. 적용 기간이 반년이면 효과도 약 절반입니다. 시가 할인분 조달비용과 추가 담보비용이 있다면 따로 차감합니다.</p>
+      </details>
     </section>
     <section class="panel rr-section" data-rr-panel="7" id="rr-sec-7">
-      <div class="panel-head"><div><div class="eyebrow">STEP 08 · 인출 시점별 대응</div><h2>오늘 인출할 자금과 그다음 날 보충할 자금을 구분한다</h2></div><span class="badge blue">08 / 09</span></div>
+      <div class="panel-head"><div><div class="eyebrow">STEP 08 · 인출 시점별 대응</div><h2>외화국채를 원화로 바꾸기 전까지 고객에게 지급할 수 있을까?</h2></div><span class="badge green">08 / 09</span></div>
+      <p>환전 대금이 들어오기 직전까지 가장 많이 빠져나간 순액을 수시물 잔액으로 나눕니다. 기본 8%는 지급 여력을 살펴보기 위한 가상 상황입니다. 당사 실측치나 내부 한도를 뜻하지 않습니다.</p>
+      <article class="rr-inset rr-evidence" id="rr-stress">
+        <h3>예상 인출액에서 원화 하한과 외화국채 한도를 역산합니다</h3>
+        <div class="rr-sim-controls">
+          <label>누적 순유출률 <input type="number" id="rr-outflow" min="0" max="100" step="0.1" value="${sim.stressPct}">%</label>
+          <button type="button" class="btn" data-rr-reset>기본 예시 복원</button>
+        </div>
+        <details class="rr-disclosure"><summary>다른 원화 지급재원과 안전여유 반영</summary>
+          <div class="rr-sim-controls">
+            <label>별도 지급재원 <input type="number" id="rr-other-krw" min="0" max="1000000" step="1" value="0">억 원</label>
+            <label>안전여유 <input type="number" id="rr-safety" min="0" max="1000000" step="1" value="0">억 원</label>
+          </div>
+          <p>원화 완충자산과 중복되지 않고 인출 시점 전에 확실히 쓸 수 있는 자금만 더합니다. 증거금 등 유출액에 이미 포함한 항목은 안전여유에서 제외합니다.</p>
+        </details>
+        <div id="rr-stress-output">${renderStress(sim)}</div>
+        <details class="rr-disclosure"><summary>잔여 원화와 인정 한도 계산 방법</summary>
+          <p>잔여 원화 = 당일 원화 + 별도 지급재원 − 누적 순유출액 − 안전여유. 필요한 원화는 수시물의 최소 7%로 두며, 순유출과 안전여유의 합에서 별도 지급재원을 뺀 금액이 이보다 크면 그만큼 더 보유합니다.</p>
+          <p>수시물의 10%에서 필요한 원화를 뺀 금액을 외화국채 인정 상한으로 둡니다. 하한은 0, 상한은 3%p입니다. 인정 가능 비중은 소수 둘째 자리까지 내림으로 표시합니다. 실제 인정액은 시가 할인 후 적격 국채 보유액으로도 제한합니다.</p>
+        </details>
+      </article>
+      <h3 class="rr-sim-title">실제 한도를 정하기 전에 확인할 자료</h3>
       <div class="rr-steps-stack">
-        <div class="rr-step-item"><div><small>당일 지급</small><strong>원화 현금성자산</strong></div><p>최소 7%를 당일 지급 가능한 원화 현금·예치금으로 확보합니다. 고객군별 일중·일간 최대 순유출, 거액 법인 고객의 동시 인출, 결제 마감 후 지급 수요와 대조합니다. 당일 예상 유출이 하한을 넘으면 필요한 만큼 원화 비중을 높입니다.</p></div>
-        <div class="rr-step-item is-teal"><div><small>후속 보충</small><strong>적격 외화국채 최대 3%p</strong></div><p>담보로 제공하지 않은 유동성 높은 단기 국채 중 환헤지와 매각·레포·환전 경로가 확보된 물량에 한합니다. 시차·양국 휴일·증거금을 반영해 T+1~2 영업일에 원화를 받을 수 있는지 확인하고, 원화 환산 시가에 할인율을 적용합니다. 당일 지급 가능액에는 합산하지 않습니다.</p></div>
-        <div class="rr-step-item is-gold"><div><small>스트레스 점검</small><strong>원화 비중 복원</strong></div><p>손익과 함께 실제 순유출액 및 현금화 소요시간을 시범 운용에서 기록합니다. 환전·결제 지연이나 유출 집중으로 당일 지급 여력이 부족해지면 외화국채 신규 인정을 중단하고 원화로 보충합니다. 법정 1·3개월 비율은 각각 별도로 산정합니다.</p></div>
+        <div class="rr-step-item"><div><small>당일 지급</small><strong>고객별 원화 인출</strong></div><p>최근 3~5년 일중·일별 최대 순유출과 상위 5개·10개 법인 고객의 잔액 집중도를 확인합니다. 분기 말·연말·세금 납부일의 동시 인출과 결제 마감 후 수요도 대조합니다.</p></div>
+        <div class="rr-step-item is-teal"><div><small>후속 보충</small><strong>실제 원화 입금 시점</strong></div><p>담보로 제공하지 않은 유동성 높은 단기 외화국채에 한해 매각·레포·환전 경로를 검증합니다. 시차와 양국 휴일, 환헤지 증거금까지 반영해 T+1~2 영업일 안에 원화를 받을 수 있는지 확인합니다. 입금 전에는 당일 재원에서 제외합니다.</p></div>
+        <div class="rr-step-item is-gold"><div><small>실행 조건</small><strong>한도 설정과 원화 복원</strong></div><p>스트레스 결과와 만기별 법정 유동성비율을 모두 확인한 후 인정 범위를 정합니다. 시범 운용 중 환전·결제 지연이나 인출 집중으로 지급 여력이 부족해지면 신규 인정을 중단하고 원화를 보충합니다.</p></div>
       </div>
+      <p class="rr-emphasis"><b>리스크관리 제안</b> 현업은 우대금리와 유동성 비용을 제하고도 이익이 남는 만기부터 전환을 검토합니다. 리스크관리 부서는 수시물 확대 여부와 별개로 인출 기록과 원화 확보 시간을 검증한 뒤 적격 외화국채를 최대 3%p까지 인정하는 방안을 검토합니다.</p>
     </section>
     <section class="panel rr-section" data-rr-panel="8" id="rr-sec-8">
       <div class="panel-head"><div><div class="eyebrow">STEP 09 · 전제와 원자료</div><h2>어떤 숫자를 실측했고, 어떤 숫자를 바꿔 볼 수 있나?</h2></div><span class="badge">09 / 09</span></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>구분</th><th>해석 기준</th><th>원자료</th></tr></thead><tbody>
-        <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목GDP와 실질 전기비는 지표·비교기간을 나눠 표시했습니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · <a href="https://ecos.bok.or.kr" target="_blank" rel="noopener">ECOS 국민계정</a></td></tr>
+        <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP와 실질 전기비는 지표·비교기간을 나눠 표시했습니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')}</td></tr>
         <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
-        <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
+        <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
         <tr><th scope="row">은행 여신</th><td>일반은행 원화대출 잔액 순증의 업종별 배분. 2026년 상반기 법인기업(개인사업자 제외) 비중 78.4%입니다.</td><td>금융감독원 FISIS 20개 일반은행 · 2020.4Q~2026.2Q</td></tr>
+        <tr><th scope="row">은행 금리차</th><td>2026년 9~10월 예금은행 신규취급 기업대출금리와 저축성수신금리의 차이입니다.</td><td>${sourceLink(evidence.bankRates.url,'한국은행 가중평균금리')}</td></tr>
+        <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
-        <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%, 현금 대비 연 400bp는 가정입니다. 순수익률은 환헤지·거래비용 차감 후 현금 대비 실제로 남는 금리차로 바꿔 입력합니다.</td><td>STEP 06~07 · 만기별 고시금리 2026년 11월 13일, 만기 비중 2026년 1분기</td></tr>
+        <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%, 현금 대비 연 400bp는 가정입니다. 순수익률은 환헤지·거래비용 차감 후 현금 대비 실제로 남는 금리차로 바꿔 입력합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
+        <tr><th scope="row">인출 가정</th><td>누적 순유출률 8%는 스트레스 예시입니다. 7% 원화 하한과 최대 3%p 외화국채 인정은 검토안입니다.</td><td>내부 검증 필요 · 고객별 인출 원장, 환전·담보 결제 기록, 법정 유동성비율 산출표</td></tr>
       </tbody></table></div>
       <div class="rr-foot-links"><a class="btn" href="#pension-risk">← 리스크점검 체크리스트로 돌아가기</a><a class="btn" href="#funding">수신 · NIM · 2027 전망</a></div>
     </section>
   </div>`;
 }
 
-export function bindRateResponseReport() {
+export function bindRateResponseReport(D) {
   const root = document.getElementById('rate-response-report');
   if (!root) return;
-
-  const overview = root.querySelector('#rr-rate-overview');
+  const retail = D.rateResponseEvidence.kisRetail;
+  const get = id => root.querySelector('#' + id);
   const panels = [...root.querySelectorAll('[data-rr-panel]')];
   const stepBtns = [...root.querySelectorAll('[data-rr-step]')];
   const modeBtns = [...root.querySelectorAll('[data-rr-mode]')];
-  const pager = document.getElementById('rr-slide-pager');
-  const countEl = document.getElementById('rr-slide-count');
-
+  const overview = get('rr-rate-overview');
+  const nav = root.querySelector('.rr-step-nav');
+  const header = document.querySelector('.topbar');
   let mode = 'linear';
   let activeIdx = 0;
-
-  const syncView = () => {
-    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.rrMode === mode));
-    stepBtns.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
-    overview.hidden = mode === 'slide' && activeIdx !== 0;
-    if (pager) pager.hidden = mode !== 'slide';
-    if (countEl) countEl.textContent = `${activeIdx + 1} / ${panels.length}`;
-    panels.forEach((p, i) => {
-      p.hidden = mode === 'slide' && i !== activeIdx;
+  const measureHeader = () => {
+    nav.style.setProperty('--rr-bar', ((header?.offsetHeight || 0) + 8) + 'px');
+  };
+  measureHeader();
+  const highlight = idx => {
+    activeIdx = idx;
+    stepBtns.forEach((btn, i) => {
+      btn.classList.toggle('active', i === idx);
+      if (i === idx) btn.setAttribute('aria-current','step');
+      else btn.removeAttribute('aria-current');
+    });
+    get('rr-slide-count').textContent = (idx + 1) + ' / ' + panels.length;
+    const track = stepBtns[idx].parentElement;
+    if (track.scrollWidth > track.clientWidth) {
+      const btn = stepBtns[idx];
+      track.scrollLeft = btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2;
+    }
+  };
+  const syncView = (idx, move = true) => {
+    highlight(idx);
+    modeBtns.forEach(b => {
+      b.classList.toggle('active', b.dataset.rrMode === mode);
+      b.setAttribute('aria-pressed', String(b.dataset.rrMode === mode));
+    });
+    overview.hidden = mode === 'slide' && idx !== 0;
+    get('rr-slide-pager').hidden = mode !== 'slide';
+    panels.forEach((p, i) => { p.hidden = mode === 'slide' && i !== idx; });
+    if (move) {
+      const target = idx === 0 ? overview : panels[idx];
+      const top = target.getBoundingClientRect().top + window.scrollY - inset();
+      window.scrollTo({top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    }
+  };
+  const inset = () => (header?.offsetHeight || 0) + 20 +
+    (window.getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
+  let frame = 0;
+  const track = () => {
+    if (frame || mode !== 'linear') return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      if (mode !== 'linear' || !root.isConnected) return;
+      const line = inset() + 28;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const idx = atBottom ? panels.length - 1 : Math.max(0, panels.findLastIndex(p=>p.getBoundingClientRect().top <= line));
+      if (idx !== activeIdx) highlight(idx);
     });
   };
+  modeBtns.forEach(btn => btn.addEventListener('click', () => {
+    if (mode === btn.dataset.rrMode) return;
+    mode = btn.dataset.rrMode;
+    syncView(activeIdx,activeIdx !== 0);
+  }));
+  stepBtns.forEach(btn => btn.addEventListener('click', () => syncView(Number(btn.dataset.rrStep))));
+  get('rr-prev').addEventListener('click', () => syncView((activeIdx + panels.length - 1) % panels.length));
+  get('rr-next').addEventListener('click', () => syncView((activeIdx + 1) % panels.length));
+  window.addEventListener('scroll', track, {passive:true});
+  window.addEventListener('resize', measureHeader);
+  window.addEventListener('resize', track);
+  syncView(0,false);
 
-  modeBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      mode = btn.dataset.rrMode;
-      syncView();
-    });
-  });
-
-  stepBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeIdx = Number(btn.dataset.rrStep) || 0;
-      syncView();
-      if (mode === 'linear' && panels[activeIdx]) {
-        const target = activeIdx === 0 ? overview : panels[activeIdx];
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const fields = {
+    totalNoteTril: ['rr-note-total','rr-term-total'],
+    targetDemandPct: ['rr-target-dem','rr-term-dem'],
+    fxCapPct: ['rr-fx-cap'], fxPickupBp: ['rr-fx-pickup'],
+    premiumBalanceTril: ['rr-premium-book'], premiumBp: ['rr-premium-bp'],
+    stressPct: ['rr-outflow'], otherKrwEok: ['rr-other-krw'], safetyEok: ['rr-safety']
+  };
+  const data = {};
+  let lastTerms = '';
+  const update = (editing = null) => {
+    const s = computeRateResponseSim(data);
+    if (editing === null && data.premiumBalanceTril !== undefined) data.premiumBalanceTril = s.premiumBalanceTril;
+    get('rr-premium-book').max = String(+s.targetDemandTril.toFixed(6));
+    const values = { ...s, totalNoteTril:s.totalTril, targetDemandPct:s.targetDem, fxCapPct:s.fxCap, fxPickupBp:s.pickupBp };
+    for (const [key, ids] of Object.entries(fields)) {
+      for (const id of ids) {
+        const el = get(id);
+        if (el !== editing) el.value = String(+values[key].toFixed(6));
       }
-    });
-  });
-
-  document.getElementById('rr-prev')?.addEventListener('click', () => {
-    activeIdx = (activeIdx - 1 + panels.length) % panels.length;
-    syncView();
-  });
-  document.getElementById('rr-next')?.addEventListener('click', () => {
-    activeIdx = (activeIdx + 1) % panels.length;
-    syncView();
-  });
-
-  const totalEl = root.querySelector('#rr-note-total');
-  const targetEl = root.querySelector('#rr-target-dem');
-  const fxEl = root.querySelector('#rr-fx-cap');
-  const pickupEl = root.querySelector('#rr-fx-pickup');
-  const controls = [totalEl, targetEl, fxEl, pickupEl];
-  const recalc = () => {
-    const sim = computeRateResponseSim({
-      totalNoteTril: totalEl.value, targetDemandPct: targetEl.value,
-      fxCapPct: fxEl.value, fxPickupBp: pickupEl.value
-    });
-    root.querySelector('#rr-demand-effect').innerHTML = renderFundingEffect(sim);
-    root.querySelector('#rr-sim-output').innerHTML = renderSimSummaryHtml(sim);
+    }
+    get('rr-term-caption').innerHTML = termCaption(s);
+    const terms = get('rr-term-rows');
+    const next = termRows(s,retail);
+    if (lastTerms !== next) {
+      const template = document.createElement('template');
+      template.innerHTML = next;
+      // Patch only the contents of the four buttons so keyboard focus is retained.
+      [...terms.children].forEach((btn,i)=>{
+        const row = template.content.children[i];
+        btn.innerHTML = row.innerHTML;
+        btn.setAttribute('aria-pressed',row.getAttribute('aria-pressed'));
+      });
+      lastTerms = next;
+    }
+    root.querySelector('.rr-reference').setAttribute('aria-pressed', String(s.selectedTerm === -1));
+    get('rr-choice').innerHTML = renderChoice(s,retail);
+    get('rr-premium-impact').innerHTML = premiumImpact(s,retail);
+    get('rr-demand-effect').innerHTML = renderFundingEffect(s);
+    get('rr-sim-output').innerHTML = renderSimSummaryHtml(s,retail);
+    get('rr-haircut').textContent = haircutText(s);
+    get('rr-stress-output').innerHTML = renderStress(s);
   };
-  controls.forEach(el => {
-    el.addEventListener('input', recalc);
-    el.addEventListener('change', () => {
-      el.value = inputNumber(el.value, Number(el.defaultValue), Number(el.min), Number(el.max));
-      recalc();
-    });
-  });
-  root.querySelector('#rr-sim-reset').addEventListener('click', () => {
-    controls.forEach(el => { el.value = el.defaultValue; });
-    recalc();
-  });
+  for (const [key,ids] of Object.entries(fields)) {
+    for (const id of ids) {
+      const el = get(id);
+      el.addEventListener('input', () => {
+        data[key] = el.value;
+        update(el);
+      });
+      el.addEventListener('change', () => {
+        data[key] = inputNumber(el.value, Number(el.defaultValue), Number(el.min), Number(el.max));
+        update();
+      });
+    }
+  }
+  root.querySelectorAll('[data-rr-term]').forEach(btn=>btn.addEventListener('click', () => {
+    data.selectedTerm = Number(btn.dataset.rrTerm);
+    update();
+  }));
+  root.querySelectorAll('[data-rr-reset]').forEach(btn=>btn.addEventListener('click', () => {
+    for (const key of Object.keys(data)) delete data[key];
+    update();
+  }));
+  return () => {
+    window.removeEventListener('scroll',track);
+    window.removeEventListener('resize',measureHeader);
+    window.removeEventListener('resize',track);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
 }

@@ -1456,6 +1456,184 @@
       }
     ]
   },
+  "rateResponseEvidence": {
+    "kisRetail": {
+      "effectiveDate": "2026-12-02",
+      "previousDemandPct": 2.85,
+      "demandPct": 3.1,
+      "terms": [
+        {
+          "days": "7~90일",
+          "previousPct": 2.85,
+          "ratePct": 3.1
+        },
+        {
+          "days": "91~180일",
+          "previousPct": 3.4,
+          "ratePct": 3.6
+        },
+        {
+          "days": "181~270일",
+          "previousPct": 3.8,
+          "ratePct": 3.95
+        },
+        {
+          "days": "271~365일",
+          "previousPct": 4.05,
+          "ratePct": 4.15
+        }
+      ],
+      "url": "https://securities.koreainvestment.com/main/customer/notice/Notice.jsp?cmd=TF04ga000002&num=48103"
+    },
+    "bankRates": {
+      "basis": "예금은행 신규취급액 기준 · 연 %",
+      "periods": [
+        {
+          "month": "2026.09",
+          "businessLoanPct": 4.49,
+          "savingPct": 3.45
+        },
+        {
+          "month": "2026.10",
+          "businessLoanPct": 4.55,
+          "savingPct": 3.62
+        }
+      ],
+      "url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11066953&menuNo=201264"
+    },
+    "gdp": {
+      "published": "2026-12-09",
+      "url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11067596&menuNo=201264",
+      "quarters": [
+        {
+          "quarter": "2025. 4Q",
+          "nominalSaTril": 692.1,
+          "nominalYoy": 6.3,
+          "nominalQoq": 3.3,
+          "realQoq": -0.1
+        },
+        {
+          "quarter": "2026. 1Q",
+          "nominalSaTril": 764.9,
+          "nominalYoy": 17.1,
+          "nominalQoq": 10.5,
+          "realQoq": 1.8
+        },
+        {
+          "quarter": "2026. 2Q",
+          "nominalSaTril": 834.9,
+          "nominalYoy": 26.4,
+          "nominalQoq": 9.2,
+          "realQoq": 0.6
+        },
+        {
+          "quarter": "2026. 3Q (잠정)",
+          "nominalSaTril": 867.3,
+          "nominalYoy": 29.7,
+          "nominalQoq": 3.9,
+          "realQoq": 1.1
+        }
+      ]
+    },
+    "policy": {
+      "decisionUrl": "https://www.bok.or.kr/portal/bbs/P0000559/view.do?nttId=11067084&menuNo=200690",
+      "url": "https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643",
+      "changes": [
+        [
+          "2017-11-30",
+          1.5
+        ],
+        [
+          "2018-11-30",
+          1.75
+        ],
+        [
+          "2019-07-18",
+          1.5
+        ],
+        [
+          "2019-10-16",
+          1.25
+        ],
+        [
+          "2020-03-17",
+          0.75
+        ],
+        [
+          "2020-05-28",
+          0.5
+        ],
+        [
+          "2021-08-26",
+          0.75
+        ],
+        [
+          "2021-11-25",
+          1.0
+        ],
+        [
+          "2022-01-14",
+          1.25
+        ],
+        [
+          "2022-04-14",
+          1.5
+        ],
+        [
+          "2022-05-26",
+          1.75
+        ],
+        [
+          "2022-07-13",
+          2.25
+        ],
+        [
+          "2022-08-25",
+          2.5
+        ],
+        [
+          "2022-10-12",
+          3.0
+        ],
+        [
+          "2022-11-24",
+          3.25
+        ],
+        [
+          "2023-01-13",
+          3.5
+        ],
+        [
+          "2024-10-11",
+          3.25
+        ],
+        [
+          "2024-11-28",
+          3.0
+        ],
+        [
+          "2025-02-25",
+          2.75
+        ],
+        [
+          "2025-05-29",
+          2.5
+        ],
+        [
+          "2026-07-16",
+          2.75
+        ],
+        [
+          "2026-08-27",
+          3.0
+        ],
+        [
+          "2026-11-26",
+          3.25
+        ]
+      ]
+    }
+  },
   "nationalGrowthFundP5Loan2026": {
     "project": "삼성전자 평택 P5 반도체 공장 1단계",
     "approvedOn": "2026-02-26",
