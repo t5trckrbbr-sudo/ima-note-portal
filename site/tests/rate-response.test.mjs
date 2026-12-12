@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { renderHouseholdWealthPage } from '../public/curiosity.js';
+import { resolveXraySpec } from '../public/xray.js';
 import { renderDetail } from '../public/details.js';
 import {
   backtestFundingRate,
@@ -30,7 +32,7 @@ test('Risk Check (#pension-risk) merges funding competition & bear flattening in
   assert.doesNotMatch(html, /\b(?:undefined|NaN)\b/);
 });
 
-test('#rate-response storyline report renders all 9 steps, 2027 89T forecast competition, bank corporate flows, and controls cleanly', () => {
+test('#rate-response storyline report renders all 9 steps, 2027 89T forecast competition, household and business lending, and controls cleanly', () => {
   const html = renderDetail('rate-response', D);
   assert.equal(html, renderRateResponseReport(D));
   assert(html.includes('id="rate-response-report"'));
@@ -42,6 +44,7 @@ test('#rate-response storyline report renders all 9 steps, 2027 89T forecast com
     '89.0조',
     '17.74조 원',
     '66.3%',
+    '56.6%',
     '78.4%',
     '개인사업자 제외',
     '선택지 ② · 발행 총량',
@@ -336,7 +339,36 @@ test('STEP 03 discloses nine comparable balances with 2026 entrants first and IM
   }
 });
 
-test('STEP 04 uses the same 12-bank balance series for stock and changes, counting SOHO once', () => {
+const loanStep = data => renderRateResponseReport(data).split('id="rr-sec-3"')[1].split('id="rr-sec-4"')[0];
+const plain = markup => markup.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+
+test('STEP 04 compares equal half-years using the revised all-sector balances, not the bank sample', () => {
+  const {loanMarket} = D.rateResponseEvidence;
+  const step = loanStep(D);
+  const main = plain(step.split('id="rr-loan-balances"')[0]);
+  assert.match(main, /전 금융권 대출 순증의 56\.6%/);
+  assert.match(main, /2025년 상반기 합계 \+54\.5조 원 가계 \+27\.3 기업 \+27\.2/);
+  assert.match(main, /2026년 상반기 합계 \+89\.2조 원 가계 \+38\.7 기업 \+50\.5/);
+  assert.match(main, /49\.9% → 56\.6%/);
+  assert.doesNotMatch(main, /78\.4%|12곳|일반은행|법인 비중/);
+  const balances = plain(step.split('id="rr-loan-balances"')[1].split('</details>')[0]);
+  assert.match(balances, /전 금융권 대출 잔액 보기.*3,892\.1조 원 가계대출 48\.6% 1,892\.1조 원/);
+  assert.match(balances, /주택관련대출 1,192\.7조 원.*전세자금대출.*집단대출.*판매신용/);
+  assert.match(balances, /기업대출 51\.4% 2,000\.0조 원.*별도 추정 749\.8조 원.*\+9\.2조 원.*가계부채DB/);
+  assert.match(balances, /개인사업자를 포함하고 금융·보험업은 제외/);
+  assert.doesNotMatch(balances, /1,250\.2|1,603\.2/);
+  assert.match(step, /id="rr-loan-balances"[\s\S]*id="rr-loan-scope"[\s\S]*id="rr-growth-fund-loan"/);
+  for (const url of Object.values(loanMarket.sources)) assert.ok(step.includes(url.replaceAll('&','&amp;')),url);
+  const changed = structuredClone(D);
+  changed.rateResponseEvidence.loanMarket.sohoEstimate['202606'] += 4;
+  const shifted = plain(loanStep(changed));
+  assert.match(shifted, /3,892\.1조 원.*2,000\.0조 원.*753\.8조 원.*\+13\.2조 원/);
+  assert.ok(shifted.includes('49.9% → 56.6%'));
+  changed.rateResponseEvidence.loanMarket.balances.at(-1).business += 10;
+  assert.match(plain(loanStep(changed)), /2026년 상반기 합계 \+99\.2조 원.*기업 \+60\.5.*3,902\.1조 원/);
+});
+
+test('STEP 04 preserves the FISIS series and separates bank-only corporate shares from business including SOHO', () => {
   const {bankLoans} = D.rateResponseEvidence;
   assert.equal(new Set(bankLoans.banks).size,12);
   assert.deepEqual(bankLoans.balances.map(row => row.month),['202012','202112','202212','202312','202412','202512','202606']);
@@ -349,24 +381,36 @@ test('STEP 04 uses the same 12-bank balance series for stock and changes, counti
   assert.equal(total(june),1603215256000000);
   assert.equal(total(june)-total(dec),41620435000000);
   assert.equal(corp(june)-corp(dec),32618092000000);
-  const section = data => renderRateResponseReport(data).split('id="rr-sec-3"')[1].split('id="rr-sec-4"')[0];
-  const step = section(D);
-  assert.doesNotMatch(step,/20개|일반은행|동결|\+53\.2조/);
-  assert.match(step,/시중·지방은행 12곳.*78\.4%/);
+  const step = loanStep(D);
+  const comparison = plain(step.split('id="rr-loan-scope"')[1].split('</details>')[0]);
+  assert.ok(step.includes(bankLoans.url) && step.includes('SA047'));
+  assert.match(comparison,/은행권 1,189\.4 1,413\.4 2,602\.8.*시중·지방은행 12곳 735\.5 867\.7 1,603\.2/);
+  assert.match(comparison,/은행권 \+15\.7 \+49\.5 \+65\.2 75\.9%.*12곳 \+8\.7 \+33\.0 \+41\.6 79\.2%/);
+  assert.match(comparison,/은행권 1,189\.4 460\.9 952\.5.*12곳 735\.5 314\.9 552\.8/);
+  assert.match(comparison,/은행권 \+15\.7 \+2\.6 \+46\.9 71\.9%.*12곳 \+8\.7 \+0\.3 \+32\.6 78\.4%/);
   assert.match(step,/2025년<\/th>.*?\+53\.1조/);
-  assert.match(step,/\+41\.6조.*?\+8\.7조.*?\+0\.3조.*?\+32\.6조/);
-  assert.match(step,/<\/table>[\s\S]*id="rr-loan-balances"[\s\S]*id="rr-growth-fund-loan"/);
-  const detail = step.split('id="rr-loan-balances"')[1].split('</details>')[0];
-  assert.match(detail,/2026년 6월 말.*대출 잔액 보기[\s\S]*1,603\.2조 원/);
-  assert.match(detail,/가계 .*45\.9%[\s\S]*735\.5조 원[\s\S]*소호 .*19\.6%[\s\S]*314\.9조 원[\s\S]*법인 .*34\.5%[\s\S]*552\.8조 원/);
-  assert.match(detail,/기업대출 .*867\.7조 원.*잔액의 .*34\.5%.*순증의 .*78\.4%/);
-  assert.ok(detail.includes(bankLoans.url) && detail.includes('SA047'));
   const changed = structuredClone(D);
   changed.rateResponseEvidence.bankLoans.balances.at(-1).soho += 1e12;
-  const shifted = section(changed);
+  const shifted = loanStep(changed);
+  assert.equal(shifted.split('id="rr-loan-scope"')[0],step.split('id="rr-loan-scope"')[0]);
   assert.match(shifted,/\+41\.6조.*?\+8\.7조.*?\+1\.3조.*?\+31\.6조/);
-  assert.match(shifted,/1,603\.2조 원[\s\S]*315\.9조 원[\s\S]*551\.8조 원/);
+  assert.match(plain(shifted),/12곳 735\.5 315\.9 551\.8/);
 });
+
+test('loan links and X-Ray distinguish financial liabilities from household lending for the matching quarter', () => {
+  const target = 'href="?view=loan-balances#rate-response" data-loan-jump';
+  assert.ok(renderDetail('sources',D).includes(target));
+  const page = renderHouseholdWealthPage(D);
+  assert.ok(page.includes(target));
+  assert.match(plain(page), /자금순환 금융부채 2,495\.1조 원.*전 금융권 가계대출 1,892\.1조 원/);
+  for (const key of ['kpi:hw-kr-fin','hw-q:2026.Q2']) {
+    const spec = resolveXraySpec(key,D);
+    assert.match(JSON.stringify(spec.rows),/전 금융권 가계대출.*1,892\.1조 원/);
+    assert.doesNotMatch(spec.formula,/1,892\.1/);
+  }
+  assert.doesNotMatch(JSON.stringify(resolveXraySpec('hw-q:2026.Q1',D).rows),/전 금융권 가계대출/);
+});
+
 
 test('STEP 05 compares two actual 3-year Treasury yields and separates market moves from book returns', () => {
   const section = data => renderRateResponseReport(data).split('id="rr-sec-4"')[1].split('id="rr-sec-5"')[0];

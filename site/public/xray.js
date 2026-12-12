@@ -88,6 +88,11 @@ export function resolveXraySpec(specKey, D, context = {}) {
   const id = rest.join(':');
   const g = D.globalKpis || {};
   const hw = D.householdWealthAndIntl2026;
+  const loanReference = period => {
+    if (period !== '2026.Q2') return [];
+    const loans = D.rateResponseEvidence?.loanMarket?.balances.find(r => r.month === '202606');
+    return loans ? [['참고 · 전 금융권 가계대출', `${fmt(loans.household, 1)}조 원(한국은행 가계신용). 자금순환 금융부채의 대상에는 소규모 개인사업자와 비영리단체도 포함됩니다.`]] : [];
+  };
   const sc = D.shortYieldCurveAndMaturity;
   const bf = D.fundingOutlook2027BearFlattening;
   const vc = D.ventureCapitalChain2027;
@@ -214,7 +219,8 @@ export function resolveXraySpec(specKey, D, context = {}) {
         ['② 지분증권 및 투자펀드 (비중)', `${fmt(qRow.equitiesFundsTril, 1)}조 원 (${fmt(qRow.sharesPct.equitiesFunds, 1)}%)`],
         ['③ 보험 및 연금준비금 (비중)', `${fmt(qRow.insPensionTril, 1)}조 원 (${fmt(qRow.sharesPct.insPension, 1)}%)`],
         ['④ 채권 · 파생결합증권 (비중)', `${fmt(qRow.bondsTril, 1)}조 원 (${fmt(qRow.sharesPct.bonds, 1)}%)`],
-        ['\'19.4Q 대비 금융자산 누적 순증', `+${fmt(qRow.totalFinTril - q0.totalFinTril, 1)}조 원 (예금비중 ${fmt(qRow.sharesPct.deposits - q0.sharesPct.deposits, 1)}%p)`]
+        ['\'19.4Q 대비 금융자산 누적 순증', `+${fmt(qRow.totalFinTril - q0.totalFinTril, 1)}조 원 (예금비중 ${fmt(qRow.sharesPct.deposits - q0.sharesPct.deposits, 1)}%p)`],
+        ...loanReference(qRow.period)
       ],
       source: '한국은행 경제통계시스템 ECOS 281Y002 (자금순환 금융자산·부채 잔액표, S14 가계 및 비영리단체)',
       caveat: '자금순환 통계는 상장주식·펀드의 분기 말 시가평가 변동이 반영되므로, 지분증권 비중 상승에는 신규 자금 유입과 주가 상승 효과가 함께 포함되어 있습니다.',
@@ -655,7 +661,8 @@ export function resolveXraySpec(specKey, D, context = {}) {
         formula: `${categories.map(category => `${category.label}(${fmt(category.amount26Q2Tril, 2)}조)`).join(' + ')} = ${fmt(totalFin, 2)}조 원`,
         rows: [
           ...categories.map(category => [`${category.label} (${fmt(category.share26Q2Pct, 1)}%)`, `${fmt(category.amount26Q2Tril, 2)}조 원`]),
-          ['금융부채 및 건전성 배율', hk ? `금융부채 ${fmt(hk.krFinLiab26Q2Tril, 1)}조 원 · 금융자산/부채 배율 ${qLat ? fmt(qLat.assetLiabRatioX, 2) : '2.78'}배` : '—']
+          ['금융부채 및 건전성 배율', hk ? `금융부채 ${fmt(hk.krFinLiab26Q2Tril, 1)}조 원 · 금융자산/부채 배율 ${qLat ? fmt(qLat.assetLiabRatioX, 2) : '2.78'}배` : '—'],
+          ...loanReference(qLat?.period)
         ],
         source: '한국은행 『2026년 2분기 자금순환(잠정)』(ECOS 281Y002, S14 가계 및 비영리단체)',
         caveat: bonds ? `가계 금융자산 중 ${bonds.label}은 ${fmt(bonds.share26Q2Pct, 1)}%(${fmt(bonds.amount26Q2Tril, 2)}조)입니다. 자산별 위험·만기·원금보호 조건을 구분하고, 발행어음·IMA를 예금과 동일한 보호 구조로 해석하지 않습니다.` : '세부 금융상품의 잔액·위험·만기·원금보호 조건을 함께 확인합니다.',

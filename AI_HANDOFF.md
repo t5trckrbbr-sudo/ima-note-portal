@@ -11,9 +11,12 @@
 
 ## 2026-12-12 STEP 04 대출 잔액과 STEP 05 국고채 금리
 
-- [STEP 04 잔액 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-balances#rate-response)는 순증표 아래에서 6월 말 잔액을 엽니다. `rateResponseEvidence.bankLoans`에 금융감독원 FISIS SA047의 같은 시중·지방은행 12곳을 집계했습니다. 가계(B)와 기업(A)을 합산하고 A 안에서 소호(A20)를 분리합니다. 공공·기타, 인터넷전문은행과 특수은행은 제외합니다. 2025년 순증은 반올림 전 잔액으로 계산해 53.1조 원입니다.
+- [STEP 04 대출 흐름](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-growth#rate-response)에는 `rateResponseEvidence.loanMarket`의 전 금융권 가계대출(판매신용 제외)과 기업대출(개인사업자 포함)을 씁니다. 단위는 조 원입니다. 2026년 상반기 순증은 가계 +38.7조, 기업 +50.5조, 합계 +89.2조로 기업 비중은 56.6%입니다. 전년 동기와 비교합니다.
+- [6월 말 잔액](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-balances#rate-response)은 11월 한국은행 가계신용의 수정치 1,892.1조와 9월 금융안정 상황의 기업대출 2,000.0조를 합산한 비교용 수치입니다. 가계부채DB 소호 추정액 749.8조를 합산·차감하지 않습니다. 주택관련대출 1,192.7조에는 전세자금·집단대출도 포함됩니다. `#household-wealth`의 자금순환 S14 금융부채는 정의가 다르므로 유지합니다.
+- 은행권은 6월 금융시장 동향을 사용합니다. 시중 7곳과 지방 5곳의 FISIS SA047 원화대출(`rateResponseEvidence.bankLoans`, 원)은 비교용으로 보존합니다. 법인 순증 비중 78.4%는 이 12곳에서만 성립합니다. 새 자료를 반영할 때는 전년 말 수정치, 검색, 출처, 가계자산 및 X-Ray의 비교값도 확인합니다.
+- 전 금융권 기준을 적용하기 직전의 운영본은 Sites 버전 46과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v46-20261212)에 보관했습니다.
 - [STEP 05 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=asset-strategy#rate-response)에서 ①은 `rateResponseEvidence.ktb3y`의 연초·최근 국고채 3년물 최종호가수익률 차이를 bp로 표시합니다. 최근 거래일, 금리, 출처를 함께 갱신합니다. 평균 운용금리 변화는 편입 수익률과 비중에 따라 달라집니다. ② 특판 대응 개념도는 유지합니다.
-- 변경 직전 운영본은 Sites 버전 45와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v45-20261212)에 보관했습니다.
+- STEP 05 변경 직전 운영본은 Sites 버전 45와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v45-20261212)에 보관했습니다.
 
 ## 2026-12-12 금리 환경 대응 보고서 도입부
 

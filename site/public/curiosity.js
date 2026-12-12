@@ -1071,6 +1071,7 @@ const hwFinLabels = [
 ];
 
 export function renderHouseholdWealthPage(D) {
+  const householdLoans = D.rateResponseEvidence?.loanMarket?.balances.find(r => r.month === '202606')?.household;
   const hw = D.householdWealthAndIntl2026;
   if (!hw) return '';
   const k = hw.headlineKpis;
@@ -1169,6 +1170,7 @@ export function renderHouseholdWealthPage(D) {
       <div id="hw-timeseries-body" aria-live="polite">
         ${renderHwTimeseriesBody(D)}
       </div>
+      ${householdLoans != null ? `<p class="muted">2026년 6월 말 자금순환 금융부채 <b>${fmt(k.krFinLiab26Q2Tril, 1)}조 원</b>은 소규모 개인사업자와 비영리단체까지 포함합니다. 가계신용 통계의 <a href="?view=loan-balances#rate-response" data-loan-jump>전 금융권 가계대출 ${fmt(householdLoans, 1)}조 원과 비교 →</a></p>` : ''}
       ${srcBox('한국은행 ECOS 281Y002(분기별 금융자산·부채 잔액표, 2019.4Q~2026.2Q) · ECOS 291Y505(연간 국민대차대조표, 2020~2025) · ECOS 200Y113(연간 명목 GDP). 2023년 보험·연금 잔액 감소는 IFRS17 보험부채 시가평가 전환(-127.1조 평가조정) 영향입니다.', 'kpi:hw-kr-fin')}
     </section>
 
