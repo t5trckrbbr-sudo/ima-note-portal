@@ -405,6 +405,15 @@ test('STEP 04 shows comparable Jan–Jun changes, negative values, full years an
   for(const [,x,w] of positions) assert.ok(+x>=0 && +w>=0 && +x + +w <=100.000001);
 });
 
+test('STEP 04 keeps the corporate lending impact closed independently of the bank and household charts', () => {
+  const step = loanStep(D);
+  const note = step.match(/<details class="rr-disclosure" id="rr-credit-impact">\s*<summary>대기업대출이 늘면 발행어음 운용에는 어떤 영향이 있을까\?<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(note);
+  assert.match(plain(note[1]), /주택담보대출 순증.*대기업대출 순증.*가산금리.*금융위 가계부채 관리.*생산적 금융과 모험자본/);
+  assert.match(step.slice(0,note.index), /id="rr-major-breakdown"[\s\S]*<\/details>/);
+  assert.ok(step.slice(note.index + note[0].length).includes('id="rr-household-lenders"'));
+});
+
 test('STEP 04 computes shares before rounding and counts business only once in all 20 rows', () => {
   const html = loanStep(D);
   const {series} = majorBankLending(D.rateResponseEvidence.majorBankLoans);

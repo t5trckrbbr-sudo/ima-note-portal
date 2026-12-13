@@ -1081,14 +1081,16 @@ function renderMajorLoans(major, url) {
       <p>공공·기타 ${wonAmount(june.other)}을 포함한 <b>전체 원화대출은 ${wonAmount(june.krwTotal)}</b>입니다.</p>
     </div>
     ${renderMajorBreakdown(major,url)}
-  </figure>
-  <aside class="rr-chart-interpret rr-credit-read">
-    <h3>대기업대출이 늘면 발행어음 운용에는 어떤 영향이 있을까?</h3>
-    <dl>${[['mortgage','주택담보대출'],['large','대기업대출']].map(([k,label]) => `<div><dt>${label} 순증</dt>
-      <dd><span>2025년 상반기 <b>${signed(toTril(prior[k]))}조</b></span><span aria-hidden="true">→</span><span>2026년 상반기 <b>${signed(toTril(half[k]))}조</b></span></dd></div>`).join('')}</dl>
-    <p>정부는 시중 자금이 기업으로 흘러가도록 은행의 생산적 금융을 유도하고, 발행어음·IMA 사업자에게 모험자본 공급 의무를 부과합니다. 은행이 우량 기업에 대출을 늘리면 같은 기업에 발행어음 자금을 운용하는 증권사는 가산금리를 낮춰야 할 수 있습니다.</p>
-    <p class="rr-source">2024년 상반기 법인대출 순증(${wonAmount(series.half.find(([year]) => year === '2024')[1].corporate)})도 컸습니다. 정책의 영향을 파악하려면 기업의 차입 수요 변화도 봐야 합니다. ${sourceLink('https://www.fsc.go.kr/no010101/85432','금융위 가계부채 관리')} · ${sourceLink('https://www.fsc.go.kr/no010101/85692','생산적 금융과 모험자본')}</p>
-  </aside>`;
+    <details class="rr-disclosure" id="rr-credit-impact">
+      <summary>대기업대출이 늘면 발행어음 운용에는 어떤 영향이 있을까?</summary>
+      <aside class="rr-chart-interpret rr-credit-read">
+        <dl>${[['mortgage','주택담보대출'],['large','대기업대출']].map(([k,label]) => `<div><dt>${label} 순증</dt>
+          <dd><span>2025년 상반기 <b>${signed(toTril(prior[k]))}조</b></span><span aria-hidden="true">→</span><span>2026년 상반기 <b>${signed(toTril(half[k]))}조</b></span></dd></div>`).join('')}</dl>
+        <p>정부는 시중 자금이 기업으로 흘러가도록 은행의 생산적 금융을 유도하고, 발행어음·IMA 사업자에게 모험자본 공급 의무를 부과합니다. 은행이 우량 기업에 대출을 늘리면 같은 기업에 발행어음 자금을 운용하는 증권사는 가산금리를 낮춰야 할 수 있습니다.</p>
+        <p class="rr-source">2024년 상반기 법인대출 순증(${wonAmount(series.half.find(([year]) => year === '2024')[1].corporate)})도 컸습니다. 정책의 영향을 파악하려면 기업의 차입 수요 변화도 봐야 합니다. ${sourceLink('https://www.fsc.go.kr/no010101/85432','금융위 가계부채 관리')} · ${sourceLink('https://www.fsc.go.kr/no010101/85692','생산적 금융과 모험자본')}</p>
+      </aside>
+    </details>
+  </figure>`;
 }
 
 function renderHouseholdLenders({householdByLender,loanMarket}) {
