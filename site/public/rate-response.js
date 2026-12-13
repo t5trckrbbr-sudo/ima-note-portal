@@ -1523,7 +1523,6 @@ export function renderRateResponseReport(D) {
         ${renderPromotionChoice(m)}
       </div>
       <a class="vp-cross" href="#venture-plan">선택지 ②와 함께 보기 · 분기 말 수신과 모험자본 의무액</a>
-      <p class="rr-emphasis">③은 잔액이 같아도 고객의 인출 가능 시점이 앞당겨집니다. 다음 단계에서는 먼저 조달비가 얼마나 줄어드는지, 이어서 어떤 자산으로 인출에 대비할지 살펴봅니다.</p>
     </section>
 
     <section class="panel rr-section" data-rr-panel="5" id="rr-sec-5">
@@ -1544,7 +1543,7 @@ export function renderRateResponseReport(D) {
       </details>
     </section>
     <section class="panel rr-section" data-rr-panel="6" id="rr-sec-6">
-      <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2>수시물의 10%를 지키면서 외화국채를 어디까지 인정할까?</h2></div><span class="badge green">07 / 09</span></div>
+      <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2 tabindex="-1">수시물의 10%를 지키면서 외화국채를 어디까지 인정할까?</h2></div><span class="badge green">07 / 09</span></div>
       ${renderLiquidityBasis()}
       <h3 class="rr-sim-title">보유 외화국채를 인정하면 원화를 얼마나 더 운용할 수 있을까?</h3>
       <p>보유 외화국채를 완충자산으로 인정받으면 그만큼 원화를 덜 쌓아도 됩니다. 이 원화를 재투자해 얻는 수익을 STEP 06의 전환 손익에 더합니다.</p>
@@ -1628,7 +1627,7 @@ export function bindRateResponseReport(D) {
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
   const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
-  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');

@@ -543,7 +543,8 @@ test('STEP 05 distinguishes ordinary refinancing from running a competing promot
   assert.match(step,/재예치가 줄 수 있습니다/);
   assert.match(step,/24\.47조 원.*27\.10조 원.*90\.3%/);
   assert.equal((step.match(/<details class="rr-disclosure">/g)||[]).length,2);
-  assert.match(step,/③은 잔액이 같아도/);
+  assert.doesNotMatch(step,/③은 잔액이 같아도|다음 단계에서는 먼저 조달비|class="rr-emphasis"/);
+  assert.match(step,/href="#venture-plan"/);
   assert.doesNotMatch(step,/\b(?:NaN|undefined|Infinity)\b/);
 });
 

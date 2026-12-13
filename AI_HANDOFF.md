@@ -9,12 +9,12 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
-## 2026-12-12 모험자본 의무와 분기별 수신 계획
+## 모험자본과 분기 말 수신 관리
 
-- 리스크점검 첫 항목에서 [분기별 수신 계획](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#venture-plan)을 엽니다. 기존 체크 키 `venture-sourcing`과 관련 Q&A를 유지합니다. 금리 대응 보고서와 연속·슬라이드 보기는 `public/report-navigation.js`를 공유합니다.
-- `ventureFundingEvidence`는 한국투자증권 별도 주석 9·18의 분기 말 발행어음과 IMA 수탁금입니다. 원자료 단위는 천 원입니다. 수탁금의 증감에는 평가 변동이 포함됩니다. 합산 순증을 전액 조정할 수 있는 것으로 해석하지 않습니다.
-- `public/venture-plan.js`의 계획 금액 단위는 억 원입니다. 직전 분기 말 잔액 차이에 다음 분기의 의무비율을 곱합니다. 2027년 적용분 20%, 2028년 1분기 적용분 25%입니다. 손익 비교는 별도 발행어음 가정입니다. 기존 기회비용 계산기의 전년 대비 증가분 산식을 변경하지 않습니다.
-- 자료 3종은 2026년 12월 12일 검토안과 기본 가정을 담은 파일입니다. 문서가 바뀌면 `public/venture-plan-2027.pdf`, `public/venture-plan-2027.pptx`, `public/venture-scenarios-2027.xlsx`도 함께 확인합니다. 사이트의 변경 전 버전은 49판, GitHub는 `6d1d0953`입니다.
+- 리스크점검 첫 항목의 [현업 협의안](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#venture-plan)은 한 화면입니다. 기존 체크 키 `venture-sourcing`과 관련 Q&A를 유지합니다.
+- 2027년 적용 예시는 3월 말 합산 잔액이 계획보다 1조 원 낮으면 2분기 의무액이 2,000억 원 줄어드는 구조입니다. 인정잔액이 같을 때의 여유입니다. 원화 보유 부담 완화는 총 완충 규모와 당일 지급 여력을 유지하는 제안입니다. [금리 보고서 STEP 07](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=cash-buffer#rate-response)에서 확인합니다.
+- 한 장 PDF와 PPT는 `public/venture-plan-2027.pdf`, `public/venture-plan-2027.pptx`입니다. 상세 가정과 계산표는 이전 Sites 50판 및 GitHub `1614a7d8`에 보존했습니다. 기존 DB의 `ventureFundingEvidence`와 기회비용 계산기는 유지합니다.
+- 금리 보고서 STEP 05는 두 차트와 수신 협의안 링크로 끝납니다.
 
 ## 2026-12-12 대출 비중과 발행어음 만기 분포
 
