@@ -166,9 +166,10 @@ test('25T example reconciles funding savings, buffer carry and the 400bp return 
   assert.equal(s.oneYearSavingBp.toFixed(1), '12.0');
   assert.equal(s.grossWeightedEok.toFixed(1), '207.6');
   assert.equal(s.grossOneYrEok.toFixed(1), '300.0');
-  assert.equal(s.extraCashDragEok, 25);
-  assert.equal(s.combinedWeightedEok.toFixed(1), '362.6');
-  assert.equal(s.combinedOneYrEok.toFixed(1), '455.0');
+  assert.equal(s.addedBufferEok, 2500);
+  assert.equal(s.extraCashDragEok, 100);
+  assert.equal(s.combinedWeightedEok.toFixed(1), '287.6');
+  assert.equal(s.combinedOneYrEok.toFixed(1), '380.0');
 });
 
 test('mix and buffer effects can each be isolated; controls preserve 7% KRW and 10% total', () => {
@@ -182,6 +183,8 @@ test('mix and buffer effects can each be isolated; controls preserve 7% KRW and 
   assert.equal(onlyAsset.combinedOneYrEok, onlyAsset.fxAddonEok);
   const noPickup = computeRateResponseSim({fxPickupBp:0});
   assert.equal(noPickup.fxAddonEok, 0);
+  assert.equal(noPickup.extraCashDragEok,0);
+  assert.equal(noPickup.combinedWeightedEok,noPickup.grossWeightedEok);
   const capped = computeRateResponseSim({totalNoteTril:20,targetDemandPct:55,fxCapPct:10});
   assert.equal(capped.targetDemandTril, 11);
   assert.equal(capped.fxRecognizedEok, 3300);
@@ -218,13 +221,13 @@ test('retail renewal by term, incremental premium and breakeven are distinct fro
   assert.equal(retail.effectiveDate,'2026-12-02');
   const base=transitionByTerm(computeRateResponseSim(),retail);
   assert.deepEqual(base.map(r=>r.gapBp),[0,50,85,105]);
-  assert.deepEqual(base.map(r=>r.net),[-25,100,187.5,237.5]);
+  assert.deepEqual(base.map(r=>r.net),[-100,25,112.5,162.5]);
   assert.equal(base[0].breakEvenBp,null);
-  assert.equal(base[1].breakEvenBp,10);
+  assert.equal(base[1].breakEvenBp,2.5);
   const s=computeRateResponseSim({premiumBp:10,premiumBalanceTril:10,selectedTerm:1});
   assert.equal(s.premiumCostEok,100);
-  assert.equal(transitionByTerm(s,retail)[1].net,0);
-  assert.match(renderSimSummaryHtml(s,retail),/id="rr-combined"[^>]*>\+180억 원/);
+  assert.equal(transitionByTerm(s,retail)[1].net,-75);
+  assert.match(renderSimSummaryHtml(s,retail),/id="rr-combined"[^>]*>\+105억 원/);
   assert.equal(computeRateResponseSim({premiumBalanceTril:25}).premiumBalanceTril,15);
   assert.equal(transitionByTerm(computeRateResponseSim({premiumBalanceTril:0}),retail)[1].breakEvenBp,null);
 });
@@ -249,9 +252,10 @@ test('standalone recognition and incremental benefit reconcile across both deplo
 test('step seven adds reinvestment income once and nests the existing and increased balances under it', () => {
   const html = renderSimSummaryHtml(computeRateResponseSim());
   const [summary, breakdown] = html.split('id="rr-reinvestment-detail"');
-  const amounts = [...summary.matchAll(/id="(rr-funding-net|rr-fx-income|rr-combined)"[^>]*>([^<]*)</g)];
+  const amounts = [...summary.matchAll(/id="(rr-funding-net|rr-cash-cost|rr-fx-income|rr-combined)"[^>]*>([^<]*)</g)];
   assert.deepEqual(amounts.map(match => match.slice(1)), [
-    ['rr-funding-net', '182.6억 원'], ['rr-fx-income', '180억 원'], ['rr-combined', '+362.6억 원']
+    ['rr-funding-net', '+207.6억 원'], ['rr-cash-cost', '−100억 원'],
+    ['rr-fx-income', '+180억 원'], ['rr-combined', '+287.6억 원']
   ]);
   assert.doesNotMatch(summary, /두 조치를 병행한 추가분|외화국채 인정만|\b(?:30|150)억 원/);
   assert.match(breakdown, /기존 수시물.*?3,750억 원.*?150억 원/s);
@@ -259,7 +263,7 @@ test('step seven adds reinvestment income once and nests the existing and increa
   assert.match(breakdown, /합계.*?4,500억 원.*?180억 원/s);
   const noRecognition = renderSimSummaryHtml(computeRateResponseSim({fxCapPct:0}));
   assert.match(noRecognition, /id="rr-fx-income">0억 원/);
-  assert.match(noRecognition, /id="rr-combined"[^>]*>\+182\.6억 원/);
+  assert.match(noRecognition, /id="rr-combined"[^>]*>\+107\.6억 원/);
   assert.doesNotMatch(noRecognition, /30억 원|750억 원/);
 });
 
@@ -587,7 +591,7 @@ test('STEP 06 shows the current KIS tenor curve and a net one-year conversion ex
   const curve=step.split('id="rr-kis-yield-curve"')[1].split('</figure>')[0];
   assert.deepEqual([...curve.matchAll(/<text [^>]+>([\d.]+%)<\/text>/g)].map(m=>m[1]),['3.10%','3.10%','3.60%','3.95%','4.15%']);
   for(const label of ['수시','7~90일','91~180일','181~270일','271~365일','9개월~1년']) assert.ok(curve.includes(label));
-  assert.match(step,/1년물 2\.50조 원.*연 \+237\.5억 원[\s\S]*전체 조달금리 10\.5bp 하락.*이자 절감 262\.5억 원 − 추가 원화 보유비용 25억 원/);
+  assert.match(step,/1년물 2\.50조 원.*연 \+162\.5억 원[\s\S]*전체 조달금리 10\.5bp 하락.*이자 절감 262\.5억 원 − 현금 보유 기회비용 100억 원/);
   assert.match(step,/<details class="rr-disclosure" id="rr-term-comparison">[\s\S]*선발 4사 · 업권 만기 가중[\s\S]*rr-term-rows/);
   assert.equal((step.match(/data-rr-term=/g)||[]).length,5);
 });
@@ -719,7 +723,12 @@ test('STEP 07 compares cash on a shared scale before and after both decisions', 
   assert.match(plain(chart),/② → ③.*15,000억 원 − 10,500억 원 4,500억 원.*① → ③.*2,500억 원.*처음보다 2,000억 원 적습니다/);
   assert.match(plain(chart),/수시물 15\.00조 원 × 3% = 4,500억 원.*10%에서 7%/);
   assert.match(plain(html),/기존 수시물 12\.50조 원 × 3% 3,750억 원 연 150억 원.*늘린 수시물 2\.50조 원 × 3% 750억 원 연 30억 원/);
-  assert.match(plain(html),/이자 절감 207\.6억 원.*포기한 수익 25억 원.*운용할 원화 4,500억 원 × 연 4\.00%p.*182\.6억 원 \+ 180억 원 \+362\.6억 원/);
+  const result=plain(html.split('class="rr-year-effects"')[1].split('</section>')[0]);
+  assert.match(result,/조달이자 절감 \+207\.6억 원.*8\.3bp.*전환액 2\.50조 원 × 금리 차 83\.03bp/);
+  assert.match(result,/추가 현금 보유 기회비용 −100억 원.*수시물 증가분 2\.50조 원의 10%.*추가 현금 2,500억 원 × 연 4\.00%p/);
+  assert.match(result,/외화국채 인정 후 운용수익 \+180억 원.*운용할 원화 4,500억 원 × 연 4\.00%p/);
+  assert.match(result,/207\.6억 원 − 100억 원 \+ 180억 원 \+287\.6억 원/);
+  assert.doesNotMatch(html,/362\.6억 원|182\.6억 원|현금 보유비용 25억 원|100bp/);
   assert.doesNotMatch(html,/재투자 원금|수시물 전환 손익/);
 });
 
@@ -733,13 +742,39 @@ test('STEP 07 handles unchanged, higher and lower cash needs and zero or negativ
   const partial = render({targetDemandPct:60,fxCapPct:1.5,fxPickupBp:200});
   assert.match(plain(partial),/15,000억 원 − 12,750억 원 2,250억 원.*처음보다 250억 원 많습니다.*45억 원/);
   const loss = render({selectedTerm:0,premiumBalanceTril:10,premiumBp:20});
-  assert.match(loss,/id="rr-funding-net">−225억 원/);
-  assert.match(loss,/id="rr-combined"[^>]*>−45억 원/);
-  assert.match(plain(loss),/추가 우대이자.*10\.00조 원 × 20bp = 연 200억 원/);
+  assert.match(loss,/id="rr-funding-net">−200억 원/);
+  assert.match(loss,/id="rr-combined"[^>]*>−120억 원/);
+  assert.match(loss,/− 우대이자 200억 원/);
   const annualBars=[...loss.matchAll(/--origin:([\d.]+)%">\s*<i style="left:([\d.]+)%;width:([\d.]+)%"/g)];
-  assert.deepEqual(annualBars.map(m=>m.slice(1).map(n=>Math.round(n*4.05))),[[225,0,225],[225,225,180]]);
+  assert.deepEqual(annualBars.map(m=>m.slice(1).map(n=>Math.round(n*3.8))),[[200,0,200],[200,100,100],[200,200,180]]);
   for(const html of [flat,larger,partial,loss,render({totalNoteTril:1,targetDemandPct:50,fxCapPct:3,fxPickupBp:0})]) {
     assert.doesNotMatch(html,/NaN|Infinity|undefined|width:-/);
     for (const [,p] of html.matchAll(/(?:width|left|--origin):([\d.]+)%/g)) assert.ok(+p>=0 && +p<=100);
   }
+});
+
+test('STEP 07 uses a shared return spread and separate interest, opportunity cost and redeployment bars', () => {
+  const retail = D.rateResponseEvidence.kisRetail;
+  const html = renderSimSummaryHtml(computeRateResponseSim(),retail);
+  const bars = [...html.matchAll(/--origin:([\d.]+)%">\s*<i style="left:([\d.]+)%;width:([\d.]+)%"/g)];
+  assert.equal(bars.length,3);
+  const [[,origin,first],[,costOrigin,start,width],[,incomeOrigin,last]]=bars;
+  assert.equal(origin,first);
+  assert.equal(origin,costOrigin);
+  assert.equal(origin,incomeOrigin);
+  assert.equal(origin,last);
+  assert.equal(+start,0);
+  assert.equal(+width,+origin);
+  for (const fxPickupBp of [0,100,200,400,600]) {
+    const s=computeRateResponseSim({fxPickupBp});
+    assert.equal(s.extraCashDragEok,2500*fxPickupBp/10000);
+    assert.equal(s.fxAddonEok,4500*fxPickupBp/10000);
+    assert.ok(Math.abs(s.combinedWeightedEok - (s.grossWeightedEok+2000*fxPickupBp/10000))<1e-9);
+    assert.equal(transitionByTerm(s,retail)[3].net,262.5-s.extraCashDragEok);
+  }
+  const half=plain(renderSimSummaryHtml(computeRateResponseSim({fxPickupBp:200})));
+  assert.match(half,/207\.6억 원 − 50억 원 \+ 90억 원 \+247\.6억 원/);
+  const rate = renderRateResponseReport(D).split('id="rr-sec-5"')[1];
+  assert.doesNotMatch(rate,/연 100bp|현금 보유비용 25억 원|연 1%로 가정|362\.6억 원/);
+  assert.match(rate,/연 400bp/);
 });

@@ -26,7 +26,6 @@ export const RATE_RESPONSE_DEFAULTS = Object.freeze({
   fxCapPct: 3,
   fxPickupBp: 400,
   haircutPct: 5,
-  cashDragBp: 100,
   premiumBalanceTril: 10,
   premiumBp: 0,
   stressPct: 8,
@@ -66,7 +65,9 @@ export function computeRateResponseSim(raw = {}) {
   // 1조 원 × 1bp = 연 1억 원. 보유 국채를 인정받아 확보한 원화의 재투자 수익만 더한다.
   const grossWeightedEok = shiftedTril * (weightedTermRatePct - demandRatePct) * 100;
   const grossOneYrEok = shiftedTril * (oneYearRatePct - demandRatePct) * 100;
-  const extraCashDragEok = shiftedTril * (d.bufferTotalPct / 100) * d.cashDragBp;
+  // Cash set aside and cash released have the same opportunity cost.
+  const addedBufferEok = shiftedTril * d.bufferTotalPct * 100;
+  const extraCashDragEok = addedBufferEok * pickupBp / 10000;
   const fxAddonEok = fxRecognizedEok * pickupBp / 10000;
   const baseReleasedEok = initialDemandTril * fxCap * 100;
   const extraReleasedEok = shiftedTril * fxCap * 100;
@@ -77,7 +78,7 @@ export function computeRateResponseSim(raw = {}) {
     initialDemandTril, initialKrwEok, baseReleasedEok, extraReleasedEok, baseFxEok, extraFxEok, selectedTerm,
     premiumBalanceTril, premiumBp, premiumCostEok, stressPct, otherKrwEok, safetyEok,
     onePctEok, totalBufferEok, krwFloorEok, fxRecognizedEok, fxMarketValueEok,
-    grossWeightedEok, grossOneYrEok, extraCashDragEok, fxAddonEok,
+    grossWeightedEok, grossOneYrEok, addedBufferEok, extraCashDragEok, fxAddonEok,
     weightedSavingBp: grossWeightedEok / totalTril,
     oneYearSavingBp: grossOneYrEok / totalTril,
     netShiftWeightedEok: grossWeightedEok - extraCashDragEok - premiumCostEok,
@@ -496,7 +497,7 @@ function renderChoice(s, retail) {
   const basis=fundingBasis(s, retail);
   const breakEven = basis.breakEvenBp ?? (basis.afterCash > 0 && s.premiumBalanceTril > 0 ? basis.afterCash / s.premiumBalanceTril : null);
   return `<div class="rr-choice-line"><span>${basis.label}</span><strong>연 ${delta(basis.net)}억 원</strong></div>
-    <p>연 이자 절감 ${compact(basis.gross)}억 − 추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 − 우대금리 비용 ${compact(s.premiumCostEok)}억</p>
+    <p>이자 절감 ${compact(basis.gross)}억 원 − 현금 보유 기회비용 ${compact(s.extraCashDragEok)}억 원${s.premiumCostEok ? ` − 우대이자 ${compact(s.premiumCostEok)}억 원` : ''}</p>
     <p>${breakEven !== null ? `우대금리가 적용되는 평잔 ${fmt(s.premiumBalanceTril)}조 원에 <b>약 ${fmt(breakEven,1)}bp</b>를 더 주면 전환 이익이 사라집니다.` : basis.afterCash <= 0 ? '우대금리를 지급하기 전에도 전환으로 남는 이익이 없습니다.' : '우대금리가 적용되는 평잔이 0원입니다.'} 법정 비율을 맞추기 위해 단기자산을 더 확보해야 한다면 그 비용도 차감해야 합니다.</p>`;
 }
 
@@ -716,8 +717,8 @@ function termCaption(s,retail) {
   const change = Math.abs(savingBp)<1e-7 ? '변동 없음' : `${compact(Math.abs(savingBp))}bp ${savingBp>0?'하락':'상승'}`;
   const premium = s.premiumCostEok ? ` − 우대금리 비용 ${compact(s.premiumCostEok)}억 원` : '';
   return `<div><b>${tenor} ${fmt(s.shiftedTril)}조 원을 수시물로 전환하면</b><strong class="${tone(term.net)}">연 ${delta(term.net)}억 원</strong></div>
-    <p><b>전체 조달금리 ${change}</b> · 이자 절감 ${compact(term.gross)}억 원 − 추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 원${premium}</p>
-    <small>세전 기준으로 금리와 평잔을 1년간 유지하고, 전환액의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 원화로 보유하는 비용은 연 ${RATE_RESPONSE_DEFAULTS.cashDragBp}bp로 가정합니다.</small>`;
+    <p><b>전체 조달금리 ${change}</b> · 이자 절감 ${compact(term.gross)}억 원 − 현금 보유 기회비용 ${compact(s.extraCashDragEok)}억 원${premium}</p>
+    <small>전환액의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 현금으로 보유할 때의 기회비용은 ${compact(s.addedBufferEok)}억 원 × 연 ${fmt(s.pickupBp/100)}%p입니다. 외화국채 인정 효과는 STEP 07에서 더합니다.</small>`;
 }
 
 function premiumImpact(s,retail) {
@@ -729,12 +730,12 @@ function premiumImpact(s,retail) {
 
 function renderFundingEffect(s) {
   return `<h3>시장 평균을 적용한 참고 시나리오</h3>
-    <p>기간물 ${fmt(s.shiftedTril)}조 원을 교체한다고 가정합니다. 아래 금액은 추가 원화 보유비용과 우대금리를 차감하기 전의 연간 이자 절감액입니다.</p>
+    <p>기간물 ${fmt(s.shiftedTril)}조 원을 교체한다고 가정합니다. 아래는 연간 이자 절감액입니다.</p>
     <div class="table-wrap"><table class="data-table"><caption>선발 4사 · 2026.11.13 고시금리 기준</caption>
     <thead><tr><th scope="col">대체 대상</th><th scope="col">금리차</th><th scope="col">전체 원가 하락</th><th scope="col">절감액</th></tr></thead>
     <tbody><tr><th scope="row">만기 가중</th><td>${fmt((weightedTermRatePct-demandRatePct)*100,1)}bp</td><td>${fmt(s.weightedSavingBp,1)}bp</td><td>${compact(s.grossWeightedEok)}억</td></tr>
     <tr><th scope="row">1년물</th><td>${fmt((oneYearRatePct-demandRatePct)*100,0)}bp</td><td>${fmt(s.oneYearSavingBp,1)}bp</td><td>${compact(s.grossOneYrEok)}억</td></tr></tbody></table></div>
-    <p>추가 원화 보유비용 ${compact(s.extraCashDragEok)}억 원과 우대금리 비용 ${compact(s.premiumCostEok)}억 원을 차감하면 만기 가중 예시는 연 ${delta(s.netShiftWeightedEok)}억 원, 1년물 예시는 연 ${delta(s.netShiftOneYrEok)}억 원입니다.</p>`;
+    <p>현금 보유 기회비용 ${compact(s.extraCashDragEok)}억 원${s.premiumCostEok ? `과 우대이자 ${compact(s.premiumCostEok)}억 원` : ''}을 차감하면 만기 가중 예시는 연 ${delta(s.netShiftWeightedEok)}억 원, 1년물 예시는 연 ${delta(s.netShiftOneYrEok)}억 원입니다.</p>`;
 }
 
 // All three bars share a scale. Only the last two hold the demand mix constant.
@@ -759,7 +760,7 @@ function renderCashBridge(s) {
     ${row('② 수시물 전환 후',s.targetDem,s.targetDemandTril,s.totalBufferEok)}
     ${row('③ 외화국채 반영 후',s.targetDem,s.targetDemandTril,s.krwFloorEok,s.fxRecognizedEok)}
     <div class="rr-bridge-diff">
-      <div><b>② → ③  다른 자산에 투자할 수 있는 원화</b>
+      <div><b>② → ③  외화국채 인정으로 운용할 수 있는 원화</b>
         <span>${compact(s.totalBufferEok)}억 원 − ${compact(s.krwFloorEok)}억 원</span>
       </div>
       <strong id="rr-fx-amount">${compact(s.fxRecognizedEok)}억 원</strong>
@@ -790,46 +791,50 @@ function reinvestmentDetails(s) {
   </details>`;
 }
 
-function compareCashBalances(s, basis) {
-  const released = s.initialKrwEok - s.krwFloorEok;
-  const reinvested = released * s.pickupBp / 10000;
-  const interestSaved = basis.gross - s.premiumCostEok;
-  return `<details class="rr-disclosure" id="rr-balance-detail">
-    <summary>수시물로 바꾸면 이자와 현금 보유 비용이 어떻게 달라질까?</summary>
-    <p><b>고객에게 덜 지급하는 이자</b> · 기간물 ${fmt(s.shiftedTril)}조 원 × 수시물과의 금리 차이 ${fmt(basis.gapBp,2)}bp ≈ 연 ${compact(basis.gross)}억 원</p>
-    <p><b>현금을 더 보유해 포기한 수익</b> · 추가 원화 ${compact(s.totalBufferEok-s.initialKrwEok)}억 원 × 연 ${fmt(RATE_RESPONSE_DEFAULTS.cashDragBp/100)}%p = 연 ${compact(s.extraCashDragEok)}억 원</p>
-    ${s.premiumCostEok ? `<p><b>추가 우대이자</b> · ${fmt(s.premiumBalanceTril)}조 원 × ${compact(s.premiumBp)}bp = 연 ${compact(s.premiumCostEok)}억 원</p>` : ''}
-    <p><b>참고</b> · 현금을 늘릴 때와 줄일 때 모두 연 ${fmt(s.pickupBp/100)}%p를 적용하면, ①과 ③의 원화 차이 ${delta(released)}억 원에 따른 수익 변화는 연 ${delta(reinvested)}억 원입니다. 우대금리를 반영한 이자 절감액 ${delta(interestSaved)}억 원을 합치면 <b>연 ${delta(interestSaved+reinvested)}억 원</b>입니다.</p>
-  </details>`;
-}
-
-// Separate the stock of cash in the diagram above from the yearly change in income.
+// Show the funding rate separately from both uses of the same return spread.
 function renderYearlyEffects(s, basis) {
-  const combined = basis.net + s.fxAddonEok;
-  const low = Math.min(0,basis.net);
-  const range = Math.max(basis.net,s.fxAddonEok,0) - low || 1;
-  const bar = n => `<div class="rr-year-track" aria-hidden="true" style="--origin:${-100*low/range}%">
-    <i style="left:${100*(Math.min(0,n)-low)/range}%;width:${100*Math.abs(n)/range}%"></i>
-  </div>`;
-  const fundingNet = basis.net < 0 ? delta(basis.net) : compact(basis.net);
+  const interest = basis.gross - s.premiumCostEok;
+  const foregone = s.extraCashDragEok;
+  const income = s.fxAddonEok;
+  const combined = interest - foregone + income;
+  const low = Math.min(0,interest,-foregone);
+  const scale = Math.max(0,interest,income) - low || 1;
+  const pct = n => +(100 * n / scale).toFixed(6);
+  const spread = fmt(s.pickupBp/100) + '%p';
+  const buffer = RATE_RESPONSE_DEFAULTS.bufferTotalPct;
   const premium = s.premiumCostEok ? ` − 우대이자 ${compact(s.premiumCostEok)}억 원` : '';
+  const average = interest / s.totalTril;
+  const rateChange = Math.abs(average)<1e-7 ? '전체 조달금리는 그대로입니다.'
+    : `${s.premiumCostEok ? '우대이자를 반영하면' : '금리가 낮은 수시물로 바꾸면'} 전체 조달금리가 ${compact(Math.abs(average))}bp ${average > 0 ? '낮아집니다' : '높아집니다'}.`;
+  const row = (id, title, amount, explanation, formula, color='') => `<div class="rr-year-row ${amount < 0 ? 'rr-loss' : color}">
+    <b>${title}</b>
+    <div class="rr-year-track" aria-hidden="true" style="--origin:${pct(-low)}%">
+      <i style="left:${pct(Math.min(0,amount)-low)}%;width:${pct(Math.abs(amount))}%"></i>
+    </div>
+    <strong id="${id}">${delta(amount)}억 원</strong>
+    <p>${explanation} <span>${formula}</span></p>
+  </div>`;
   return `<section class="rr-year-effects" aria-labelledby="rr-year-title">
     <h4 id="rr-year-title">연간 이익은 얼마나 달라질까? <small>세전 기준</small></h4>
-    <div class="rr-year-row ${tone(basis.net)}">
-      <b>① → ②  수시물로 바꾼 효과</b>${bar(basis.net)}
-      <strong id="rr-funding-net">${fundingNet}억 원</strong>
-      <p>이자 절감 ${compact(basis.gross)}억 원 − 현금을 더 보유해 포기한 수익 ${compact(s.extraCashDragEok)}억 원${premium}</p>
-    </div>
-    <div class="rr-year-row rr-year-invest">
-      <b>② → ③  원화를 운용한 수익</b>${bar(s.fxAddonEok)}
-      <strong id="rr-fx-income">${compact(s.fxAddonEok)}억 원</strong>
-      <p>운용할 원화 ${compact(s.fxRecognizedEok)}억 원 × 연 ${fmt(s.pickupBp/100)}%p (현금 대비 추가 수익률)</p>
-    </div>
+    <p class="rr-year-assumption">${s.pickupBp > 0
+      ? `다른 자산에 투자하면 현금으로 둘 때보다 연 <b>${spread}</b> 더 번다고 가정합니다.`
+      : '운용자산과 현금의 수익률이 같다고 가정합니다.'}</p>
+    ${row('rr-funding-net',interest < 0 ? '조달이자 증가' : '조달이자 절감',interest,
+      rateChange,
+      `전환액 ${fmt(s.shiftedTril)}조 원 × 금리 차 ${fmt(basis.gapBp,2)}bp${premium}`)}
+    ${row('rr-cash-cost','추가 현금 보유 기회비용',-foregone,
+      !s.pickupBp ? '현금을 더 보유해도 포기하는 수익이 없습니다.' : s.shiftedTril ? `내부 기준에 따라 수시물 증가분 ${fmt(s.shiftedTril)}조 원의 ${buffer}%를 현금으로 두면 운용수익을 포기합니다.`
+        : '수시물 잔액이 같아 원화를 더 보유할 필요가 없습니다.',
+      `추가 현금 ${compact(s.addedBufferEok)}억 원 × 연 ${spread}`)}
+    ${row('rr-fx-income','외화국채 인정 후 운용수익',income,
+      s.fxCap ? `수시물 ${fmt(s.targetDemandTril)}조 원의 ${compact(s.fxCap)}%를 보유 외화국채로 채우면 그만큼 원화를 운용할 수 있습니다.`
+        : '외화국채 인정 비율이 0%여서 새로 운용할 원화가 없습니다.',
+      `운용할 원화 ${compact(s.fxRecognizedEok)}억 원 × 연 ${spread}`,'rr-year-invest')}
     <div class="rr-year-sum">
-      <div><b>연간 세전 이익 변화</b><span>${fundingNet}억 원 + ${compact(s.fxAddonEok)}억 원</span></div>
+      <div><b>연간 세전 이익 변화</b><span>${interest < 0 ? delta(interest) : compact(interest)}억 원 − ${compact(foregone)}억 원 + ${compact(income)}억 원</span></div>
       <strong id="rr-combined" aria-live="polite" class="${combined < 0 ? 'is-loss' : ''}">${delta(combined)}억 원</strong>
     </div>
-    <p class="rr-effect-basis">STEP 06 · ${basis.label} · 기간물 ${fmt(s.shiftedTril)}조 원을 수시물로 전환하는 가정</p>
+    <p class="rr-effect-basis">STEP 06 적용 금리 · ${basis.label} · 금리 차는 반올림해 표시합니다.</p>
   </section>`;
 }
 
@@ -842,8 +847,7 @@ export function renderSimSummaryHtml(s, retail) {
   <p id="rr-before-stress" class="${shortfall ? 'is-short' : ''}">${shortfall
     ? `STEP 08의 순유출률 ${compact(s.stressPct)}% 가정에서는 원화 <b>${compact(liquidity.topUpEok)}억 원</b>을 더 확보해야 합니다. 위 손익은 이를 반영하기 전입니다.`
     : 'STEP 08에서 가정한 순유출과 안전여유를 현재 원화 재원으로 충당할 수 있습니다.'}</p>
-  ${reinvestmentDetails(s)}
-  ${compareCashBalances(s,basis)}`;
+  ${reinvestmentDetails(s)}`;
 }
 
 function renderStress(s) {
@@ -879,7 +883,7 @@ function renderStress(s) {
 }
 
 function yearComparison(s) {
-  return `선발 4사 평균금리로 1년물만 수시물로 전환하면, 수시물로 바꾼 효과 ${delta(s.netShiftOneYrEok)}억 원과 원화 운용수익 ${compact(s.fxAddonEok)}억 원을 합쳐 연 ${delta(s.combinedOneYrEok)}억 원입니다.`;
+  return `선발 4사 평균금리로 1년물만 수시물로 전환하면 세 가지 효과를 합쳐 연 ${delta(s.combinedOneYrEok)}억 원입니다.`;
 }
 
 function haircutText(s) {
@@ -1677,17 +1681,17 @@ export function renderRateResponseReport(D) {
         ${renderLiquidityBasis()}
       </details>
       <h3 class="rr-sim-title">외화국채를 인정하면 원화를 얼마나 더 운용할 수 있을까?</h3>
-      <p>STEP 06과 같은 예시로 수시물 비중 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 시작합니다. 수시물 비중을 바꿀 때와 보유 외화국채를 인정할 때의 효과를 나눠 봅니다.</p>
+      <p>STEP 06과 같이 수시물 비중 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 시작합니다. 조달이자와 현금 보유액이 어떻게 달라지는지 비교합니다.</p>
       <div class="rr-sim-controls" aria-label="발행어음 조달·운용 시뮬레이션 입력">
         <label>발행어음 잔액 <input type="number" id="rr-note-total" min="1" max="100" step="0.01" value="${sim.totalTril}">조 원</label>
         <label>목표 수시물 비중 <input type="number" id="rr-target-dem" min="${RATE_RESPONSE_DEFAULTS.baseDemandPct}" max="80" step="1" value="${sim.targetDem}">%</label>
         <label>외화국채 인정 비율 <input type="number" id="rr-fx-cap" min="0" max="3" step="0.1" value="${sim.fxCap}">%p</label>
-        <label>현금 대비 추가 수익률 <input type="number" id="rr-fx-pickup" min="0" max="600" step="10" value="${sim.pickupBp}">bp</label>
+        <label>운용자산과 현금의 수익률 차이 <input type="number" id="rr-fx-pickup" min="0" max="600" step="10" value="${sim.pickupBp}">bp</label>
         <button type="button" class="btn" id="rr-sim-reset" data-rr-reset>기본 예시 복원</button>
       </div>
       <div id="rr-sim-output">${renderSimSummaryHtml(sim,evidence.kisRetail)}</div>
       <details class="rr-disclosure"><summary>손익 가정과 외화국채 필요 시가</summary>
-        <p>STEP 06에서는 수시물 증가분의 10%를 원화로 확보합니다. 이 현금을 다른 곳에 투자했다면 얻었을 수익을 연 1%로 가정합니다. STEP 07에서는 보유 외화국채를 인정받아 새로 운용할 수 있는 원화에만 입력한 추가 수익률을 적용합니다.</p>
+        <p>현금을 더 보유할 때 포기하는 수익과 그 돈을 운용해 얻는 수익에 같은 수익률 차이를 적용합니다. 조달이자는 기간물과 수시물의 금리 차이로 계산하며, STEP 06에서 우대금리를 입력하면 추가 이자를 차감합니다.</p>
         <p id="rr-haircut">${haircutText(sim)}</p>
         <p id="rr-year-compare">${yearComparison(sim)}</p>
         <p>1년간 평잔을 유지한 세전 금액입니다. 적용 기간이 반년이면 효과도 약 절반입니다. 시가 할인분 조달비용과 추가 담보비용이 있다면 따로 차감합니다.</p>
@@ -1740,7 +1744,7 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">발행어음 만기 구성</th><td>3개월 이하는 2026년 3월 말 업권 전체 잔액 기준입니다. 수시물 비중은 발행어음형 CMA와 일반·법인 수시물로 추정했습니다.</td><td>금감원 국회 정무위원회 제출 자료 · 금융투자협회 CMA 통계</td></tr>
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
-        <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 추가 원화 보유비용은 연 100bp입니다. 외화국채 인정으로 확보한 원화를 재투자하면 비용 차감 후 수익률이 현금보다 연 400bp 높다고 가정합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
+        <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 기본 예시에서 현금 보유 기회비용과 외화국채 인정 후 운용수익에 같은 수익률 차이(연 ${RATE_RESPONSE_DEFAULTS.fxPickupBp}bp)를 적용합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
         <tr><th scope="row">당사 수시물과 외화자산</th><td>수시물 비중은 2026년 11월 말과 12월 10일 모두 ${decemberFunding.demandPct}%입니다. 발행어음 ${decemberFunding.noteTril}조 원은 비교를 위한 가정입니다.</td><td>당사 수신 집계와 12월 10일 외화예금·외화국채 보유액</td></tr>
         <tr><th scope="row">일간 수신 변동</th><td>2026년 변동 절댓값 ${dailyFunding.absolute.count}건과 감소일 ${dailyFunding.decreases.count}일을 각각 집계했습니다. 95%와 99%는 정규분포 가정치입니다. 날짜별 원장이 없어 최대 감소일과 청약일의 일치 여부는 확인할 수 없습니다.</td><td>당사 일간 발행어음 수신 변동 집계표 · 억 원 단위 반올림</td></tr>
         <tr><th scope="row">인출 가정</th><td>누적 순유출률 8%는 스트레스 예시입니다. 7% 원화 하한과 최대 3%p 외화국채 인정은 검토안입니다.</td><td>내부 검증 필요 · 고객별 인출 원장, 환전·담보 결제 기록, 법정 유동성비율 산출표</td></tr>

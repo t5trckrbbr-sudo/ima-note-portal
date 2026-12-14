@@ -1113,13 +1113,15 @@ tr[data-xray]{cursor:pointer}
 .rr-bridge-diff strong {color:var(--rr-green)}
 .rr-cash-bridge p {margin:.8rem 0 0;font-size:1rem}
 .rr-cash-bridge .rr-bridge-base {margin-top:.3rem;color:#37536c}
+.rr-year-effects .rr-year-assumption {margin:.25rem 0 .2rem;font-size:1rem;color:#37536c}
 .rr-year-row {padding:.8rem 0;color:var(--rr-blue)}
 .rr-year-row+.rr-year-row {border-top:1px solid #dce5ed}
 .rr-year-track,.rr-release-track {height:.9rem}
 .rr-year-track i {position:absolute;top:0;bottom:0;background:currentColor}
 .rr-year-track::after {content:"";position:absolute;top:0;bottom:0;left:var(--origin);border-left:1px solid #6b8194}
 .rr-year-invest {color:var(--rr-green)}
-.rr-year-row p {grid-column:1/-1;color:#415b72;font-size:.95rem;margin:.26rem 0 0}
+.rr-year-row p {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .8rem;color:#415b72;font-size:.95rem;margin:.3rem 0 0}
+.rr-year-row p span {color:#203e5d;font-weight:600}
 .rr-year-sum {background:#102f4e;color:white}
 .rr-year-sum span {color:#d9e9f7}
 .rr-year-sum strong {color:#a4ecda}
@@ -1146,7 +1148,7 @@ tr[data-xray]{cursor:pointer}
   .rr-bridge-row,.rr-year-row {grid-template-columns:minmax(0,1fr) auto;row-gap:.32rem}
   .rr-bridge-track,.rr-year-track {grid-column:1/-1;grid-row:2;height:.98rem}
   .rr-bridge-row strong,.rr-year-row strong,.rr-release-part strong {font-size:1rem}
-  .rr-year-row p {margin:0}
+  .rr-year-row p {margin:0;display:grid}
   .rr-bridge-diff,.rr-year-sum {padding:.65rem .8rem}
 }
 @container (max-width:22rem) {
