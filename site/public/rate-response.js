@@ -345,13 +345,118 @@ function renderRatePaths() {
   </article>`;
 }
 
+// 2026 daily changes, rounded to 억 원. Preserve signs, including the two positive
+// normal estimates on the decrease-only series. They are not downside quantiles.
+const dailyFunding = {
+  absolute: { count: 335, mean: 2764, normal95: 10509, normal99: 13718, largest: 25264, third: 23544, tenth: 17841, fifteenth: 12706 },
+  decreases: { count: 112, mean: -4002, normal95: 4981, normal99: 8703, largest: -23751, third: -20307, tenth: -11656, fifteenth: -10447 }
+};
+const decemberFunding = {
+  noteTril: 25, // Illustrative balance, separate from the transition calculator.
+  demandPct: 47, // Both 2026-11 month end and 2026-12-10
+  fxDepositEok: 136,
+  fxBondEok: 11157
+};
+
+function currentBuffer() {
+  const {noteTril,demandPct,fxDepositEok,fxBondEok} = decemberFunding;
+  const {bufferTotalPct,fxCapPct} = RATE_RESPONSE_DEFAULTS;
+  const demandTril = noteTril * demandPct / 100;
+  const totalEok = demandTril * bufferTotalPct * 100;
+  const fxEok = demandTril * fxCapPct * 100;
+  return { demandTril, totalEok, fxEok, krwEok:totalEok - fxEok, holdingsEok:fxDepositEok + fxBondEok };
+}
+
+function fundingAmount(eok) {
+  if (eok < 10000) return fmt(eok,0) + '억 원';
+  const tril = Math.floor(eok / 10000);
+  return tril + '조 ' + (eok % 10000 ? fmt(eok % 10000,0) + '억 ' : '') + '원';
+}
+
+function renderBufferSnapshot() {
+  const {noteTril,demandPct,fxDepositEok,fxBondEok} = decemberFunding;
+  const {bufferTotalPct,fxCapPct} = RATE_RESPONSE_DEFAULTS;
+  const {demandTril,totalEok,fxEok,krwEok,holdingsEok} = currentBuffer();
+  return `<figure id="rr-buffer-snapshot" class="rr-data-figure rr-position">
+    <figcaption>
+      <h3>당사 수시물 비중 ${demandPct}%를 적용하면 완충자산은 ${fundingAmount(totalEok)}입니다</h3>
+      <p>2026년 11월 말과 12월 10일 모두 ${demandPct}%입니다. 발행어음 잔액을 ${noteTril}조 원으로 가정하면 수시물은 ${fmt(demandTril)}조 원입니다.</p>
+    </figcaption>
+    <div class="rr-position-grid">
+      <div>
+        <h4>완충자산 구성안 · 수시물의 ${bufferTotalPct}%</h4>
+        <div class="rr-buffer-meter" aria-hidden="true"><i style="width:${100*krwEok/totalEok}%"></i><i style="width:${100*fxEok/totalEok}%"></i></div>
+        <dl>
+          <div><dt>당일 원화 최소 ${bufferTotalPct-fxCapPct}%</dt><dd>${fundingAmount(krwEok)}</dd></div>
+          <div><dt>적격 외화자산 최대 ${fxCapPct}%p</dt><dd>${fundingAmount(fxEok)}</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h4>외화자산 보유액 <small>2026.12.10</small></h4>
+        <dl>
+          <div><dt>외화예금</dt><dd>${fmt(fxDepositEok,0)}억 원</dd></div>
+          <div><dt>외화국채</dt><dd>${fmt(fxBondEok,0)}억 원</dd></div>
+          <div><dt>합계</dt><dd>${fmt(holdingsEok,0)}억 원</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p>외화국채 보유액만으로도 ${fxCapPct}%p 한도를 웃돕니다. 실제 인정액은 담보 제공 여부와 시가 할인, 원화로 바꾸는 데 걸리는 시간을 확인해 정합니다. 외화예금과 외화국채 모두 원화 입금 전에는 당일 지급재원에서 제외합니다.</p>
+  </figure>`;
+}
+
+function renderDailyFunding() {
+  const {absolute, decreases} = dailyFunding;
+  const {noteTril,demandPct} = decemberFunding;
+  const {demandTril,totalEok} = currentBuffer();
+  const {bufferTotalPct} = RATE_RESPONSE_DEFAULTS;
+  const peak = Math.abs(decreases.largest);
+  const scale = Math.max(peak,totalEok);
+  const ranks = [['평균','mean'],['10번째','tenth'],['3번째','third'],['최대','largest']];
+  const rows = [['평균','mean'],['정규분포 95%','normal95'],['정규분포 99%','normal99'],
+    ['최대','largest'],['3번째','third'],['10번째','tenth'],['15번째','fifteenth']];
+  return `<figure class="rr-data-figure rr-daily" id="rr-daily-funding">
+    <figcaption>
+      <h3>2026년 발행어음 수신 감소액 <span>감소일 ${decreases.count}일 · 감소 규모 기준</span></h3>
+      <p>평균 감소액은 ${fundingAmount(-decreases.mean)}입니다. 하루에 2조 원 이상 빠진 날도 최소 세 번 있었습니다.</p>
+    </figcaption>
+    <div class="rr-daily-bars" style="--rr-threshold:${100*totalEok/scale}%">
+      <div class="rr-daily-guide">수시물의 ${bufferTotalPct}% · ${fundingAmount(totalEok)}</div>
+      ${ranks.map(([label,key])=>{
+        const amount = -decreases[key];
+        return `<div class="rr-daily-row${amount>totalEok?' above':''}">
+          <span>${label}</span><div class="rr-daily-track" aria-hidden="true"><i style="width:${100*amount/scale}%"></i></div>
+          <b>${fundingAmount(amount)}</b>
+        </div>`;
+      }).join('')}
+    </div>
+    <p class="rr-daily-base">발행어음 ${noteTril}조 원 가정 × 수시물 ${demandPct}% = ${fmt(demandTril)}조 원 <span>× ${bufferTotalPct}% = <b>약 ${fmt(totalEok/10000,1)}조 원</b></span></p>
+    <p class="rr-daily-compare">10번째로 큰 감소액도 이 기준보다 ${fundingAmount(totalEok + decreases.tenth)} 작아, ${decreases.count}일 중 <b>최소 ${decreases.count-9}일</b>은 기준 안에 들었습니다. 최대 감소액은 기준의 <b>약 ${compact(peak/totalEok)}배</b>였습니다.</p>
+    <p class="rr-source">수시물 비중은 2026년 11월 말과 12월 10일 기준입니다. 막대는 발행어음 전체의 하루 순감소액입니다. 수시물만의 인출액과 일중 최대 지급액은 별도 확인이 필요합니다.</p>
+    <details class="rr-disclosure" id="rr-daily-detail">
+      <summary>전체 변동폭과 수신 감소일 비교 · 정규분포 95%·99%와 실제 순위</summary>
+      <div class="table-wrap"><table class="data-table rr-daily-table">
+        <caption>2026년 일간 수신 변동 · 억 원 단위 반올림</caption>
+        <thead><tr><th scope="col">구분</th><th scope="col">변동 절댓값 (${absolute.count}건)</th><th scope="col">감소일 증감액 (${decreases.count}일)</th></tr></thead>
+        <tbody>${rows.map(([label,key])=>`<tr><th scope="row">${label}</th><td>${fmt(absolute[key],0)}</td><td>${signed(decreases[key],0)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p>왼쪽은 증가와 감소를 모두 포함한 변동폭입니다. 오른쪽은 감소일의 부호를 유지했습니다. 감소일의 95%·99% 추정치는 원자료에서 양수로 제시되어 큰 폭의 감소를 판단할 때는 사용하지 않았습니다.</p>
+    </details>
+  </figure>
+  <div class="rr-daily-read">
+    <h3>정규분포로 보면 큰 변동을 과소평가할 수 있습니다</h3>
+    <p>전체 ${absolute.count}건의 하루 평균 변동폭은 ${fundingAmount(absolute.mean)}입니다. 정규분포로 추정한 99% 지점은 <b>${fundingAmount(absolute.normal99)}</b>입니다. 실제로는 10번째로 큰 변동폭도 <b>${fundingAmount(absolute.tenth)}</b>에 달했습니다.</p>
+    <p>공모주 청약 등으로 인출이 몰릴 수 있는 날에는 예상 지급액과 원화가 들어오는 시각을 대조해 필요한 현금을 미리 확보합니다.</p>
+  </div>`;
+}
+
+
 function renderLiquidityBasis() {
   return `<div class="rr-basis" id="rr-liquidity-basis">
     <section><h3>발행어음에 적용되는 법정 기준</h3><p>금융투자업규정 제4-102조의8 제6항은 단기금융업무에서 <b>1개월과 3개월 각각</b> 해당 기간 내 상환할 자금 이상으로 같은 기간 내 만기도래 자산을 유지하도록 합니다(각 100% 이상). 수시물 대비 당일 원화 현금을 몇 % 둘지는 별도 관리 항목입니다.</p><a class="reg-internal-link" href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></section>
-    <section><h3>당사가 수시물의 10%를 두는 이유</h3><p>당사 내부 관리기준으로 공유된 수치입니다. 고객이 당일 인출할 수 있고 거액 법인 자금이 한꺼번에 빠질 수 있어, 자산이 만기 전에 현금화될 때까지 원화 지급재원을 확보하는 취지입니다. 최초 10%의 산정 근거는 공개자료로 확인되지 않아 내부 유출 실측과 대조할 사항입니다.</p><a href="?q=guide-demand-note-cash-buffer#questions">수시성 수신 10% 검토 자료</a></section>
+    <section><h3>당사가 수시물의 10%를 두는 이유</h3><p>당사 내부 관리기준으로 공유된 수치입니다. 고객이 당일 인출할 수 있고 거액 법인 자금이 한꺼번에 빠질 수 있어, 자산이 만기 전에 현금화될 때까지 원화 지급재원을 확보하는 취지입니다. STEP 08에서 수시물의 10%와 2026년 발행어음 일간 수신 감소액을 비교합니다.</p><a href="?q=guide-demand-note-cash-buffer#questions">수시성 수신 10% 검토 자료</a></section>
     <section><h3>은행의 7%와 당사의 제안</h3><p>한국은행 지급준비제도에서 일반·특수은행의 요구불예금 등이 속하는 ‘기타예금’ 지급준비율은 <b>7%</b>입니다. 한국은행법 제55조에 근거한 지급준비제도이며, 은행의 예금 종류별 적립률입니다. 당사 원화 하한을 설계할 때는 실제 인출 기록과 현금화 속도를 기준으로 판단합니다.</p><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도 · 예금 종류별 비율</a></section>
   </div>
-  <p class="rr-emphasis"><b>제안은 총 10% 유지입니다.</b> 수시물 대비 최소 7%는 당일 지급 가능한 원화 현금성자산으로 두고, 나머지 최대 3%p에 한해 적격 외화국채의 인정액을 채웁니다. 외화국채가 부족하면 차액도 원화로 보유합니다. 이때 7%는 제안한 원화 하한입니다. 당일 유출 스트레스가 더 크면 원화 하한을 더 높게 잡습니다.</p>`;
+  <p class="rr-emphasis"><b>완충자산은 총 10%를 유지합니다.</b> 수시물 대비 최소 7%는 당일 지급 가능한 원화 현금성자산으로 두고, 나머지 최대 3%p에 한해 적격 외화국채의 인정액을 채웁니다. 외화국채가 부족하면 차액도 원화로 보유합니다. 이때 7%는 제안한 원화 하한입니다. 당일 유출 스트레스가 더 크면 원화 하한을 더 높게 잡습니다.</p>`;
 }
 
 const sourceLink = (url, label) => `<a href="${url.replaceAll('&','&amp;')}" target="_blank" rel="noopener noreferrer">${label}</a>`;
@@ -562,7 +667,7 @@ function renderFundingMix(s, D) {
         <tfoot><tr><th scope="row">합계</th><td>${balance(m.totalEok)}</td><td>100%</td></tr></tfoot>
       </table>
       <p><b>3개월 이하 ${fmt(m.under3mSharePct,1)}%</b>는 첫 두 구간의 잔액(${balance(shortEok)})을 전체 잔액으로 나눈 값입니다. 1개월 이하에는 수시물과 단기 약정물이 함께 들어갑니다.</p>
-      <p><b>수시물 ${demand}</b>는 금융투자협회의 발행어음형 CMA 잔액(${m.cmaNoteBalanceRangeTril.map(n=>fmt(n,1)).join('~')}조 원)에 일반계좌와 법인 수시물 추정액을 더해 산정했습니다. 아래 계산에서는 당사 수시물 비중을 업권 추정 범위 상단인 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%로 가정합니다.</p>
+      <p><b>수시물 ${demand}</b>는 금융투자협회의 발행어음형 CMA 잔액(${m.cmaNoteBalanceRangeTril.map(n=>fmt(n,1)).join('~')}조 원)에 일반계좌와 법인 수시물 추정액을 더해 산정했습니다. 당사는 2026년 11월 말과 12월 10일 모두 수시물 비중이 ${decemberFunding.demandPct}%입니다. 아래 손익 예시는 비교를 위해 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 출발합니다.</p>
       <p class="rr-source"><b>출시 초기 사례</b> · 수시물 비중은 하나증권 약 10%, 신한투자증권 약 50%로 추정했습니다. 회사마다 집계 시점이 달라 현재 잔액 기준으로 비교하기 어렵습니다. <a href="?q=guide-yield-curve-short-funding#questions" data-qa-jump="guide-yield-curve-short-funding">수시물과 기간물 구성 Q&amp;A →</a></p>
     </details>
   </article>`;
@@ -715,8 +820,8 @@ export function renderSimSummaryHtml(s, retail) {
   </div>
   <p class="rr-effect-basis">STEP 06 적용 기준 · ${basis.label}</p>
   <p id="rr-before-stress" class="${shortfall ? 'is-short' : ''}">${shortfall
-    ? `STEP 08에서 가정한 순유출률 ${compact(s.stressPct)}%에 대비하려면 원화 <b>${compact(liquidity.topUpEok)}억 원</b>이 더 필요합니다. 위 손익은 원화 부족분을 채우기 전의 금액입니다.`
-    : 'STEP 08에서 가정한 인출액과 안전여유를 현재 원화 재원으로 충당할 수 있습니다.'}</p>
+    ? `STEP 08의 별도 시나리오에서 순유출률 ${compact(s.stressPct)}%에 대비하려면 원화 <b>${compact(liquidity.topUpEok)}억 원</b>이 더 필요합니다. 위 손익은 원화 부족분을 채우기 전의 금액입니다.`
+    : 'STEP 08의 별도 시나리오에서 가정한 인출액과 안전여유를 원화로 충당할 수 있습니다.'}</p>
   ${reinvestmentDetails(s)}
   ${compareCashBalances(s, basis)}`;
 }
@@ -733,7 +838,7 @@ function renderStress(s) {
   return `<figure class="rr-stress-figure">
     <figcaption>수시물 ${fmt(s.initialDemandTril)}조 원 → ${fmt(s.targetDemandTril)}조 원 · 당일 지급 가능한 원화는 전환 전과 비교해 ${diffText}.</figcaption>
     <div class="rr-cash-legend"><span>당일 원화</span><span>외화국채 인정액</span></div>
-    ${cashBar('전환 전 · 수시물 50%',s.initialKrwEok,0)}
+    ${cashBar(`전환 전 · 수시물 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%`,s.initialKrwEok,0)}
     ${cashBar(`수시물 ${compact(s.targetDem)}% · 전액 원화`,s.totalBufferEok,0)}
     ${cashBar(`수시물 ${compact(s.targetDem)}% · 국채 ${compact(s.fxCap)}%p`,s.krwFloorEok,s.fxRecognizedEok)}
   </figure>
@@ -1545,13 +1650,17 @@ export function renderRateResponseReport(D) {
       </details>
     </section>
     <section class="panel rr-section" data-rr-panel="6" id="rr-sec-6">
-      <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2 tabindex="-1">수시물의 10%를 지키면서 외화국채를 어디까지 인정할까?</h2></div><span class="badge green">07 / 09</span></div>
-      ${renderLiquidityBasis()}
-      <h3 class="rr-sim-title">보유 외화국채를 인정하면 원화를 얼마나 더 운용할 수 있을까?</h3>
-      <p>보유 외화국채를 완충자산으로 인정받으면 그만큼 원화를 덜 쌓아도 됩니다. 이 원화를 재투자해 얻는 수익을 STEP 06의 전환 손익에 더합니다.</p>
+      <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2 tabindex="-1">수시물의 10%를 유지하면서 외화자산을 얼마나 인정할 수 있을까?</h2></div><span class="badge green">07 / 09</span></div>
+      ${renderBufferSnapshot()}
+      <details class="rr-disclosure rr-funding-detail" id="rr-buffer-rules">
+        <summary>수시물 10%와 원화 7%의 근거 · 법정 유동성 기준</summary>
+        ${renderLiquidityBasis()}
+      </details>
+      <h3 class="rr-sim-title">수시물 비중을 높이면 원화를 얼마나 더 운용할 수 있을까?</h3>
+      <p>STEP 06과 같은 손익 예시입니다. 수시물 비중을 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 시작해, 보유 외화국채를 인정받을 때의 원화 재투자 수익을 계산합니다.</p>
       <div class="rr-sim-controls" aria-label="발행어음 조달·운용 시뮬레이션 입력">
         <label>발행어음 잔액 <input type="number" id="rr-note-total" min="1" max="100" step="0.01" value="${sim.totalTril}">조 원</label>
-        <label>목표 수시물 비중 <input type="number" id="rr-target-dem" min="50" max="80" step="1" value="${sim.targetDem}">%</label>
+        <label>목표 수시물 비중 <input type="number" id="rr-target-dem" min="${RATE_RESPONSE_DEFAULTS.baseDemandPct}" max="80" step="1" value="${sim.targetDem}">%</label>
         <label>외화국채 인정분 <input type="number" id="rr-fx-cap" min="0" max="3" step="0.1" value="${sim.fxCap}">%p</label>
         <label>현금 대비 재투자 수익률 차이 <input type="number" id="rr-fx-pickup" min="0" max="600" step="10" value="${sim.pickupBp}">bp</label>
         <button type="button" class="btn" id="rr-sim-reset" data-rr-reset>기본 예시 복원</button>
@@ -1565,10 +1674,11 @@ export function renderRateResponseReport(D) {
       </details>
     </section>
     <section class="panel rr-section" data-rr-panel="7" id="rr-sec-7">
-      <div class="panel-head"><div><div class="eyebrow">STEP 08 · 인출 시점별 대응</div><h2>외화국채를 원화로 바꾸기 전까지 고객에게 지급할 수 있을까?</h2></div><span class="badge green">08 / 09</span></div>
-      <p>환전 대금이 들어오기 직전까지 가장 많이 빠져나간 순액을 수시물 잔액으로 나눕니다. 기본 8%는 지급 여력을 살펴보기 위한 가상 상황입니다. 당사 실측치나 내부 한도를 뜻하지 않습니다.</p>
-      <article class="rr-inset rr-evidence" id="rr-stress">
-        <h3>예상 인출액에서 원화 하한과 외화국채 한도를 역산합니다</h3>
+      <div class="panel-head"><div><div class="eyebrow">STEP 08 · 인출 대응</div><h2 tabindex="-1">발행어음 수신이 하루에 최대 ${fundingAmount(-dailyFunding.decreases.largest)} 줄었습니다</h2></div><span class="badge green">08 / 09</span></div>
+      ${renderDailyFunding()}
+      <details class="rr-disclosure rr-funding-detail" id="rr-stress">
+        <summary>수시물 확대 후 원화 지급 여력 계산하기 · STEP 07 손익 예시 연동</summary>
+        <p>외화자산을 원화로 바꾸기 전까지 필요한 금액을 계산합니다. 기본 순유출률 ${RATE_RESPONSE_DEFAULTS.stressPct}%는 확대 후 수시물 잔액에 적용하는 가정입니다. 당사 실측치나 내부 한도를 뜻하지 않습니다.</p>
         <div class="rr-sim-controls">
           <label>누적 순유출률 <input type="number" id="rr-outflow" min="0" max="100" step="0.1" value="${sim.stressPct}">%</label>
           <button type="button" class="btn" data-rr-reset>기본 예시 복원</button>
@@ -1585,14 +1695,16 @@ export function renderRateResponseReport(D) {
           <p>잔여 원화 = 당일 원화 + 별도 지급재원 − 누적 순유출액 − 안전여유. 필요한 원화는 수시물의 최소 7%로 두며, 순유출과 안전여유의 합에서 별도 지급재원을 뺀 금액이 이보다 크면 그만큼 더 보유합니다.</p>
           <p>수시물의 10%에서 필요한 원화를 뺀 금액을 외화국채 인정 상한으로 둡니다. 하한은 0, 상한은 3%p입니다. 인정 가능 비중은 소수 둘째 자리까지 내림으로 표시합니다. 실제 인정액은 시가 할인 후 적격 국채 보유액으로도 제한합니다.</p>
         </details>
-      </article>
-      <h3 class="rr-sim-title">실제 한도를 정하기 전에 확인할 자료</h3>
-      <div class="rr-steps-stack">
-        <div class="rr-step-item"><div><small>당일 지급</small><strong>고객별 원화 인출</strong></div><p>최근 3~5년 일중·일별 최대 순유출과 상위 5개·10개 법인 고객의 잔액 집중도를 확인합니다. 분기 말·연말·세금 납부일의 동시 인출과 결제 마감 후 수요도 대조합니다.</p></div>
-        <div class="rr-step-item is-teal"><div><small>후속 보충</small><strong>실제 원화 입금 시점</strong></div><p>담보로 제공하지 않은 유동성 높은 단기 외화국채에 한해 매각·레포·환전 경로를 검증합니다. 시차와 양국 휴일, 환헤지 증거금까지 반영해 T+1~2 영업일 안에 원화를 받을 수 있는지 확인합니다. 입금 전에는 당일 재원에서 제외합니다.</p></div>
-        <div class="rr-step-item is-gold"><div><small>실행 조건</small><strong>한도 설정과 원화 복원</strong></div><p>스트레스 결과와 만기별 법정 유동성비율을 모두 확인한 후 인정 범위를 정합니다. 시범 운용 중 환전·결제 지연이나 인출 집중으로 지급 여력이 부족해지면 신규 인정을 중단하고 원화를 보충합니다.</p></div>
-      </div>
-      <p class="rr-emphasis"><b>리스크관리 제안</b> 현업은 우대금리와 유동성 비용을 제하고도 이익이 남는 만기부터 전환을 검토합니다. 리스크관리 부서는 수시물 확대 여부와 별개로 인출 기록과 원화 확보 시간을 검증한 뒤 적격 외화국채를 최대 3%p까지 인정하는 방안을 검토합니다.</p>
+      </details>
+      <details class="rr-disclosure rr-funding-detail" id="rr-settlement-checks">
+        <summary>외화자산 인정 전에 확인할 지급재원과 결제 시점</summary>
+        <div class="rr-steps-stack">
+          <div class="rr-step-item"><div><small>당일 지급</small><strong>고객별 원화 인출</strong></div><p>최근 3~5년 일중·일별 최대 순유출과 상위 5개·10개 법인 고객의 잔액 집중도를 확인합니다. 분기 말·연말·세금 납부일의 동시 인출과 결제 마감 후 수요도 대조합니다.</p></div>
+          <div class="rr-step-item is-teal"><div><small>후속 보충</small><strong>실제 원화 입금 시점</strong></div><p>담보로 제공하지 않은 유동성 높은 단기 외화국채에 한해 매각·레포·환전 경로를 검증합니다. 시차와 양국 휴일, 환헤지 증거금까지 반영해 T+1~2 영업일 안에 원화를 받을 수 있는지 확인합니다. 입금 전에는 당일 재원에서 제외합니다.</p></div>
+          <div class="rr-step-item is-gold"><div><small>실행 조건</small><strong>한도 설정과 원화 복원</strong></div><p>스트레스 결과와 만기별 법정 유동성비율을 모두 확인한 후 인정 범위를 정합니다. 시범 운용 중 환전·결제 지연이나 인출 집중으로 지급 여력이 부족해지면 신규 인정을 중단하고 원화를 보충합니다.</p></div>
+        </div>
+        <p><b>리스크관리 제안</b> 현업은 우대금리와 유동성 비용을 제하고도 이익이 남는 만기부터 전환을 검토합니다. 리스크관리 부서는 수시물 확대 여부와 별개로 인출 기록과 원화 확보 시간을 검증한 뒤 적격 외화국채를 최대 3%p까지 인정하는 방안을 검토합니다.</p>
+      </details>
     </section>
     <section class="panel rr-section" data-rr-panel="8" id="rr-sec-8">
       <div class="panel-head"><div><div class="eyebrow">STEP 09 · 전제와 원자료</div><h2>어떤 숫자를 실측했고, 어떤 숫자를 바꿔 볼 수 있나?</h2></div><span class="badge">09 / 09</span></div>
@@ -1609,6 +1721,8 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
         <tr><th scope="row">유동성 제도</th><td>은행 기타예금 지준율 7%, 당사 수시물 내부 완충자산 10%, 증권사 법정 만기별 비율은 산정 목적과 분모가 다릅니다.</td><td><a href="https://www.bok.or.kr/portal/main/contents.do?menuNo=200297" target="_blank" rel="noopener">한국은행 지급준비제도</a> · <a href="?q=제4-102조의8#regulations" data-reg-jump>금융투자업규정 제4-102조의8 제6항</a></td></tr>
         <tr><th scope="row">손익 예시</th><td>발행어음 25조 원, 수시물 50%→60%를 가정합니다. 추가 원화 보유비용은 연 100bp입니다. 외화국채 인정으로 확보한 원화를 재투자하면 비용 차감 후 수익률이 현금보다 연 400bp 높다고 가정합니다.</td><td>시장 비교 · 11월 13일 선발 4사 고시금리, 2026년 1분기 업권 만기 비중</td></tr>
+        <tr><th scope="row">당사 수시물과 외화자산</th><td>수시물 비중은 2026년 11월 말과 12월 10일 모두 ${decemberFunding.demandPct}%입니다. 발행어음 ${decemberFunding.noteTril}조 원은 비교를 위한 가정입니다.</td><td>당사 수신 집계와 12월 10일 외화예금·외화국채 보유액</td></tr>
+        <tr><th scope="row">일간 수신 변동</th><td>2026년 변동 절댓값 ${dailyFunding.absolute.count}건과 감소일 ${dailyFunding.decreases.count}일을 각각 집계했습니다. 95%와 99%는 정규분포 가정치입니다. 날짜별 원장이 없어 최대 감소일과 청약일의 일치 여부는 확인할 수 없습니다.</td><td>당사 일간 발행어음 수신 변동 집계표 · 억 원 단위 반올림</td></tr>
         <tr><th scope="row">인출 가정</th><td>누적 순유출률 8%는 스트레스 예시입니다. 7% 원화 하한과 최대 3%p 외화국채 인정은 검토안입니다.</td><td>내부 검증 필요 · 고객별 인출 원장, 환전·담보 결제 기록, 법정 유동성비율 산출표</td></tr>
       </tbody></table></div>
       <div class="rr-foot-links"><a class="btn" href="#pension-risk">← 리스크점검 체크리스트로 돌아가기</a><a class="btn" href="#funding">수신 · NIM · 2027 전망</a></div>
@@ -1629,7 +1743,7 @@ export function bindRateResponseReport(D) {
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
   const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
-  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');

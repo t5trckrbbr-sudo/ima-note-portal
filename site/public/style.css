@@ -1702,3 +1702,107 @@ tr[data-xray]{cursor:pointer}
   .rr-page .rr-chart-pair {display:block}
   .rr-page .rr-data-figure {break-inside:avoid;margin-bottom:1rem}
 }
+
+/* 당사 발행어음 · 고정 기준일과 별도 손익 가정 */
+.rr-section .rr-funding-detail > summary,
+.rr-section #rr-daily-detail > summary {
+  padding:.63rem .1rem;
+  font-size:1rem;
+  line-height:1.5;
+}
+.rr-funding-detail > summary:focus-visible, #rr-daily-detail > summary:focus-visible {
+  outline:3px solid #2986d6;
+  outline-offset:2px;
+}
+.rr-position-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+  margin:1rem 0;
+}
+.rr-position-grid > div {padding:.9rem 1rem;background:#f4f8fc;border-radius:.5rem}
+.rr-position-grid h4 {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin:0 0 .6rem;font-size:1.02rem}
+.rr-position-grid small, .rr-daily h3 span {color:#536b82;font-size:.91rem;font-weight:500}
+.rr-position-grid dl {margin:0}
+.rr-position-grid dl > div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 .5rem;padding:.32rem 0}
+.rr-position-grid dd {margin:0;font-size:1.13rem;font-weight:750;color:#12395d}
+.rr-position-grid > div:first-child dd {color:var(--rr-blue)}
+.rr-position-grid > div:first-child dl > div+div dd {color:var(--rr-green)}
+.rr-position-grid > div+div dl > div:last-child {border-top:1px solid var(--rr-rule);padding-top:.55rem;font-weight:700}
+.rr-position > p,.rr-daily-compare,.rr-daily-read p {font-size:1rem;line-height:1.65;margin:.45rem 0 0}
+.rr-daily h3 {display:flex;justify-content:space-between;gap:.25rem .9rem;align-items:baseline;flex-wrap:wrap}
+.rr-daily-bars {
+  --label:4.5rem;
+  --amount:8.5rem;
+  --gap:1rem;
+  --row-gap:.9rem;
+  display:grid;
+  gap:var(--row-gap);
+  margin:1.2rem 0 1.35rem;
+  print-color-adjust:exact;
+  -webkit-print-color-adjust:exact;
+}
+.rr-daily-guide {
+  margin-left:calc(var(--label) + var(--gap));
+  margin-right:calc(var(--amount) + var(--gap));
+  position:relative;
+  left:calc(var(--rr-threshold) - 50%);
+  width:auto;
+  font-size:.9rem;
+  line-height:1.4;
+  color:var(--rr-green);
+  text-align:center;
+  font-weight:700;
+}
+.rr-daily-row {
+  display:grid;
+  grid-template-columns:var(--label) minmax(0,1fr) var(--amount);
+  gap:var(--gap);
+  align-items:center;
+  line-height:1.5;
+  font-size:1rem;
+}
+.rr-daily-row b {text-align:right;color:var(--rr-blue);white-space:nowrap}
+.rr-daily-track {position:relative;display:flex;align-items:center;height:100%}
+.rr-daily-track::before,.rr-daily-track i {border-radius:.2rem;height:.92rem}
+.rr-daily-track::before {content:"";position:absolute;inset-inline:0;background:#edf2f7}
+.rr-daily-track i {z-index:1;background:var(--rr-blue)}
+.rr-daily-row.above b {color:var(--rr-warn)}
+.rr-daily-row.above i {background:#b54b2d}
+.rr-daily-track::after {
+  content:"";
+  z-index:2;
+  position:absolute;
+  top:calc(-1 * var(--row-gap));
+  bottom:0;
+  left:var(--rr-threshold);
+  border-left:2px dashed var(--rr-green);
+  box-shadow:-1px 0 #fff,1px 0 #fff;
+}
+.rr-daily-base {background:#edf5fb;padding:.62rem 1rem;color:#153f62;border-radius:.4rem;font-size:1.02rem;line-height:1.6;margin:.5rem 0 .8rem}
+.rr-daily-base span {white-space:nowrap}
+.rr-daily-base b {color:var(--rr-blue);font-size:1.12em}
+.rr-daily-table caption {text-align:left;padding:.65rem 0;font-size:.93rem;color:#314c66}
+.rr-daily .rr-daily-table :is(td,th) {font-size:clamp(.82rem,2.15cqw,.97rem);padding:.62rem .4rem;text-align:right;white-space:normal;line-height:1.45}
+.rr-daily-table th {color:#334f69;font-weight:600}
+.rr-daily .rr-daily-table th:first-child {text-align:left}
+.rr-daily-table tbody tr:nth-child(4) {background:#fdf2ed;font-weight:700}
+.rr-daily-read {padding:1.05rem 0 .15rem}
+.rr-daily-read h3 {font-size:1.12rem;color:#122f4e;margin:0}
+.rr-daily-read b {color:var(--rr-blue);white-space:nowrap}
+@container (max-width:43rem) {
+  .rr-position-grid {grid-template-columns:1fr;gap:.6rem}
+  .rr-daily-bars {--label:3.55rem;--amount:7.4rem;--gap:.5rem}
+  .rr-daily-row {font-size:.93rem}
+  .rr-daily-guide {margin:0}
+}
+@container (max-width:28rem) {
+  .rr-daily-bars {--row-gap:.6rem}
+  .rr-daily-row {grid-template-columns:1fr auto;gap:.18rem}
+  .rr-daily-track {grid-column:1/-1;grid-row:2;height:1rem}
+  .rr-daily-track::after {top:-.15rem;bottom:-.15rem}
+  .rr-daily-base span {white-space:normal}
+}
+@media print {
+  .rr-position,.rr-daily-bars {break-inside:avoid}
+}

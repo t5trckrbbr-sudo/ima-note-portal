@@ -663,3 +663,49 @@ test('Rate evidence retains date exceptions and same-day-count KB comparisons ev
   delete copy.rateResponseEvidence.peerRetail;
   assert.ok(!renderRateResponseReport(copy).includes('id="rr-peer-rates"'));
 });
+
+test('STEP 07 separates the 47% actual mix and FX holdings from the unchanged 50% to 60% scenario', () => {
+  const report = renderRateResponseReport(D);
+  const step = report.split('id="rr-sec-6"')[1].split('id="rr-sec-7"')[0];
+  const position = plain(step.split('id="rr-buffer-snapshot"')[1].split('</figure>')[0]);
+  assert.match(position,/11월 말과 12월 10일 모두 47%.*25조 원.*11\.75조 원/);
+  assert.match(position,/1조 1,750억 원.*원화 최소 7% 8,225억 원.*외화자산 최대 3%p 3,525억 원/);
+  assert.match(position,/2026\.12\.10 외화예금 136억 원 외화국채 11,157억 원 합계 11,293억 원/);
+  assert.match(position,/원화 입금 전에는 당일 지급재원에서 제외/);
+  assert.doesNotMatch(position,/4,500억 원|60%|50%/);
+  assert.match(step, /id="rr-buffer-snapshot"[\s\S]*id="rr-liquidity-basis"[\s\S]*50%에서 시작[\s\S]*id="rr-fx-amount">4,500억 원/);
+  assert.match(plain(report.split('id="rr-sec-8"')[1]),/당사 수시물과 외화자산.*47%.*일간 수신 변동.*335건.*112일.*정규분포 가정치/);
+});
+
+test('STEP 08 retains signs and separate ranks for absolute changes and decrease-only data', () => {
+  const step = renderRateResponseReport(D).split('id="rr-sec-7"')[1].split('id="rr-sec-8"')[0];
+  const table = step.split('id="rr-daily-detail"')[1].split('</details>')[0];
+  assert.match(plain(table),/변동 절댓값 \(335건\) 감소일 증감액 \(112일\)/);
+  const rows = [...table.matchAll(/<tr><th scope="row">(.+?)<\/th><td>(.+?)<\/td><td>(.+?)<\/td><\/tr>/g)];
+  assert.deepEqual(rows.map(row=>row.slice(1)),[
+    ['평균','2,764','−4,002'], ['정규분포 95%','10,509','+4,981'], ['정규분포 99%','13,718','+8,703'],
+    ['최대','25,264','−23,751'], ['3번째','23,544','−20,307'], ['10번째','17,841','−11,656'], ['15번째','12,706','−10,447']
+  ]);
+  assert.match(table,/감소일의 95%·99% 추정치.*양수.*사용하지 않았습니다/);
+  assert.match(step,/<details class="rr-disclosure" id="rr-daily-detail">/);
+  assert.match(step,/<details class="rr-disclosure rr-funding-detail" id="rr-stress">/);
+  assert.match(plain(step.split('id="rr-daily-detail"')[1].split('</details>')[1]),/335건.*2,764억 원.*99%.*1조 3,718억 원.*10번째.*1조 7,841억 원.*공모주 청약/);
+});
+
+test('STEP 08 shows decreases on a single scale and keeps the assumed 8% stress scenario separate', () => {
+  const step = renderRateResponseReport(D).split('id="rr-sec-7"')[1].split('id="rr-sec-8"')[0];
+  const [intro,stress] = step.split('id="rr-stress"');
+  const main = plain(intro.split('id="rr-daily-detail"')[0]);
+  assert.match(main,/최대 2조 3,751억 원.*감소일 112일.*수시물의 10% · 1조 1,750억 원/);
+  assert.match(main,/평균 4,002억 원 10번째 1조 1,656억 원 3번째 2조 307억 원 최대 2조 3,751억 원/);
+  assert.match(main,/25조 원 가정 × 수시물 47% = 11\.75조 원 × 10% = 약 1\.2조 원/);
+  assert.match(main,/94억 원.*최소 103일.*약 2배/);
+  assert.doesNotMatch(main,/8%|25,264|4,500억 원/);
+  const guide = +intro.match(/--rr-threshold:([\d.]+)%/)[1];
+  const bars = [...intro.matchAll(/class="rr-daily-track" aria-hidden="true"><i style="width:([\d.]+)%/g)].map(m=>+m[1]);
+  assert.deepEqual([guide,...bars].map(n=>Math.round(23751*n/100)),[11750,4002,11656,20307,23751]);
+  assert.match(plain(stress),/기본 순유출률 8%.*당사 실측치나 내부 한도를 뜻하지 않습니다/);
+  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  assert.match(app,/\['daily-outflow','#rr-sec-7'\]/);
+  assert.match(app,/\?view=daily-outflow#rate-response/);
+});
