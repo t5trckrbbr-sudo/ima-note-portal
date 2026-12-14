@@ -80,9 +80,9 @@ export function renderQaVisual(id, D) {
         '#ima-maturity', '만기 타임라인과 회차별 조건 보기');
     }
     case 'guide-2027-funding-outlook-bear-flattening': {
-      const [, q2, current] = D.fundingOutlook2027BearFlattening.bearFlatteningRegimes;
-      return figure('국고채 3년물과 1년물의 금리차 축소', '2026년 2분기 평균과 11월 13일 관측치 비교',
-        bars([['2026.2Q 평균', q2.ktbSpreadBp], ['2026.11.13', current.ktbSpreadBp]], {unit:'bp',digits:1}),
+      const rows = D.rateResponseEvidence.treasuryCurves;
+      return figure('국고채 3년물과 1년물의 금리차', '2026년 · 금융투자협회 오후 최종호가 · 한국은행 ECOS 817Y002',
+        bars(rows.map(r=>[r.label,r.spreadBp]), {unit:'bp',digits:1,signed:true}),
         '#funding', '베어 플랫 전망과 대응 전략 보기');
     }
     case 'guide-mirae-note-growth': {

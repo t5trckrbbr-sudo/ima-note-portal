@@ -1015,7 +1015,7 @@ tr[data-xray]{cursor:pointer}
 }
 .rr-page .rr-section {container-type:inline-size}
 .rr-section :is(.rr-sim-controls, .rr-source, .rr-disclosure summary, .rr-step-item small) {font-size:.89rem}
-.rr-section :is(.rr-evidence p:not(.rr-source),.rr-step-item p,.rr-disclosure p:not(.rr-source),.rr-basis p,.rr-emphasis,.rr-regimes p),
+.rr-section :is(.rr-evidence p:not(.rr-source),.rr-step-item p,.rr-disclosure p:not(.rr-source),.rr-basis p,.rr-emphasis),
 .rr-section > p, #rr-sim-output > p {font-size:1rem;line-height:1.65}
 .rr-section :is(h3,h4) {line-height:1.5; text-wrap:pretty}
 .rr-page .rr-sim-controls {gap:.65rem 1rem;padding:.85rem 1rem}
@@ -1024,8 +1024,7 @@ tr[data-xray]{cursor:pointer}
 #rr-other-krw,#rr-safety {width:6.5rem}
 .rr-page .rr-sim-controls .btn {margin-inline-start:auto;font-size:.88rem}
 .rr-market-compare, .rr-disclosure > .rr-grid2 {margin-top:.75rem}
-.rr-page .rr-regimes {border-top:1px solid var(--rr-rule);padding-top:1rem;margin-top:1rem}
-.rr-regimes h4 {margin:0;font-size:1rem}
+#rr-phase-analysis summary:focus-visible {outline:3px solid #398bc8;outline-offset:2px}
 .rr-phase-bars,.rr-stress-result,.rr-premium-grid {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:.85rem 0;
 }
@@ -1294,8 +1293,13 @@ tr[data-xray]{cursor:pointer}
 .rr-figure-detail caption {font-size:.88rem}
 .rr-figure-detail p,.rr-data-figure .rr-source {margin:.55rem 0;font-size:.91rem;color:#405870;line-height:1.65}
 .rr-figure-detail a {color:#07559b;text-decoration:underline;text-underline-offset:.15em}
-.rr-original-curve {background:#f5f8fb;border-radius:.4rem;padding:.5rem .6rem;margin-top:.65rem}
-.rr-original-curve svg {max-height:21rem}
+.rr-curve-caption {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.25rem;color:#163853;font-size:.92rem;font-weight:700}
+.rr-curve-caption span {color:#566778;font-weight:500;font-size:.87rem}
+#rr-market-curve .data-table {min-width:33rem}
+.bf-track {position:relative}
+.bf-track::after {content:"";position:absolute;inset-block:0;left:var(--zero);border-left:1px solid #344b62}
+.bf-bar-row .bf-track .bf-inverted {background:#ad482c}
+.bf-spread-chart a {color:#004b91;text-decoration:underline}
 .rr-chart-interpret {margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid #32769e;border-radius:.18rem;background:#eff5fa}
 .rr-chart-interpret h3 {font-size:1.04rem;margin:0}
 .rr-chart-interpret p {font-size:1rem;line-height:1.67;margin:.45rem 0 0}

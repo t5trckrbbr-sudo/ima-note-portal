@@ -466,13 +466,13 @@ const delta = n => Math.abs(n) < 1e-7 ? '0' : (n < 0 ? '−' : '+') + compact(Ma
 const tone = n => n < -1e-7 ? 'rr-loss' : n > 1e-7 ? 'rr-gain' : '';
 
 function renderGapHistory({ rows, phases, recentMedian, withinTen }) {
-  return `<div class="rr-regimes" id="rr-phase-analysis">
-    <h4>금리 결정에 따라 가산폭이 어떻게 달랐을까?</h4>
+  return `<details class="rr-disclosure" id="rr-phase-analysis">
+    <summary>금리 결정에 따라 가산폭이 어떻게 달랐을까?</summary>
     <p>분기 말 기준금리를 직전 분기 말과 비교했습니다. 막대는 각 구간의 조달금리 가산폭 중앙값입니다.</p>
     <div class="rr-phase-bars">${phases.filter(p=>p.count).map(p=>`<div><span>${p.phase} · ${p.count}개 분기</span>
       <strong>${signed(p.median)}bp</strong><div class="rr-spark" aria-hidden="true"><i style="width:${Math.max(0,p.median)/Math.max(1,...phases.map(x=>x.median))*100}%"></i></div></div>`).join('')}</div>
     <p>최근 ${Math.min(8,rows.length)}개 분기 중앙값은 <b>${signed(recentMedian)}bp</b>입니다. 전체 ${rows.length}개 분기 중 <b>${withinTen}개</b>에서 실제 조달금리가 ‘기준금리 +30bp’와 10bp 이내로 일치했습니다. 금리 인하기에도 기존 고금리 약정이 만기까지 남아 가산폭이 커질 수 있습니다.</p>
-  </div>`;
+  </details>`;
 }
 
 function termRows(s, retail) {
@@ -914,70 +914,42 @@ function chartKey(color, label, dashed=false) {
 }
 
 function renderReportCurve(D) {
-  const history=D.rateResponseEvidence.treasuryCurves;
-  const [quarter, november, late]=history;
-  const x=[17,42,67,91];
-  const y=rate=>85-(rate-2.5)*51;
-  const axis=[2.5,2.9,3.3,3.7].map(tick=>chartRule(11,y(tick),96,y(tick),tick===2.5?'#899db0':'#d1dfe9',tick===2.5?'':'3 4')+
-    chartText(9,y(tick),fmt(tick,1),{anchor:'end',dy:4})).join('');
-  const colors=['#637d94',chartBlue,chartRust];
-  const styles=['6 5','none','2 4'];
-  const maturities=['m3','y1','y2','y3'];
-  const curves=history.map((row,i)=>{
-    const points=maturities.flatMap((tenor,j)=>Number.isFinite(row[tenor]) ? [[x[j],y(row[tenor])]] : []);
-    const line=`<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points.map(pair=>pair.join(',')).join(' ')}" fill="none" stroke="${colors[i]}" stroke-width="${i===1?3:2.5}" stroke-dasharray="${styles[i]}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
-    return line+points.map(([cx,cy])=>chartPoint(cx,cy,colors[i],i===2?4.5:3.5)).join('');
+  const {treasuryCurves: history, treasurySource, ktb3y} = D.rateResponseEvidence;
+  const latest = history.at(-1);
+  const tenors = [1,2,3,5,10];
+  const x = [18,37,55,74,92];
+  const y = rate => 85 - (rate-3)*52;
+  const colors = ['#637d94', chartBlue, chartRust];
+  const styles = ['6 5', '3 4', 'none'];
+  const spread = row => signed(row.spreadBp)+'bp';
+  const axis = [3,3.4,3.8,4.2,4.4].map(tick =>
+    chartRule(13,y(tick),96,y(tick),tick===3?'#899db0':'#d1dfe9',tick===3?'':'3 4')+
+    chartText(10,y(tick),fmt(tick,1),{anchor:'end',dy:4})).join('');
+  const curves = history.map((row,i) => {
+    const points=tenors.map((years,j)=>[x[j],y(row['y'+years])]);
+    const line=`<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points.map(pair=>pair.join(',')).join(' ')}" fill="none" stroke="${colors[i]}" stroke-width="${row===latest?3.3:2.4}" stroke-dasharray="${styles[i]}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    return line+points.map(([cx,cy])=>chartPoint(cx,cy,colors[i],row===latest?4.5:3.5)).join('');
   }).join('');
-  const plot=axis+curves+chartText(2,9,'연 %',{anchor:'start'})+
-    chartText(x[1],y(late.y1),fmt(late.y1)+'%',{color:chartRust,dy:-12,bold:true})+
-    chartText(x[3],y(late.y3),fmt(late.y3)+'%',{color:chartRust,dy:24,bold:true})+
-    ['3개월','1년','2년','3년'].map((label,i)=>chartText(x[i],85,label,{dy:24,bold:true})).join('');
-  const spread=row=>(row===late?'약 ':'')+signed(row.spreadBp,row===late?0:1)+'bp';
-  const yieldCell=(row,tenor)=>{
-    if (!Number.isFinite(row[tenor])) return '—';
-    const decimals=row===late || tenor==='m3' || tenor==='y2' ? 2 : 3;
-    return fmt(row[tenor],decimals)+'%';
-  };
+  const plot=axis+curves+chartText(2,4,'연 %',{anchor:'start'})+
+    chartText(x[0],y(latest.y1),fmt(latest.y1,3)+'%',{color:chartRust,anchor:'start',dy:-14,bold:true})+
+    chartText(x[2],y(latest.y3),fmt(latest.y3,3)+'%',{color:chartRust,dy:25,bold:true})+
+    tenors.map((years,i)=>chartText(x[i],85,years+'년',{dy:24,bold:true})).join('');
+  const description = history.map(row=>row.label+' '+spread(row)).join(', ');
   return `<figure class="rr-data-figure" id="rr-market-curve">
-    <figcaption><h3>국고채 수익률곡선</h3><p>3년물에서 1년물을 뺀 금리차가 어떻게 변했을까?</p></figcaption>
-    <div class="rr-plot-legend">${chartKey(colors[0],'2026년 2분기 평균',true)}${chartKey(chartBlue,'11월 13일')}${chartKey(chartRust,'11월 말 · 1년과 3년',true)}</div>
-    ${chartSvg('rr-curve-svg','국고채 만기별 수익률. 3년물과 1년물의 금리차는 2분기 '+spread(quarter)+', 11월 13일 '+spread(november)+', 11월 말 '+spread(late)+'.',plot)}
+    <figcaption><h3>국고채 수익률곡선</h3><p>${latest.label} 종가 기준 3년물 금리는 1년물보다 <b>${fmt(Math.abs(latest.spreadBp),1)}bp ${latest.spreadBp<0?'낮습니다':'높습니다'}.</b></p></figcaption>
+    <div class="rr-plot-legend">${history.map((row,i)=>chartKey(colors[i],row.label+(row===latest?' 종가':''),row!==latest)).join('')}</div>
+    ${chartSvg('rr-curve-svg','2026년 국고채 3년물과 1년물의 금리차. '+description+'.',plot)}
+    <div class="rr-curve-caption">3년물 − 1년물 <span>2026년 · 최종호가수익률</span></div>
     <dl class="rr-chart-readings">
-      <div><dt>2분기 평균</dt><dd>${spread(quarter)}</dd></div>
-      <div><dt>11월 13일</dt><dd>${spread(november)}</dd></div>
-      <div><dt>11월 말</dt><dd>${spread(late)}</dd></div>
+      ${history.map(row=>`<div><dt>${row.label}</dt><dd>${spread(row)}</dd></div>`).join('')}
     </dl>
     <details class="rr-figure-detail"><summary>만기별 금리와 산정 근거</summary>
-      <div class="table-wrap"><table class="data-table"><caption>국고채 만기별 연 수익률과 금리차 · —는 관측값 없음</caption><thead><tr><th scope="col">시점</th><th scope="col">3개월</th><th scope="col">1년</th><th scope="col">2년</th><th scope="col">3년</th><th scope="col">3년 − 1년</th></tr></thead>
-      <tbody>${history.map(row=>`<tr><th scope="row">${row.label}</th>${maturities.map(tenor=>`<td>${yieldCell(row,tenor)}</td>`).join('')}<td>${spread(row)}</td></tr>`).join('')}</tbody></table></div>
-      <p>2분기 평균과 11월 13일은 금융투자협회 민평 기준입니다. 11월 말 점선은 기존 보고서의 1년·3년 참고값을 연결했습니다. <a href="#funding">수신 전망의 금리 자료</a></p>
-      <div class="rr-original-curve"><p>기존 보고서의 10년물 포함 도식 · 10년 구간은 방향을 나타냅니다.</p>
-<svg viewBox="0 0 520 245" class="rr-chart-svg rr-reference-curve" role="img" aria-label="이전 보고서의 3개월~10년 만기 도식. 10년 구간은 방향만 나타냅니다.">
-            <rect width="520" height="245" rx="8" fill="#fff"/>
-            <line x1="50" y1="202" x2="492" y2="202" stroke="#64748b" stroke-width="1.3"/>
-            <line x1="50" y1="50" x2="492" y2="50" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <line x1="50" y1="101" x2="492" y2="101" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <line x1="50" y1="152" x2="492" y2="152" stroke="#e2e8f0" stroke-dasharray="4 3"/>
-            <text x="42" y="54" font-size="10" fill="#64748b" text-anchor="end">4.1%</text>
-            <text x="42" y="105" font-size="10" fill="#64748b" text-anchor="end">3.6%</text>
-            <text x="42" y="156" font-size="10" fill="#64748b" text-anchor="end">3.1%</text>
-            <text x="42" y="206" font-size="10" fill="#64748b" text-anchor="end">2.6%</text>
-            <polyline fill="none" stroke="#94a3b8" stroke-width="2.3" stroke-dasharray="5 3" points="85,196 185,150 285,110 385,99 468,80"/>
-            <text x="185" y="167" font-size="10" fill="#64748b" font-weight="700" text-anchor="middle">3.12% ('26.2Q)</text>
-            <polyline fill="none" stroke="#0f6e56" stroke-width="2.8" points="85,140 185,97 285,86 385,85 468,60"/>
-            <circle cx="185" cy="97" r="4" fill="#0f6e56"/><text x="185" y="85" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.64%</text>
-            <circle cx="385" cy="85" r="4" fill="#0f6e56"/><text x="385" y="73" font-size="10" font-weight="700" fill="#0f6e56" text-anchor="middle">3.75%</text>
-            <line x1="185" y1="92" x2="385" y2="93" stroke="#c4362e" stroke-width="4"/>
-            <circle cx="185" cy="92" r="5.5" fill="#c4362e"/><circle cx="385" cy="93" r="5.5" fill="#c4362e"/>
-            <rect x="166" y="110" width="248" height="28" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
-            <text x="290" y="128" font-size="10.5" font-weight="800" fill="#b91c1c" text-anchor="middle">11.26 기준금리 3.25% 인상 후: 1Y(3.69%) ≈ 3Y(3.68%)</text>
-            <text x="85" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3개월</text>
-            <text x="185" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">1년물</text>
-            <text x="285" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">2년물</text>
-            <text x="385" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">3년물</text>
-            <text x="468" y="224" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">10년물</text>
-          </svg>
-      </div>
+      <div class="table-wrap"><table class="data-table"><caption>국고채 연 수익률 · %</caption>
+        <thead><tr><th scope="col">시점</th>${tenors.map(n=>`<th scope="col">${n}년</th>`).join('')}<th scope="col">3년 − 1년</th></tr></thead>
+        <tbody>${history.map(row=>`<tr><th scope="row">${row.label}</th>${tenors.map(n=>`<td>${fmt(row['y'+n],3)}%</td>`).join('')}<td>${spread(row)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p>${history.slice(0,-1).map(r=>r.label.slice(0,3)+' '+r.observations+'거래일').join(', ')}의 오후 최종호가를 평균했습니다. 금리차는 반올림 전에 계산했습니다. 같은 기준으로 고시되는 1년물부터 표시합니다.</p>
+      <p>${sourceLink(treasurySource.url,'한국은행 ECOS '+treasurySource.table+' 시장금리(일별)')} · ${sourceLink(ktb3y.latest.url,ktb3y.latest.date+' 국고채 종가 대조')} · <a href="#funding">수신 전망 보기</a></p>
     </details>
   </figure>`;
 }
@@ -1224,42 +1196,42 @@ function renderMajorLoans(major, url) {
 
 function renderHouseholdLenders({householdByLender,loanMarket}) {
   const levels = Object.fromEntries(householdByLender.balances.map(r=>[r.month,r]));
-  const change = year => {
-    const start = levels[(year-1)+'12'], end = levels[year+'06'];
-    const diff = k => end[k] - start[k];
-    const total = loanMarket.balances.find(r=>r.month===year+'06').household -
-      loanMarket.balances.find(r=>r.month===(year-1)+'12').household;
-    return {bank:diff('depositBank'), nonBank:diff('nonBankDeposit'), other:total-diff('depositBank')-diff('nonBankDeposit'),
-      cooperative:diff('cooperative'), savings:diff('savingsBank'), total};
+  const stock = month => {
+    const row = levels[month];
+    const total = row.household ?? loanMarket.balances.find(r=>r.month===month).household;
+    return {bank:row.depositBank, nonBank:row.nonBankDeposit, other:total-row.depositBank-row.nonBankDeposit,
+      cooperative:row.cooperative, savings:row.savingsBank, total};
   };
-  const prior = change(2025), half = change(2026);
-  const june = levels['202606'];
-  const total = loanMarket.balances.find(r=>r.month==='202606').household;
-  const stock = {bank:june.depositBank, nonBank:june.nonBankDeposit, other:total-june.depositBank-june.nonBankDeposit,
-    cooperative:june.cooperative, savings:june.savingsBank, total};
+  const change = (start,end) => {
+    const a = stock(start), b = stock(end);
+    return Object.fromEntries(Object.keys(a).map(k=>[k, b[k]-a[k]]));
+  };
+  const prior = change('202506','202509'), current = change('202606','202609');
+  const half = change('202512','202606'), prevHalf = change('202412','202506');
+  const june = stock('202606'), september = stock('202609');
   const lenders = [['bank','예금은행'],['nonBank','비은행예금취급기관'],['other','기타금융기관 등']];
-  const max = Math.max(0,...lenders.flatMap(([k])=>[prior[k],half[k]]));
-  const min = Math.min(0,...lenders.flatMap(([k])=>[prior[k],half[k]]));
+  const max = Math.max(0,...lenders.flatMap(([k])=>[prior[k],current[k]]));
+  const min = Math.min(0,...lenders.flatMap(([k])=>[prior[k],current[k]]));
   const scale = v => 100*v/(max-min || 1);
   return `<figure class="rr-data-figure rr-lender" id="rr-household-lenders">
     <figcaption><h3 tabindex="-1">가계 대출 수요는 비은행권으로 옮겨갔을까?</h3>
-      <p>한국은행 가계신용 기준 · 상반기 가계대출 순증 · 조 원</p>
+      <p>한국은행 가계신용 · 각 연도 3분기 순증(7~9월) · 조 원</p>
     </figcaption>
     <div class="rr-lender-grid" style="--axis:${scale(-min)}%">
-      ${lenders.map(([k,label])=>`<div><h4>${label}</h4>${[prior,half].map((r,i) =>
+      ${lenders.map(([k,label])=>`<div><h4>${label}</h4>${[prior,current].map((r,i) =>
         `<div class="rr-lender-pair"><span>${2025+i}년</span><span class="rr-major-axis" aria-hidden="true"><i style="left:${scale(Math.min(r[k],0)-min)}%;width:${scale(Math.abs(r[k]))}%"></i></span><b>${signed(r[k])}</b></div>`).join('')}</div>`).join('')}
     </div>
-    <p class="rr-figure-note">2026년 상반기 비은행예금취급기관 가계대출은 <b>${loanAmount(half.nonBank)}</b> 늘었습니다. 상호금융은 ${loanAmount(half.cooperative)} 늘었고, 저축은행은 ${loanAmount(Math.abs(half.savings))} 줄었습니다.</p>
-    <p class="rr-figure-note"><b>차주 이동 가능성</b> 은행 대출 한도가 부족한 가계가 상호금융 등에서 돈을 빌렸을 수 있습니다. 실제로 이동했는지 확인하려면 같은 차주의 은행 대출 신청 결과와 이후 비은행 대출 내역을 대조해야 합니다.</p>
+    <p class="rr-figure-note">9월 말 전 금융권 가계대출은 <b>${loanAmount(september.total)}</b>입니다. 이 중 주택관련대출은 ${loanAmount(levels['202609'].housing)}입니다.</p>
+    <p class="rr-figure-note">비은행예금취급기관은 상반기 ${signed(half.nonBank)}조 원에서 3분기 <b>${signed(current.nonBank)}조 원</b>으로 돌아섰습니다. 차주 이동 가능성을 확인하려면 같은 차주의 은행·비은행 대출 내역을 대조해야 합니다.</p>
     <details class="rr-disclosure rr-loan-scope" id="rr-lender-table">
-      <summary>업권별 가계대출 순증과 6월 말 잔액 보기</summary>
+      <summary>업권별 상반기·3분기 순증과 6월·9월 말 잔액 보기</summary>
       <div class="table-wrap"><table class="data-table">
         <caption>가계대출 · 조 원</caption>
-        <thead><tr><th scope="col">구분</th><th scope="col">2025년 상반기 순증</th><th scope="col">2026년 상반기 순증</th><th scope="col">2026년 6월 말 잔액</th></tr></thead>
+        <thead><tr><th scope="col">구분</th><th scope="col">2025년 상반기</th><th scope="col">2026년 상반기</th><th scope="col">6월 말 잔액</th><th scope="col">2025년 3분기</th><th scope="col">2026년 3분기</th><th scope="col">9월 말 잔액</th></tr></thead>
         <tbody>${[...lenders,['total','전 금융권'],['cooperative','비은행 중 상호금융'],['savings','비은행 중 저축은행']].map(([k,label]) =>
-          `<tr><th scope="row">${label}</th><td>${signed(prior[k])}</td><td>${signed(half[k])}</td><td>${fmt(stock[k],1)}</td></tr>`).join('')}</tbody>
+          `<tr><th scope="row">${label}</th><td>${signed(prevHalf[k])}</td><td>${signed(half[k])}</td><td>${fmt(june[k],1)}</td><td>${signed(prior[k])}</td><td>${signed(current[k])}</td><td>${fmt(september[k],1)}</td></tr>`).join('')}</tbody>
       </table></div>
-      <p>상호금융과 저축은행은 비은행예금취급기관에 포함됩니다. 기타금융기관 등은 전체에서 예금은행과 비은행예금취급기관을 뺀 금액입니다.</p>
+      <p>잔액은 2026년 기준입니다. 상호금융과 저축은행은 비은행예금취급기관에 포함됩니다. 기타금융기관 등은 전체에서 예금은행과 비은행예금취급기관을 뺀 금액입니다.</p>
     </details>
     <p class="rr-source">${sourceLink(loanMarket.sources.household,'한국은행 가계신용 통계편 표 1·2')} · 여기서 예금은행은 4대 은행보다 범위가 넓고, 주택금융공사에 넘긴 대출은 제외합니다. 기타금융기관 등에는 정책모기지 유동화분도 들어갑니다.</p>
   </figure>`;
@@ -1315,9 +1287,9 @@ function renderLoanBalances(evidence, loans) {
   const {sources} = evidence.loanMarket;
   const {june, housing, soho, sohoChange} = loans.national;
   return `<details class="rr-disclosure rr-loan-balances" id="rr-loan-balances">
-    <summary>2026년 6월 말 전 금융권 대출 잔액 보기 · 주택관련대출과 소호</summary>
+    <summary>전 금융권 대출 잔액 보기 · 6월 말 합계와 9·11월 은행권 잔액</summary>
     <figure aria-labelledby="rr-balances-label">
-      <figcaption id="rr-balances-label">가계대출과 기업대출을 더하면 <strong>약 ${loanAmount(june.total)}</strong></figcaption>
+      <figcaption id="rr-balances-label">2026년 6월 말 가계대출과 기업대출을 더하면 <strong>약 ${loanAmount(june.total)}</strong></figcaption>
       <div class="rr-balance-bar" aria-hidden="true"><span class="rr-loan-household" style="flex:${june.household}"></span><span class="rr-loan-business" style="flex:${june.business}"></span></div>
       <dl>
         <div class="rr-loan-household"><dt>가계대출 <span>${loanShare(june,'household')}</span></dt>
@@ -1334,6 +1306,15 @@ function renderLoanBalances(evidence, loans) {
       <p class="rr-source">가계신용과 금융기관 업무보고서의 대출 잔액을 더한 비교용 합계입니다. 가계대출은 한국은행이 11월에 수정한 6월 말 잔액입니다.</p>
       <p class="rr-source">한국은행 · ${sourceLink(sources.household,'가계신용 통계편 표 1')} · ${sourceLink(sources.september,'9월 금융안정 상황 그림 9 및 참고 1')}</p>
     </figure>
+    <div class="table-wrap"><table class="data-table" id="rr-bok-bank-lending">
+      <caption>은행권 대출 잔액 · 한국은행 금융시장 동향 · 조 원</caption>
+      <thead><tr><th scope="col">2026년</th><th scope="col">가계</th><th scope="col">기업 전체</th><th scope="col">기업 중 개인사업자</th></tr></thead>
+      <tbody>${[['6월 말','june','banks'],['9월 말','september','banksSep'],['11월 말','november','banksNov']].map(([label,key,ref])=>{
+        const row=evidence.loanMarket.banking[key];
+        return `<tr><th scope="row">${sourceLink(sources[ref],label+' ↗')}</th><td>${fmt(row.household,1)}</td><td>${fmt(row.business,1)}</td><td>${fmt(row.soho,1)}</td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+    <p class="rr-source">은행권 가계대출에는 양도한 정책모기지를 포함합니다. 위 전 금융권 가계·기업 합계는 두 통계의 공통 기준일인 6월 말로 맞췄습니다.</p>
     ${renderLoanFlow(loans.national)}
     ${renderLoanScopes(evidence, loans)}
     ${renderLoanHistory(evidence.loanMarket, loans)}
@@ -1600,7 +1581,7 @@ export function renderRateResponseReport(D) {
       <div class="panel-head">
         <div>
           <div class="eyebrow">STEP 02 · 거시 금리 환경 (한은 기준금리 3.25% &amp; 최근 4개 분기 명목 GDP)</div>
-          <h2>단기 조달비가 먼저 오르면 운용마진은 얼마나 압박받을까?</h2>
+          <h2 tabindex="-1">단기 조달비가 먼저 오르면 운용마진은 얼마나 압박받을까?</h2>
         </div>
         <span class="badge amber">02 / 09</span>
       </div>
@@ -1734,12 +1715,13 @@ export function renderRateResponseReport(D) {
       <div class="panel-head"><div><div class="eyebrow">STEP 09 · 전제와 원자료</div><h2>어떤 숫자를 실측했고, 어떤 숫자를 바꿔 볼 수 있나?</h2></div><span class="badge">09 / 09</span></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>구분</th><th>해석 기준</th><th>원자료</th></tr></thead><tbody>
         <tr><th scope="row">정책·성장</th><td>2026년 11월 26일 기준금리 3.25%. STEP 02의 명목 GDP는 분기 실적이며 한국은행의 2027년 전망은 연간 실질 GDP 성장률입니다.</td><td><a href="https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&amp;menuNo=200643" target="_blank" rel="noopener">한국은행 기준금리</a> · ${sourceLink(evidence.gdp.url,'2026년 3분기 국민소득')} · ${sourceLink(evidence.gdp.outlook.url,'한국은행 경제전망보고서')}</td></tr>
-        <tr><th scope="row">과거 조달비</th><td>당사 분기 이자비용과 평균잔액으로 계산한 연환산 실효금리. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
+        <tr><th scope="row">국고채 수익률곡선</th><td>2·3분기 일평균과 ${evidence.ktb3y.latest.date} 종가 모두 금융투자협회 오후 최종호가 기준입니다.</td><td>${sourceLink(evidence.treasurySource.url,'한국은행 ECOS 817Y002')}</td></tr>
+        <tr><th scope="row">과거 조달비</th><td>2026년 2분기까지 당사 발행어음 이자비용과 평균잔액으로 계산한 연환산 실효금리입니다. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
         <tr><th scope="row">4대 은행 대출</th><td>국민·신한·하나·우리은행 가계(B)·소호(A20)·법인(A−A20)의 순증과 잔액입니다. 순증 비중은 세 항목 순증 합계 기준입니다. 전체 원화대출(D)은 공공·기타(C)도 포함합니다.</td><td>${sourceLink(evidence.bankLoans.url,'금감원 FISIS SA047')}</td></tr>
-        <tr><th scope="row">업권별 가계대출</th><td>2025년과 2026년 각 상반기 예금은행·비은행예금취급기관·기타금융기관 등의 가계대출 순증을 비교합니다. 집계 자료는 차주의 이동 경로를 보여주지 않습니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용 표 1·2')}</td></tr>
+        <tr><th scope="row">업권별 가계대출</th><td>2025년과 2026년 3분기 순증을 비교하고 상반기와 분기 말 잔액을 구분합니다. 집계 자료는 차주의 이동 경로를 보여주지 않습니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용 표 1·2')}</td></tr>
         <tr><th scope="row">전 금융권 대출</th><td>가계대출(판매신용 제외)과 기업대출(개인사업자 포함, 금융·보험업 제외). 상반기 순증은 6월 말과 전년 말 잔액의 차이입니다. 가계부채DB의 소호 추정치는 별도로 표시합니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용')} · ${sourceLink(evidence.loanMarket.sources.march,'3월 금융안정 상황')} · ${sourceLink(evidence.loanMarket.sources.september,'9월 금융안정 상황')}</td></tr>
-        <tr><th scope="row">은행권과 12개 은행</th><td>두 범위에서 기업대출을 소호와 법인으로 나눕니다. 대상 은행과 포함하는 대출의 범위가 다릅니다.</td><td>${sourceLink(evidence.loanMarket.sources.banks,'한국은행 금융시장 동향')} · ${sourceLink(evidence.bankLoans.url,'FISIS SA047')}</td></tr>
+        <tr><th scope="row">은행권과 12개 은행</th><td>은행권은 6·9·11월 말, 12개 은행은 6월 말 기준입니다. 대상 은행과 포함하는 대출의 범위가 다릅니다.</td><td>${sourceLink(evidence.loanMarket.sources.banks,'한국은행 금융시장 동향')} · ${sourceLink(evidence.bankLoans.url,'FISIS SA047')}</td></tr>
         <tr><th scope="row">국고채 3년물</th><td>연초와 최근 거래일의 최종호가수익률을 비교합니다.</td><td>${[evidence.ktb3y.first,evidence.ktb3y.latest].map(q => sourceLink(q.url, '연합뉴스 ' + q.date)).join(' · ')}</td></tr>
         <tr><th scope="row">발행어음 만기 구성</th><td>3개월 이하는 2026년 3월 말 업권 전체 잔액 기준입니다. 수시물 비중은 발행어음형 CMA와 일반·법인 수시물로 추정했습니다.</td><td>금감원 국회 정무위원회 제출 자료 · 금융투자협회 CMA 통계</td></tr>
         <tr><th scope="row">당사 금리</th><td>개인 CMA·수시물과 약정물 비교입니다. 실제 고객별 차환금리와 전환 물량은 별도 확인합니다.</td><td>${sourceLink(evidence.kisRetail.url,'한국투자증권 12월 2일 적용 공지')}</td></tr>
@@ -1767,7 +1749,7 @@ export function bindRateResponseReport(D) {
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
   const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
-  for (const target of [get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-1'), get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');

@@ -9,6 +9,13 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026년 12월 14일 자료 점검
+
+- `?view=rate-curve#rate-response`의 STEP 02와 수신 전망, Q&A 그림은 `rateResponseEvidence.treasuryCurves`를 공유합니다. 한국은행 ECOS 817Y002 국고채 1·2·3·5·10년 오후 최종호가로 기간 평균과 최근 거래일을 비교합니다. 금리차는 반올림 전 3년물에서 1년물을 뺍니다. 12월 11일 3년물은 STEP 05와 일치합니다.
+- STEP 04의 9월 말 가계대출은 한국은행 가계신용, 9월과 11월 은행 대출은 금융시장 동향 기준입니다. 집계 범위가 달라 합산하지 않습니다.
+- `promNoteDart202609`에는 9사 3분기보고서의 별도 재무상태표·이자손익과 연결 순자본비율 산식 항목을 담았습니다. 전사 이자비용을 발행어음 이자비용으로 사용하지 마세요.
+- FISIS에서 같은 기준의 9월 자료를 확인할 때까지 4대 은행 세부 대출, 발행어음 금리 검증과 7개 수단별 차입부채는 6월 기준입니다. 11월 13일 상품 비교와 AAA 은행채 기준값은 당시 관측치입니다.
+
 ## 모험자본과 분기 말 수신 관리
 
 - 리스크점검 첫 항목의 [현업 협의안](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#venture-plan)은 한 화면입니다. 기존 체크 키 `venture-sourcing`과 관련 Q&A를 유지합니다.
@@ -30,7 +37,7 @@
 - 전 금융권의 대출 잔액, 순증, 12곳의 과거 표는 잔액 보기를 펼치면 확인할 수 있습니다. `rateResponseEvidence.loanMarket`은 전 금융권 가계대출과 개인사업자를 포함한 기업대출을 조 원 단위로 기록합니다. 2026년 상반기 가계 +38.7조, 기업 +50.5조, 합계 +89.2조로 기업 비중은 56.6%입니다.
 - 4대 은행 중심으로 바꾸기 직전의 운영본은 Sites 버전 47과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v47-20261212)에 보관했습니다.
 - [6월 말 잔액](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=loan-balances#rate-response)은 11월 한국은행 가계신용의 수정치 1,892.1조와 9월 금융안정 상황의 기업대출 2,000.0조를 합산한 비교용 수치입니다. 가계부채DB 소호 추정액 749.8조를 합산·차감하지 않습니다. 주택관련대출 1,192.7조에는 전세자금·집단대출도 포함됩니다. `#household-wealth`의 자금순환 S14 금융부채는 정의가 다르므로 유지합니다.
-- 은행권은 6월 금융시장 동향을 사용합니다. 시중 7곳과 지방 5곳의 FISIS SA047 원화대출(`rateResponseEvidence.bankLoans`, 원)은 비교용으로 보존합니다. 법인 순증 비중 78.4%는 이 12곳에서만 성립합니다. 새 자료를 반영할 때는 전년 말 수정치, 검색, 출처, 가계자산 및 X-Ray의 비교값도 확인합니다.
+- 은행권은 6월·9월·11월 금융시장 동향을 사용합니다. 시중 7곳과 지방 5곳의 FISIS SA047 원화대출(`rateResponseEvidence.bankLoans`, 원)은 비교용으로 보존합니다. 법인 순증 비중 78.4%는 이 12곳에서만 성립합니다. 새 자료를 반영할 때는 전년 말 수정치, 검색, 출처, 가계자산 및 X-Ray의 비교값도 확인합니다.
 - 전 금융권 기준을 적용하기 직전의 운영본은 Sites 버전 46과 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v46-20261212)에 보관했습니다.
 - [STEP 05 바로가기](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=asset-strategy#rate-response)에서 ①은 `rateResponseEvidence.ktb3y`의 연초·최근 국고채 3년물 최종호가수익률 차이를 bp로 표시합니다. 최근 거래일, 금리, 출처를 함께 갱신합니다. 평균 운용금리 변화는 편입 수익률과 비중에 따라 달라집니다. ② 특판 대응 개념도는 유지합니다.
 - STEP 05 변경 직전 운영본은 Sites 버전 45와 [GitHub 복구 태그](https://github.com/t5trckrbbr-sudo/ima-note-portal/tree/rollback/site-v45-20261212)에 보관했습니다.

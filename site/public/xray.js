@@ -1,4 +1,4 @@
-import { calcCost, getOpportunityCostDefaults } from './curiosity.js';
+import { calcCost, getOpportunityCostDefaults, firmQuarterMetrics } from './curiosity.js';
 import { computeNim, getNimScenario } from './nim.js';
 import { getImaNcrScenario } from './ima-ncr.js';
 const fmt = (n, d = 2) => Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -94,7 +94,9 @@ export function resolveXraySpec(specKey, D, context = {}) {
     return loans ? [['참고 · 전 금융권 가계대출', `${fmt(loans.household, 1)}조 원(한국은행 가계신용). 자금순환 금융부채의 대상에는 소규모 개인사업자와 비영리단체도 포함됩니다.`]] : [];
   };
   const sc = D.shortYieldCurveAndMaturity;
-  const bf = D.fundingOutlook2027BearFlattening;
+  const treasury = D.rateResponseEvidence.treasuryCurves;
+  const close = treasury.at(-1);
+  const spread = row => (row.spreadBp>0?'+':row.spreadBp<0?'−':'')+fmt(Math.abs(row.spreadBp),1)+'bp';
   const vc = D.ventureCapitalChain2027;
   const marketCostRow = D.opportunityCost2027?.find(row => row.key === 'all');
   const costDefaults = getOpportunityCostDefaults(D);
@@ -144,6 +146,8 @@ export function resolveXraySpec(specKey, D, context = {}) {
     const cost = opp ? calcCost(opp, costDefaults) : null;
     const oppAfterCapEok = cost?.after ?? 0;
     const eqDisplay = chain.equity26Q3Tril ?? fRow.equity;
+    const latest = D.promNoteDart202609.find(r=>r.key===chain.key);
+    const metrics = firmQuarterMetrics(latest);
 
     return {
       eyebrow: `COMPANY X-RAY · ${fRow.strategyGroup}`,
@@ -152,8 +156,10 @@ export function resolveXraySpec(specKey, D, context = {}) {
       formula: `${periodLabel} 수익시나리오(${fmt(nimRow.total, 0)}억) = 어음 ${fmt(nimRow.noteIncomeBase)}조 × ${fmt(nimRow.noteBp, 0)}bp + IMA ${fmt(nimRow.ima)}조 × ${fmt(nimRow.imaBp, 0)}bp · 2027E 기회비용(상한활용 ${fmt(oppAfterCapEok, 0)}억)`,
       rows: [
         ['인가 비히클 현황', `어음(${chain.noteLicense}) / IMA(${chain.imaLicense})`],
-        ['별도 자기자본(\'26.3Q) · 법정한도(200%)', `${fmt(eqDisplay)}조 원 / 어음한도 ${fmt(eqDisplay * 2)}조 원`],
+        ['별도 자기자본(\'26.3Q) · 법정한도(200%)', `${fmt(eqDisplay)}조 원 / 어음한도 ${fmt(latest.legalCap200Tril)}조 원`],
         ['2026.3Q 확정 → 2027E 연말 전망', `${fmt(base26)}조 → ${fmt(est27)}조 (순증 ${increase >= 0 ? '+' : ''}${fmt(increase)}조)`],
+        ['9월 말 자본과 위험액',`별도 자산 ÷ 자본 ${fmt(metrics.leverage)}배 · 연결 영업용순자본 ÷ 총위험액 ${fmt(metrics.coverage,1)}%`],
+        ['전사 이자손익 · 별도',`3분기 ${fmt(metrics.interestEok,1)}억 원 · 1~9월 ${fmt(metrics.interest9MEok,1)}억 원`],
         ['선택한 NIM 시나리오 기준', `${periodLabel} · 어음 잔액 ${fmt(nimRow.note)}조 / IMA ${fmt(nimRow.ima)}조`],
         ['NIM 수익 계산용 어음 잔액', `${fmt(nimRow.noteIncomeBase)}조 원 (${incomeBasisLabel})`],
         ['회사별 NIM · IMA 기여율 가정', `어음 ${fmt(nimRow.noteBp, 0)}bp / IMA ${fmt(nimRow.imaBp, 0)}bp`],
@@ -419,7 +425,7 @@ export function resolveXraySpec(specKey, D, context = {}) {
     },
     'kpi:ib-debt-472': {
       eyebrow: 'FISIS SF325 · 9대 종투사 전사 차입부채',
-      title: '9대 증권사 차입부채 합계 472.75조 원',
+      title: '2026년 6월 말 9대 증권사 차입부채 합계 472.75조 원',
       badge: '고객예수금 158.50조 별도',
       formula: 'RP(146.32) + 단기차입(112.87) + ELS(83.61) + 어음(55.94) + 사채(38.45) + 기타(31.41) + 후순위(4.05)',
       rows: [
@@ -462,11 +468,11 @@ export function resolveXraySpec(specKey, D, context = {}) {
       badge: '3대 강화 > 3대 악화',
       formula: '강화(9사 체제 완성 + 단기 파킹 머니무브 + 연금·ISA 기대) > 악화(특판 경합 + 금리인상)',
       rows: [
-        ['핵심 확장 동력 1 · 공급 인가사 확대', '2년차 3사 미소진 한도 35.9조 + 26.09 삼성·메리츠 신규 인가(한도 +33조)'],
+        ['핵심 확장 동력 1 · 공급 인가사 확대', '키움·하나·신한 3사와 삼성·메리츠의 발행어음은 2026년 9월 말 4.06조 원에서 2027년 말 21.80조 원으로 증가 가정'],
         ['핵심 확장 동력 2 · 베어 플랫 역설', '채권 3년물 금리 메리트 약화 → 3%대 초중반 단기 발행어음·CMA 파킹 집중'],
         ['공급 측 속도조절(Self-Brake)', '모험자본 20% 의무·부동산 10% 상한이 무분별한 출혈 수신 확대를 자체 제어']
       ],
-      source: 'KOFIA 민평수익률(2026-11-13) · FISIS(202606) · 통합연금포털 기반 시나리오 분석',
+      source: 'OpenDART 2026.3Q 발행어음 잔액과 2027년 수신 전망',
       caveat: '수신 잔액이 잘 모이는 것(외형 확장)과 순이자마진이 개선되는 것(수익성)은 베어 플랫 국면에서 비대칭적으로 움직입니다.',
       qas: makeQaItems(['guide-2027-funding-outlook-bear-flattening', 'guide-growth-baseline']),
       actions: [
@@ -480,7 +486,7 @@ export function resolveXraySpec(specKey, D, context = {}) {
       badge: '1년물 Lock-in 경계',
       formula: '업권 발행어음의 63.4%가 3개월 이하 → 단기금리 상승과 하락이 조달원가에 빠르게 반영될 수 있음',
       rows: [
-        ['상반기(1H27) 마진 압박 요인', '기준금리 3.25~3.50% 도달 가정 시 1~3개월 내 조달원가 +35~55bp 즉각 반영'],
+        ['상반기(1H27) 마진 압박 요인', '기준금리 3.25%에서 25bp씩 한두 차례 추가 인상 시 조달금리 3.80~4.05% 추정(기준금리 +30bp)'],
         ['피해야 할 함정 (Cost Lock-in)', '고점 4.3~4.5%대 1년물 특판 과다 조달 시 2028년 상반기까지 역마진 고착(KB 4.53% 사례)'],
         ['하반기(2H27) 반전 메커니즘', '금리 안정 진입 시 63.4% 초단기 부채가 가장 빠른 원가 하락 수단으로 작동']
       ],
@@ -493,20 +499,16 @@ export function resolveXraySpec(specKey, D, context = {}) {
       ]
     },
     'kpi:bear-spread-11bp': {
-      eyebrow: 'KOFIA OBSERVED SPREAD · 베어 플랫 실증 지표',
-      title: '국고채 3Y − 1Y 기간 스프레드 +11.1bp로 급축소',
-      badge: '2026-11-13 민평 기준',
-      formula: '국고 3년(3.750%) − 국고 1년(3.639%) = +11.1bp (2026.2Q +50.2bp 대비 −39.1bp)',
-      rows: [
-        ['2026.2Q 평균 (기준금리 2.50%)', '국고 1Y 3.120% / 3Y 3.622% → 3Y−1Y +50.2bp'],
-        ['2026-11-13 (기준금리 3.00%)', '국고 1Y 3.639% (+51.9bp 급등) / 3Y 3.750% (+12.8bp) → +11.1bp'],
-        ['금융채 AA0 · 회사채 AA- (3Y−1Y)', '금융채 AA0 +22.1bp (4.362%−4.141%) · 회사채 AA- +17.2bp (4.417%−4.245%)'],
-        ['과거 금리 고점기(2023.02~2024.10) 대조', '기준금리 3.50% 당시 국고 3Y−1Y 평균 −0.2bp (장단기 역전)']
-      ],
-      source: '금융투자협회(KOFIA) 채권정보센터 최종호가·시가평가 수익률 일별 원장(2018.01~2026.11.13)',
-      caveat: '단기금리가 더 빠르게 오르며 만기 연장에서 얻는 추가 금리가 줄었습니다. 회사의 마진은 실제 조달비용과 운용수익률을 비교해 판단합니다.',
+      eyebrow: '국고채 · 오후 최종호가수익률',
+      title: `국고채 3년물과 1년물의 금리차 ${spread(close)}`,
+      badge: D.meta.treasuryAsOf,
+      formula: `3년 ${fmt(close.y3,3)}% − 1년 ${fmt(close.y1,3)}% = ${spread(close)}`,
+      rows: treasury.map(row=>[row.label,`1년 ${fmt(row.y1,3)}% · 2년 ${fmt(row.y2,3)}% · 3년 ${fmt(row.y3,3)}% → ${spread(row)}`]),
+      source: '금융투자협회 오후 최종호가수익률 · 한국은행 ECOS 817Y002 시장금리(일별)',
+      caveat: '분기 평균은 공통 고시일의 일별 금리차를 평균했습니다. 발행어음 마진을 판단할 때는 실제 조달비용과 운용수익률을 대조합니다.',
       qas: makeQaItems(['guide-2027-funding-outlook-bear-flattening', 'guide-yield-curve-short-funding']),
       actions: [
+        { label: 'STEP 02 국고채 수익률곡선 →', href:'?view=rate-curve#rate-response' },
         { label: '기간스프레드와 당사 대응 전략 →', tab: 'funding', scrollTo: 'funding-bear-strategy', primary: true },
         { label: 'Q&A · 베어 플랫 역학 상세 읽기 →', qa: 'guide-2027-funding-outlook-bear-flattening' }
       ]
@@ -607,7 +609,7 @@ export function resolveXraySpec(specKey, D, context = {}) {
     },
     'kpi:mm-deposits': {
       eyebrow: 'FISIS SF324 · 증권사 대기자금 풀',
-      title: '9대 증권사 별도 고객예수금 158.50조 원',
+      title: '2026년 6월 말 9대 증권사 별도 고객예수금 158.50조 원',
       badge: '증금 별도예치 · CMA 전환 풀',
       formula: '위탁자예수금 등 고객 대기자금 합계 158.50조 원 (한국투자 26.05조 · 키움 25.49조 등)',
       rows: [
@@ -749,16 +751,17 @@ export function resolveXraySpec(specKey, D, context = {}) {
     },
     'kpi:kis-mirae-lev': {
       eyebrow: 'LEVERAGE & CAPITAL ACCOUNTING · 한국투자 vs 미래에셋',
-      title: '순수 회계 레버리지(10.5배 / 13.6배) vs 규제 레버리지(902% / 790%)',
-      badge: '2026.2Q 별도·연결 대조',
-      formula: '회계 배수 = 별도 총자산 ÷ 별도 자기자본 / 규제 레버리지 = 조정자산 ÷ 조정자기자본 (한도 1,100%)',
-      rows: [
-        ['한국투자증권 (별도 자산 138.0조 / 자본 13.19조)', '순수 회계 10.46배 · 규제 레버리지 902.2% · 연결 순자본/위험액 286.4%'],
-        ['미래에셋증권 (별도 자산 143.9조 / 자본 10.57조)', '순수 회계 13.61배 · 규제 레버리지 790.1% · 개별 자본차감 5.92조(해외출자 등)'],
-        ['왜 순위가 뒤바뀌는가?', '미래에셋은 RP·종금형·파생 등 규제 레버리지 차감 자산 비중이 크고, 한투는 발행어음 기업여신 익스포저가 크기 때문']
-      ],
-      source: '금융감독원 FISIS 202606 (SF304 재무상태표 · SF331 레버리지비율 · SF408/SF308 NCR)',
-      caveat: '전사 이자손익(한투 +5,299억 vs 미래 −1,405억, 리테일 차감 후) 역시 자산배분(국내 기업여신 vs 해외출자·배당) 차이이며 발행어음 단독 마진이 아닙니다.',
+      title: '자산과 자본을 같은 기준으로 비교하면?',
+      badge: '9월 말 별도 재무제표 · 6월 말 규제 지표',
+      formula: '회계 레버리지 = 별도 총자산 ÷ 별도 자기자본',
+      rows: ['kis','mirae'].map(key=>{
+        const r=D.promNoteDart202609.find(v=>v.key===key);
+        const q=firmQuarterMetrics(r);
+        const june=D.kisVsMiraeComparison.ncrAndLeverage202606[key];
+        return [r.firm,`9월 말 ${fmt(r.assetsTril)}조 ÷ ${fmt(r.equityTril)}조 ≈ ${fmt(q.leverage)}배 · 6월 말 규제 레버리지 ${fmt(june.regLeveragePct,1)}%`];
+      }).concat([['규제 레버리지', '6월 말 조정 총자산 ÷ 조정 자기자본 × 100']]),
+      source: 'OpenDART 2026.3Q 별도 재무상태표 · 금감원 FISIS 202606 SF331',
+      caveat: '회계 배수는 원 단위 잔액으로 계산합니다. 규제 레버리지는 감독 규정에 따라 조정한 자산과 자본을 사용합니다.',
       qas: makeQaItems(['guide-kis-mirae-comparison', 'guide-mirae-note-growth', 'guide-account-separation']),
       actions: [
         { label: 'Q&A · 한투 vs 미래 이자손익 해석 전문 →', qa: 'guide-kis-mirae-comparison', primary: true },

@@ -5,10 +5,13 @@ const format = (value, digits) => value.toLocaleString('ko-KR', {
 
 export function renderBearFlatStrategy(data) {
   const outlook = data.fundingOutlook2027BearFlattening;
-  const observations = outlook.bearFlatteningRegimes.filter(row => Number.isFinite(row.ktbSpreadBp));
-  const [quarter, november] = observations;
-  const spreadDrop = quarter.ktbSpreadBp - november.ktbSpreadBp;
-  const maxSpread = Math.max(quarter.ktbSpreadBp, november.ktbSpreadBp);
+  const observations = data.rateResponseEvidence.treasuryCurves;
+  const first = observations[0], latest = observations.at(-1);
+  const spreadChange = latest.spreadBp - first.spreadBp;
+  const signed = n => (n>0?'+':n<0?'−':'')+format(Math.abs(n),1)+'bp';
+  const min = Math.min(0,...observations.map(r=>r.spreadBp));
+  const range = Math.max(0,...observations.map(r=>r.spreadBp))-min || 1;
+  const zero = -min/range*100;
   const shortShare = data.shortYieldCurveAndMaturity.maturityBuckets26Q1.under3mSharePct;
   const kis = data.promNoteDart202609.find(row => row.key === 'kis');
   const firstTranche = data.imaTranchesKis.find(row => row.tranche === 'IMA 1호');
@@ -22,12 +25,12 @@ export function renderBearFlatStrategy(data) {
     <div class="bf-evidence-grid">
       <figure class="bf-spread-chart" aria-labelledby="bf-spread-caption">
         <figcaption id="bf-spread-caption">국고채 3년물 금리 − 1년물 금리</figcaption>
-        <div class="bf-spread-result"><strong>−${format(spreadDrop, 1)}bp</strong><span>기간스프레드 축소</span></div>
-        ${observations.map((row, index) => `<div class="bf-bar-row">
-          <div><span>${index === 0 ? '2026.2Q 평균' : outlook.observedDate}</span><b>+${format(row.ktbSpreadBp, 1)}bp</b></div>
-          <div class="bf-track" aria-hidden="true"><span style="width:${row.ktbSpreadBp / maxSpread * 100}%"></span></div>
+        <div class="bf-spread-result"><strong>${signed(spreadChange)}</strong><span>2분기 평균 대비 변화</span></div>
+        ${observations.map(row => `<div class="bf-bar-row">
+          <div><span>${row===latest?data.meta.treasuryAsOf:'2026년 '+row.label}</span><b>${signed(row.spreadBp)}</b></div>
+          <div class="bf-track" aria-hidden="true" style="--zero:${zero}%"><span class="${row.spreadBp<0?'bf-inverted':''}" style="margin-left:${(Math.min(0,row.spreadBp)-min)/range*100}%;width:${Math.abs(row.spreadBp)/range*100}%"></span></div>
         </div>`).join('')}
-        <p>금융투자협회 민평 집계 · 막대는 0bp에서 시작</p>
+        <p>오후 최종호가 기준 · 세로선은 0bp입니다. <a href="?view=rate-curve#rate-response" data-loan-jump>만기별 국고채 금리 보기 →</a></p>
       </figure>
       <div class="bf-operating-context" aria-label="조달과 만기 여건">
         <div><strong>${format(shortShare, 1)}%</strong><div><b>업권 발행어음 3개월 이하 비중</b><p>2026.1Q 말 · 금리 상승과 하락이 조달원가에 빨리 반영될 수 있습니다.</p></div></div>
@@ -60,7 +63,7 @@ export function renderBearFlatStrategy(data) {
     <details class="bf-sources">
       <summary>근거 자료와 해석</summary>
       <ul>
-        <li>국고채 금리차는 시장의 만기별 금리 차이입니다. 당사 NIM을 계산할 때는 실제 조달금리와 자산 운용수익률을 따로 확인합니다. 11월 13일 최종호가도 1년 3.631%, 3년 3.759%로 좁은 격차를 보였습니다(12.8bp, 별도 호가 계열). <a href="https://www.yna.co.kr/view/AKR20261113146751008" target="_blank" rel="noopener noreferrer">당일 국고채 최종호가</a></li>
+        <li>${data.meta.treasuryAsOf} 국고채 1년 ${format(latest.y1,3)}%, 3년 ${format(latest.y3,3)}%입니다. 시장 금리차와 당사 운용·조달 금리차를 구분합니다. <a href="${data.rateResponseEvidence.treasurySource.url}" target="_blank" rel="noopener noreferrer">한국은행 ECOS 817Y002</a></li>
         <li>63.4%는 2026.1Q 말 업권 만기 분포입니다. 당사 단기 조달 비중과 고객 잔액 유지율을 확인할 때는 회사 기준 만기표를 사용합니다. <a href="?q=guide-yield-curve-short-funding#questions" data-qa-jump="guide-yield-curve-short-funding">단기 수신 구조와 산식</a></li>
         <li>당사 어음 잔액과 한도는 2026.3Q 말, IMA 1호는 상품의 만기 일정 기준입니다. <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${kis.rceptNo}" target="_blank" rel="noopener noreferrer">한국투자증권 분기보고서</a> · <a href="#ima-maturity">IMA 만기 타임라인</a></li>
       </ul>

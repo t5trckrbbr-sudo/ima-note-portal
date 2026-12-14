@@ -70,8 +70,8 @@ test('venture supply combines labeled observations and scenario demand without p
 
 test('bear flattening strategy shows dated spread compression, KIS constraints and conditional choices', () => {
   const html = compact(renderBearFlatStrategy(D));
-  for (const part of ['id="funding-bear-strategy"', '+50.2bp', '+11.1bp', '−39.1bp', '2026.2Q 평균',
-    '2026-11-13', '업권 발행어음 3개월 이하 비중', '63.4%', '90.3%', '1.10조', '2027.12',
+  for (const part of ['id="funding-bear-strategy"', '+51.6bp', '+42.4bp', '−10.5bp', '−62.1bp', '2026년 2분기 평균',
+    '2026-12-11', '업권 발행어음 3개월 이하 비중', '63.4%', '90.3%', '1.10조', '2027.12',
     '단기 조달비용 하락', '고객 잔액 유지', '집행 가능한 적격 자산 확보', '근거 자료와 해석',
     'data-qa-jump="guide-2027-funding-outlook-bear-flattening"']) {
     assert(html.includes(part), part);
