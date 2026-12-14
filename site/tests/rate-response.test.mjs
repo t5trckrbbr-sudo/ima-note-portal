@@ -709,3 +709,37 @@ test('STEP 08 shows decreases on a single scale and keeps the assumed 8% stress 
   assert.match(app,/\['daily-outflow','#rr-sec-7'\]/);
   assert.match(app,/\?view=daily-outflow#rate-response/);
 });
+
+test('STEP 07 compares cash on a shared scale before and after both decisions', () => {
+  const html = renderSimSummaryHtml(computeRateResponseSim());
+  const chart = html.split('id="rr-cash-bridge"')[1].split('</figure>')[0];
+  const bars = [...chart.matchAll(/class="rr-bridge-track"[^>]*>\s*<i style="width:([\d.]+)%"><\/i><i style="width:([\d.]+)%"/g)];
+  assert.deepEqual(bars.map(row=>row.slice(1).map(n=>Math.round(n*150))),[[12500,0],[15000,0],[10500,4500]]);
+  assert.match(plain(chart),/50% · 12\.50조 원 12,500억 원.*60% · 15\.00조 원 15,000억 원.*60% · 15\.00조 원 10,500억 원/);
+  assert.match(plain(chart),/② → ③.*15,000억 원 − 10,500억 원 4,500억 원.*① → ③.*2,500억 원.*처음보다 2,000억 원 적습니다/);
+  assert.match(plain(chart),/수시물 15\.00조 원 × 3% = 4,500억 원.*10%에서 7%/);
+  assert.match(plain(html),/기존 수시물 12\.50조 원 × 3% 3,750억 원 연 150억 원.*늘린 수시물 2\.50조 원 × 3% 750억 원 연 30억 원/);
+  assert.match(plain(html),/이자 절감 207\.6억 원.*포기한 수익 25억 원.*운용할 원화 4,500억 원 × 연 4\.00%p.*182\.6억 원 \+ 180억 원 \+362\.6억 원/);
+  assert.doesNotMatch(html,/재투자 원금|수시물 전환 손익/);
+});
+
+test('STEP 07 handles unchanged, higher and lower cash needs and zero or negative effects', () => {
+  const render = overrides => renderSimSummaryHtml(computeRateResponseSim(overrides),D.rateResponseEvidence.kisRetail);
+  const flat = render({targetDemandPct:50,fxCapPct:0});
+  assert.match(plain(flat),/최종 원화 필요액은 처음과 같습니다/);
+  assert.match(flat,/id="rr-combined"[^>]*>0억 원/);
+  const larger = render({targetDemandPct:80,fxCapPct:3});
+  assert.match(plain(larger),/처음보다 1,500억 원 많습니다/);
+  const partial = render({targetDemandPct:60,fxCapPct:1.5,fxPickupBp:200});
+  assert.match(plain(partial),/15,000억 원 − 12,750억 원 2,250억 원.*처음보다 250억 원 많습니다.*45억 원/);
+  const loss = render({selectedTerm:0,premiumBalanceTril:10,premiumBp:20});
+  assert.match(loss,/id="rr-funding-net">−225억 원/);
+  assert.match(loss,/id="rr-combined"[^>]*>−45억 원/);
+  assert.match(plain(loss),/추가 우대이자.*10\.00조 원 × 20bp = 연 200억 원/);
+  const annualBars=[...loss.matchAll(/--origin:([\d.]+)%">\s*<i style="left:([\d.]+)%;width:([\d.]+)%"/g)];
+  assert.deepEqual(annualBars.map(m=>m.slice(1).map(n=>Math.round(n*4.05))),[[225,0,225],[225,225,180]]);
+  for(const html of [flat,larger,partial,loss,render({totalNoteTril:1,targetDemandPct:50,fxCapPct:3,fxPickupBp:0})]) {
+    assert.doesNotMatch(html,/NaN|Infinity|undefined|width:-/);
+    for (const [,p] of html.matchAll(/(?:width|left|--origin):([\d.]+)%/g)) assert.ok(+p>=0 && +p<=100);
+  }
+});
