@@ -1469,6 +1469,29 @@
     ]
   },
   "rateResponseEvidence": {
+    "kisQuarterlyFunding": [
+      {
+        "quarter": "2026Q1",
+        "demandSharePct": 56,
+        "dailyNew1yEok": 133
+      },
+      {
+        "quarter": "2026Q2",
+        "demandSharePct": 56,
+        "dailyNew1yEok": 271
+      },
+      {
+        "quarter": "2026Q3",
+        "demandSharePct": 50,
+        "dailyNew1yEok": 604
+      },
+      {
+        "quarter": "2026Q4",
+        "demandSharePct": 46,
+        "dailyNew1yEok": 626,
+        "provisional": true
+      }
+    ],
     "treasuryCurves": [
       {
         "label": "2분기 평균",

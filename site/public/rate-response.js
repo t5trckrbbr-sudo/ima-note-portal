@@ -674,6 +674,30 @@ function renderFundingMix(s, D) {
   </article>`;
 }
 
+// Company observations stay separate from both the scenario inputs and the December snapshots.
+function renderKisQuarterlyFunding(rows) {
+  if (!rows?.length) return '';
+  const first = rows[0], last = rows.at(-1);
+  const scale = Math.max(100, Math.ceil(Math.max(...rows.map(row=>row.dailyNew1yEok))/100)*100);
+  const cell = (value, max, unit) => `<td><div class="rr-quarter-value">
+    <span aria-hidden="true"><i style="width:${100*value/max}%"></i></span>
+    <b>${compact(value)}${unit}</b></div></td>`;
+  return `<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-funding">
+    <summary>당사 2026년 분기별 수시물 비중과 1년물 일평균 신규 조달액</summary>
+    <table aria-label="한국투자증권 2026년 분기별 발행어음 조달 실적">
+      <thead><tr><th scope="col">2026년</th><th scope="col">수시물 비중</th>
+        <th scope="col">1년물 일평균 신규 조달액</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><th scope="row">${r.quarter.slice(-1)}분기${r.provisional?' <small>잠정</small>':''}</th>
+        ${cell(r.demandSharePct,100,'%')}${cell(r.dailyNew1yEok,scale,'억 원')}</tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">${first.quarter.slice(-1)}분기 대비 ${last.quarter.slice(-1)}분기</th>
+        <td>${delta(last.demandSharePct-first.demandSharePct)}%p</td>
+        <td>${delta(last.dailyNew1yEok-first.dailyNew1yEok)}억 원</td></tr></tfoot>
+    </table>
+    <p>1년물 모집을 줄일 때 수시물로 그만큼 채우지 못하면 발행어음 총잔액도 줄어들 수 있습니다.</p>
+    <p class="rr-source">당사 분기별 집계 · 4분기는 잠정치입니다. STEP 07·08의 ${decemberFunding.demandPct}%는 11월 말과 12월 10일 각각의 수시물 비중입니다.</p>
+  </details>`;
+}
+
 function renderTermAnalysis(s, D) {
   const retail = D.rateResponseEvidence.kisRetail;
   const gap = transitionByTerm(s,retail).at(-1).gapBp;
@@ -1641,6 +1665,7 @@ export function renderRateResponseReport(D) {
       <div class="panel-head"><div><div class="eyebrow">STEP 06 · 선택지 ③의 조달 효과</div><h2 tabindex="-1">어떤 기간물을 수시물로 바꾸면 조달비가 줄어들까?</h2></div><span class="badge green">06 / 09</span></div>
       ${renderFundingMix(sim, D)}
       ${renderTermAnalysis(sim, D)}
+      ${renderKisQuarterlyFunding(evidence.kisQuarterlyFunding)}
       <details class="rr-disclosure" id="rr-market-compare"><summary>선발 4사 기준으로 비교하기 · 만기 가중과 1년물</summary>
         <div class="rr-grid2">
           <article class="rr-inset"><h3>선발 4사 평균 · 2026년 11월 13일</h3>
@@ -1749,7 +1774,7 @@ export function bindRateResponseReport(D) {
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
   const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
-  for (const target of [get('rr-sec-1'), get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-1'), get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-quarterly-funding'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');

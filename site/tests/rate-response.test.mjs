@@ -587,6 +587,38 @@ test('STEP 06 distinguishes estimated demand, the overlapping short bucket and t
   assert.match(plain(mix(copy)),/44~50% .*62\.8% .*50% → 60% .*21\.0~24\.2조 원/);
 });
 
+test('STEP 06 keeps 2026 KIS quarterly funding in a separate closed disclosure', () => {
+  const report = renderRateResponseReport(D);
+  const step = report.split('id="rr-sec-5"')[1].split('id="rr-sec-6"')[0];
+  const detail = step.match(/<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-funding">([\s\S]*?)<\/details>/);
+  assert.ok(detail && detail.index>step.indexOf('id="rr-term-caption"'));
+  assert.equal(report.split('id="rr-quarterly-funding"').length,2);
+  assert.match(detail[1],/^\s*<summary>당사 2026년 분기별 수시물 비중과 1년물 일평균 신규 조달액<\/summary>/);
+  const table = detail[1].split('<tbody>')[1].split('</tbody>')[0];
+  assert.deepEqual([...table.matchAll(/<tr>(.*?)<\/tr>/gs)].map(m=>plain(m[1]).trim()),[
+    '1분기 56% 133억 원','2분기 56% 271억 원','3분기 50% 604억 원','4분기 잠정 46% 626억 원'
+  ]);
+  assert.match(plain(detail[1]),/1분기 대비 4분기 −10%p \+493억 원.*47%.*11월 말.*12월 10일/);
+  assert.doesNotMatch(detail[1],/2025|2024|NaN|undefined|Infinity/);
+  assert.match(plain(step),/50% → 60%/);
+  assert.deepEqual(D.rateResponseEvidence.kisQuarterlyFunding.map(r=>r.quarter),['2026Q1','2026Q2','2026Q3','2026Q4']);
+});
+
+test('Quarterly history reads the company series without affecting the funding scenario', () => {
+  const original = renderRateResponseReport(D);
+  const copy = structuredClone(D);
+  copy.rateResponseEvidence.kisQuarterlyFunding[3].dailyNew1yEok=628;
+  copy.rateResponseEvidence.kisQuarterlyFunding[3].demandSharePct=45;
+  const modified = renderRateResponseReport(copy);
+  assert.match(plain(modified),/4분기 잠정 45% 628억 원 1분기 대비 4분기 −11%p \+495억 원/);
+  delete copy.rateResponseEvidence.kisQuarterlyFunding;
+  const missing = renderRateResponseReport(copy);
+  assert.doesNotMatch(missing,/id="rr-quarterly-funding"/);
+  for (const report of [modified,missing]) {
+    assert.equal(report.split('id="rr-sec-6"')[1],original.split('id="rr-sec-6"')[1]);
+  }
+});
+
 test('STEP 06 shows the current KIS tenor curve and a net one-year conversion example', () => {
   const report=renderRateResponseReport(D);
   const step=report.slice(report.indexOf('id="rr-sec-5"'),report.indexOf('id="rr-sec-6"'));

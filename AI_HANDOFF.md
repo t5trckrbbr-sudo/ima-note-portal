@@ -9,6 +9,11 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## STEP 06 당사 분기별 조달 실적
+
+- [분기별 수시물과 1년물](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=quarterly-funding#rate-response)은 기본으로 접어 둡니다. 검색과 전용 링크로 접근할 때만 자동으로 엽니다.
+- `rateResponseEvidence.kisQuarterlyFunding»은 `quarterly_funding.csv»에서 2026년 행의 수시물 비중(%)과 1년물 일평균 신규 조달액(억 원)을 사용합니다. 4분기는 잠정입니다. 11월 말·12월 10일의 수시물 비중 47% 및 조달비 절감 가정 50%→60%와 구분합니다.
+
 ## 2026년 12월 14일 자료 점검
 
 - `?view=rate-curve#rate-response`의 STEP 02와 수신 전망, Q&A 그림은 `rateResponseEvidence.treasuryCurves`를 공유합니다. 한국은행 ECOS 817Y002 국고채 1·2·3·5·10년 오후 최종호가로 기간 평균과 최근 거래일을 비교합니다. 금리차는 반올림 전 3년물에서 1년물을 뺍니다. 12월 11일 3년물은 STEP 05와 일치합니다.
