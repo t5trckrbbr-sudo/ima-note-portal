@@ -1471,24 +1471,76 @@
   "rateResponseEvidence": {
     "kisQuarterlyFunding": [
       {
+        "quarter": "2024Q1",
+        "demandSharePct": 67,
+        "dailyNew1yEok": 125,
+        "avgBalanceEok": 148198
+      },
+      {
+        "quarter": "2024Q2",
+        "demandSharePct": 66,
+        "dailyNew1yEok": 130,
+        "avgBalanceEok": 148655
+      },
+      {
+        "quarter": "2024Q3",
+        "demandSharePct": 66,
+        "dailyNew1yEok": 200,
+        "avgBalanceEok": 151509
+      },
+      {
+        "quarter": "2024Q4",
+        "demandSharePct": 60,
+        "dailyNew1yEok": 170,
+        "avgBalanceEok": 165946
+      },
+      {
+        "quarter": "2025Q1",
+        "demandSharePct": 60,
+        "dailyNew1yEok": 182,
+        "avgBalanceEok": 169628
+      },
+      {
+        "quarter": "2025Q2",
+        "demandSharePct": 56,
+        "dailyNew1yEok": 187,
+        "avgBalanceEok": 173906
+      },
+      {
+        "quarter": "2025Q3",
+        "demandSharePct": 53,
+        "dailyNew1yEok": 324,
+        "avgBalanceEok": 176270
+      },
+      {
+        "quarter": "2025Q4",
+        "demandSharePct": 51,
+        "dailyNew1yEok": 341,
+        "avgBalanceEok": 193347
+      },
+      {
         "quarter": "2026Q1",
         "demandSharePct": 56,
-        "dailyNew1yEok": 133
+        "dailyNew1yEok": 133,
+        "avgBalanceEok": 208682
       },
       {
         "quarter": "2026Q2",
         "demandSharePct": 56,
-        "dailyNew1yEok": 271
+        "dailyNew1yEok": 271,
+        "avgBalanceEok": 212537
       },
       {
         "quarter": "2026Q3",
         "demandSharePct": 50,
-        "dailyNew1yEok": 604
+        "dailyNew1yEok": 604,
+        "avgBalanceEok": 227457
       },
       {
         "quarter": "2026Q4",
         "demandSharePct": 46,
         "dailyNew1yEok": 626,
+        "avgBalanceEok": 238733,
         "provisional": true
       }
     ],

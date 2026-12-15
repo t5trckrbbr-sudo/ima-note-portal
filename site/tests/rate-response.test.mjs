@@ -587,30 +587,62 @@ test('STEP 06 distinguishes estimated demand, the overlapping short bucket and t
   assert.match(plain(mix(copy)),/44~50% .*62\.8% .*50% → 60% .*21\.0~24\.2조 원/);
 });
 
-test('STEP 06 keeps 2026 KIS quarterly funding in a separate closed disclosure', () => {
+function quarterlyPanel(data) {
+  const html = renderRateResponseReport(data);
+  return html.split('id="rr-quarterly-funding" open>')[1]?.split('id="rr-market-compare"')[0];
+}
+function quarterCells(panel, kind) {
+  const body = panel.split(`class="rr-quarter-table rr-quarter-${kind}"`)[1].split('</table>')[0];
+  return [...body.matchAll(/<td data-period="(\d{4}Q[1-4])">([^<]+)/g)].map(m=>[m[1],m[2]]);
+}
+
+test('STEP 06 opens three years of KIS demand shares and daily one-year funding by default', () => {
   const report = renderRateResponseReport(D);
   const step = report.split('id="rr-sec-5"')[1].split('id="rr-sec-6"')[0];
-  const detail = step.match(/<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-funding">([\s\S]*?)<\/details>/);
-  assert.ok(detail && detail.index>step.indexOf('id="rr-term-caption"'));
+  assert.match(step,/id="rr-term-caption"[\s\S]*<details [^>]*id="rr-quarterly-funding" open>/);
   assert.equal(report.split('id="rr-quarterly-funding"').length,2);
-  assert.match(detail[1],/^\s*<summary>당사 2026년 분기별 수시물 비중과 1년물 일평균 신규 조달액<\/summary>/);
-  const table = detail[1].split('<tbody>')[1].split('</tbody>')[0];
-  assert.deepEqual([...table.matchAll(/<tr>(.*?)<\/tr>/gs)].map(m=>plain(m[1]).trim()),[
-    '1분기 56% 133억 원','2분기 56% 271억 원','3분기 50% 604억 원','4분기 잠정 46% 626억 원'
-  ]);
-  assert.match(plain(detail[1]),/1분기 대비 4분기 −10%p \+493억 원.*47%.*11월 말.*12월 10일/);
-  assert.doesNotMatch(detail[1],/2025|2024|NaN|undefined|Infinity/);
+  const [main] = quarterlyPanel(D).split('<details');
+  assert.match(main,/<summary>당사 분기별 수시물 비중과 1년물 일평균 신규 조달액 · 2024~2026년<\/summary>/);
+  const periods = ['2024','2025','2026'].flatMap(y=>[1,2,3,4].map(q=>y+'Q'+q));
+  const share=[67,66,66,60,60,56,53,51,56,56,50,46];
+  const funding=[125,130,200,170,182,187,324,341,133,271,604,626];
+  assert.deepEqual(quarterCells(main,'share'), periods.map((p,i)=>[p,share[i]+'%']));
+  assert.deepEqual(quarterCells(main,'new'), periods.map((p,i)=>[p,String(funding[i])]));
+  assert.equal(main.match(/<sup aria-label="잠정">/g)?.length,2);
+  assert.deepEqual(D.rateResponseEvidence.kisQuarterlyFunding.filter(r=>r.provisional).map(r=>r.quarter),['2026Q4']);
+  assert.match(plain(main),/2026년 1분기 대비 4분기 수시물 비중 −10%p 1년물 일평균 \+493억 원.*2026년 4분기는 잠정.*47%.*11월 말.*12월 10일/);
+  assert.doesNotMatch(main,/전체 수신 평잔|rr-quarter-ratio|0\.266%|238,733|NaN|undefined|Infinity/);
   assert.match(plain(step),/50% → 60%/);
-  assert.deepEqual(D.rateResponseEvidence.kisQuarterlyFunding.map(r=>r.quarter),['2026Q1','2026Q2','2026Q3','2026Q4']);
+});
+
+test('The nested balance comparison starts closed and divides daily amounts by matching quarterly balances', () => {
+  const panel=quarterlyPanel(D);
+  const detail=panel.match(/<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-ratio">([\s\S]*?)<\/details>/)?.[1];
+  assert.match(detail,/^\s*<summary>전체 수신 평잔 대비 1년물 일평균 신규 조달 비율 보기<\/summary>/);
+  assert.match(plain(detail),/1조 원당.*2025년 3분기 18\.4억 원.*2026년 3분기 26\.6억 원.*수신 평잔 \+29\.0%.*신규 조달액 \+86\.4%/);
+  const balances=[148198,148655,151509,165946,169628,173906,176270,193347,208682,212537,227457,238733];
+  const expected=['0.084','0.087','0.132','0.102','0.107','0.108','0.184','0.176','0.064','0.128','0.266','0.262'];
+  const rows=D.rateResponseEvidence.kisQuarterlyFunding;
+  assert.deepEqual(quarterCells(detail,'balance'), rows.map(({quarter},i)=>[quarter,balances[i].toLocaleString('ko-KR')]));
+  assert.deepEqual(quarterCells(detail,'ratio'),rows.map(({quarter},i)=>[quarter,expected[i]+'%']));
+  const changed=structuredClone(D);
+  const altered=changed.rateResponseEvidence.kisQuarterlyFunding;
+  altered.find(r=>r.quarter==='2026Q3').avgBalanceEok=200000;
+  altered.find(r=>r.quarter==='2024Q1').avgBalanceEok=0;
+  const dynamic=quarterlyPanel(changed);
+  assert.match(dynamic,/0\.302%/);
+  assert.match(dynamic,/30\.2억 원/);
+  assert.doesNotMatch(dynamic,/NaN|undefined|Infinity/);
 });
 
 test('Quarterly history reads the company series without affecting the funding scenario', () => {
   const original = renderRateResponseReport(D);
   const copy = structuredClone(D);
-  copy.rateResponseEvidence.kisQuarterlyFunding[3].dailyNew1yEok=628;
-  copy.rateResponseEvidence.kisQuarterlyFunding[3].demandSharePct=45;
+  const latest = copy.rateResponseEvidence.kisQuarterlyFunding.find(r=>r.quarter==='2026Q4');
+  latest.dailyNew1yEok=628;
+  latest.demandSharePct=45;
   const modified = renderRateResponseReport(copy);
-  assert.match(plain(modified),/4분기 잠정 45% 628억 원 1분기 대비 4분기 −11%p \+495억 원/);
+  assert.match(plain(modified),/2026년 1분기 대비 4분기 수시물 비중 −11%p 1년물 일평균 \+495억 원/);
   delete copy.rateResponseEvidence.kisQuarterlyFunding;
   const missing = renderRateResponseReport(copy);
   assert.doesNotMatch(missing,/id="rr-quarterly-funding"/);
@@ -707,6 +739,7 @@ test('Rate evidence retains date exceptions and same-day-count KB comparisons ev
 test('STEP 07 separates the 47% actual mix and FX holdings from the unchanged 50% to 60% scenario', () => {
   const report = renderRateResponseReport(D);
   const step = report.split('id="rr-sec-6"')[1].split('id="rr-sec-7"')[0];
+  assert.match(step,/<details class="rr-disclosure rr-funding-detail" id="rr-buffer-rules" open>\s*<summary>수시물 10%와 원화 7%의 근거 · 법정 유동성 기준<\/summary>[\s\S]*id="rr-liquidity-basis"/);
   const position = plain(step.split('id="rr-buffer-snapshot"')[1].split('</figure>')[0]);
   assert.match(position,/11월 말과 12월 10일 모두 47%.*25조 원.*11\.75조 원/);
   assert.match(position,/1조 1,750억 원.*원화 최소 7% 8,225억 원.*외화자산 최대 3%p 3,525억 원/);

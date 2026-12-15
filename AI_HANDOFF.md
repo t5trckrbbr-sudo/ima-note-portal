@@ -9,10 +9,11 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
-## STEP 06 당사 분기별 조달 실적
+## STEP 06 당사 분기별 조달 실적과 STEP 07 유동성 기준
 
-- [분기별 수시물과 1년물](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=quarterly-funding#rate-response)은 기본으로 접어 둡니다. 검색과 전용 링크로 접근할 때만 자동으로 엽니다.
-- `rateResponseEvidence.kisQuarterlyFunding»은 `quarterly_funding.csv»에서 2026년 행의 수시물 비중(%)과 1년물 일평균 신규 조달액(억 원)을 사용합니다. 4분기는 잠정입니다. 11월 말·12월 10일의 수시물 비중 47% 및 조달비 절감 가정 50%→60%와 구분합니다.
+- [당사 분기별 수신 추이](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=quarterly-funding#rate-response)와 STEP 07의 수시물 10%·원화 7% 근거는 기본으로 펼칩니다. 전체 수신 평잔 대비 1년물 신규 조달 비율은 표 아래에서 열 수 있습니다.
+- `rateResponseEvidence.kisQuarterlyFunding`은 `quarterly_funding.csv`의 2024~2026년 12개 분기를 사용합니다. 비율은 1년물 일평균 신규 조달액(억 원)을 같은 분기 전체 수신 평잔(억 원)으로 나누고 100을 곱해 소수 셋째 자리까지 표시합니다. 전년 동기 비교는 두 해 모두 마감된 3분기를 사용합니다.
+- 2026년 4분기만 잠정치입니다. 11월 말·12월 10일의 수시물 비중 47% 및 조달비 절감 가정 50%→60%와 구분합니다.
 
 ## 2026년 12월 14일 자료 점검
 

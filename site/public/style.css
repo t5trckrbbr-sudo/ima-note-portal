@@ -1734,32 +1734,57 @@ tr[data-xray]{cursor:pointer}
   .rr-page .rr-data-figure {break-inside:avoid;margin-bottom:1rem}
 }
 
-/* STEP 06 · 당사 발행어음 분기 추이 */
-#rr-quarterly-funding table {
-  width:100%; table-layout:fixed; border-collapse:collapse; margin:.55rem 0 .8rem;
-  font-size:1rem; line-height:1.45; color:#163454; text-align:right;
+/* STEP 06 · 연도별 행과 분기별 열을 모든 표에 같은 순서로 배치 */
+#rr-quarterly-funding .rr-quarter-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem 1.25rem;
+  margin:.28rem 0 .6rem;
 }
-#rr-quarterly-funding :is(th,td) {padding:.68rem .8rem; border-bottom:1px solid #dde7ef}
-#rr-quarterly-funding th:first-child {width:22%; text-align:left}
-#rr-quarterly-funding thead {background:#f3f7fb; font-size:.94rem}
-#rr-quarterly-funding tfoot {background:#eef5fc; font-weight:750}
-#rr-quarterly-funding tr > :nth-child(2) {color:var(--rr-blue)}
-#rr-quarterly-funding tr > :nth-child(3) {color:var(--rr-green)}
-#rr-quarterly-funding small {color:#55697c; font-size:.875rem; font-weight:500}
-.rr-quarter-value {display:grid; grid-template-columns:minmax(0,1fr) 5.3rem; align-items:center; gap:.75rem}
-.rr-quarter-value b {white-space:nowrap}
-.rr-quarter-value span {background:#e8eff5; border-radius:.18rem; overflow:hidden}
-.rr-quarter-value i {display:block; height:.66rem; background:currentColor; border-radius:inherit}
-#rr-quarterly-funding .rr-source {color:#49617a; line-height:1.55; font-size:.9rem}
-@container (max-width:42rem) {
-  #rr-quarterly-funding :is(th,td) {padding:.56rem .35rem}
-  #rr-quarterly-funding th:first-child {width:25%}
-  #rr-quarterly-funding thead {font-size:.875rem}
-  #rr-quarterly-funding small {display:block}
-  #rr-quarterly-funding tfoot th {font-size:.875rem}
-  .rr-quarter-value {grid-template-columns:1fr; gap:.35rem}
-  .rr-quarter-value b {grid-row:1}
-  .rr-quarter-value i {height:.45rem}
+.rr-quarter-table {
+  --quarter-ink:var(--rr-blue); --quarter-bg:#eef5fc;
+  width:100%; table-layout:fixed; border-collapse:collapse;
+  font-size:.875rem; line-height:1.35; color:#18324e; text-align:center;
+}
+.rr-quarter-new, .rr-quarter-ratio {--quarter-ink:var(--rr-green); --quarter-bg:#edf8f5}
+.rr-quarter-balance {--quarter-ink:#475f78; --quarter-bg:#f0f4f8}
+.rr-quarter-table caption {
+  text-align:left; color:var(--quarter-ink); font-size:.94rem; font-weight:750;
+  line-height:1.4; padding-bottom:.42rem; caption-side:top;
+}
+.rr-quarter-table :is(th,td) {
+  border-bottom:1px solid #dde7ef; text-align:center; padding:.3rem .15rem;
+  font-size:inherit; white-space:nowrap; vertical-align:middle;
+}
+.rr-quarter-table th:first-child {width:15%}
+.rr-quarter-table thead {background:#f3f7fb; color:#405974}
+.rr-quarter-table tbody tr:last-child {background:var(--quarter-bg); color:var(--quarter-ink); font-weight:750}
+.rr-quarter-table sup {font-size:.75rem; line-height:0; vertical-align:super}
+.rr-quarter-table td span {display:block; margin:.22rem auto 0; width:80%; background:#dee8f0; border-radius:2px}
+.rr-quarter-table td i {display:block; height:.29rem; border-radius:inherit; background:var(--quarter-ink)}
+.rr-quarter-change {display:flex; align-items:center; flex-wrap:wrap; gap:.25rem 1rem; color:#415b72; font-size:.9rem}
+.rr-quarter-change b {color:var(--rr-blue)}
+.rr-quarter-change b:last-child, .rr-quarter-comparison strong {color:var(--rr-green)}
+#rr-quarterly-funding p {margin:.45rem 0; line-height:1.52; font-size:.94rem}
+#rr-quarterly-funding .rr-source {color:#49617a; font-size:.875rem}
+#rr-quarterly-funding .rr-quarter-comparison {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.25rem 1rem; color:#173754;
+  margin:.15rem 0 .85rem; padding:.75rem .9rem; background:#f1f7fb; font-size:.94rem; line-height:1.55;
+}
+#rr-quarterly-funding .rr-quarter-comparison span {text-wrap:balance}
+#rr-quarterly-funding .rr-quarter-comparison strong {font-size:1.1rem; white-space:nowrap}
+#rr-quarterly-funding .rr-quarter-comparison p {flex-basis:100%; color:#425970; font-size:.875rem; margin:0}
+#rr-quarterly-ratio {margin:.5rem 0 0; padding:0; border-top:1px solid #dde7ef}
+#rr-quarterly-ratio > summary {display:list-item; padding:.7rem 0; font-size:.94rem}
+@container (max-width:48rem) {
+  #rr-quarterly-funding .rr-quarter-grid {grid-template-columns:minmax(0,1fr)}
+  .rr-quarter-change span {flex:1 0 100%}
+}
+@container (max-width:22rem) {
+  .rr-quarter-table :is(th,td) {padding-inline:0}
+  .rr-quarter-balance td, .rr-quarter-ratio td {font-size:.81rem}
+}
+@container (max-width:18rem) {
+  .rr-quarter-balance, .rr-quarter-ratio {table-layout:auto}
+  .rr-quarter-table :is(th,td) {white-space:normal; overflow-wrap:anywhere}
 }
 
 /* 당사 발행어음 · 고정 기준일과 별도 손익 가정 */

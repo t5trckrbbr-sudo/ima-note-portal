@@ -677,24 +677,55 @@ function renderFundingMix(s, D) {
 // Company observations stay separate from both the scenario inputs and the December snapshots.
 function renderKisQuarterlyFunding(rows) {
   if (!rows?.length) return '';
-  const first = rows[0], last = rows.at(-1);
-  const scale = Math.max(100, Math.ceil(Math.max(...rows.map(row=>row.dailyNew1yEok))/100)*100);
-  const cell = (value, max, unit) => `<td><div class="rr-quarter-value">
-    <span aria-hidden="true"><i style="width:${100*value/max}%"></i></span>
-    <b>${compact(value)}${unit}</b></div></td>`;
-  return `<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-funding">
-    <summary>당사 2026년 분기별 수시물 비중과 1년물 일평균 신규 조달액</summary>
-    <table aria-label="한국투자증권 2026년 분기별 발행어음 조달 실적">
-      <thead><tr><th scope="col">2026년</th><th scope="col">수시물 비중</th>
-        <th scope="col">1년물 일평균 신규 조달액</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr><th scope="row">${r.quarter.slice(-1)}분기${r.provisional?' <small>잠정</small>':''}</th>
-        ${cell(r.demandSharePct,100,'%')}${cell(r.dailyNew1yEok,scale,'억 원')}</tr>`).join('')}</tbody>
-      <tfoot><tr><th scope="row">${first.quarter.slice(-1)}분기 대비 ${last.quarter.slice(-1)}분기</th>
-        <td>${delta(last.demandSharePct-first.demandSharePct)}%p</td>
-        <td>${delta(last.dailyNew1yEok-first.dailyNew1yEok)}억 원</td></tr></tfoot>
-    </table>
+  const byPeriod = new Map(rows.map(r=>[r.quarter, r]));
+  const years = [...new Set(rows.map(r=>r.quarter.slice(0,4)))].sort();
+  const quarters = [1,2,3,4];
+  const ratio = r => r.avgBalanceEok > 0 ? 100*r.dailyNew1yEok/r.avgBalanceEok : null;
+  const amountScale = Math.max(100, Math.ceil(Math.max(...rows.map(r=>r.dailyNew1yEok))/100)*100);
+  const ratioScale = Math.max(0.3, ...rows.map(r=>ratio(r) ?? 0));
+  const table = (label, kind, value, unit, digits, max) => `<table class="rr-quarter-table rr-quarter-${kind}">
+    <caption>${label}</caption>
+    <thead><tr><th scope="col">연도</th>${quarters.map(q=>`<th scope="col">${q}분기</th>`).join('')}</tr></thead>
+    <tbody>${years.map(year=>`<tr><th scope="row">${year}</th>${quarters.map(q=>{
+      const period = `${year}Q${q}`;
+      const r = byPeriod.get(period);
+      const n = r && value(r);
+      if (!Number.isFinite(n)) return '<td>—</td>';
+      return `<td data-period="${period}">${fmt(n,digits)}${unit}${r.provisional?'<sup aria-label="잠정">*</sup>':''}${max?
+        `<span aria-hidden="true"><i style="width:${100*n/max}%"></i></span>`:''}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>
+  </table>`;
+  const start = byPeriod.get('2026Q1'), end = byPeriod.get('2026Q4');
+  // Same quarter a year apart avoids comparing an unfinished Q4 with a full quarter.
+  const prior = byPeriod.get('2025Q3'), recent = byPeriod.get('2026Q3');
+  const growth = (before,after) => signed(100*(after/before-1))+'%';
+  const perTrillion = r => fmt(ratio(r)*100,1)+'억 원';
+  const comparison = prior?.dailyNew1yEok > 0 && ratio(prior) != null && recent && ratio(recent) != null
+    ? `<div class="rr-quarter-comparison">
+        <b>수신 평잔 1조 원당 1년물 일평균 신규 조달액</b>
+        <span>2025년 3분기 <strong>${perTrillion(prior)}</strong> → 2026년 3분기 <strong>${perTrillion(recent)}</strong></span>
+        <p>전년 동기 대비 전체 수신 평잔 ${growth(prior.avgBalanceEok,recent.avgBalanceEok)} · 1년물 일평균 신규 조달액 ${growth(prior.dailyNew1yEok,recent.dailyNew1yEok)}</p>
+      </div>` : '';
+  return `<details class="rr-disclosure rr-funding-detail" id="rr-quarterly-funding" open>
+    <summary>당사 분기별 수시물 비중과 1년물 일평균 신규 조달액 · 2024~2026년</summary>
+    <div class="rr-quarter-grid">
+      ${table('수시물 비중','share',r=>r.demandSharePct,'%',0,100)}
+      ${table('1년물 일평균 신규 조달액 · 억 원','new',r=>r.dailyNew1yEok,'',0,amountScale)}
+    </div>
+    ${start && end ? `<div class="rr-quarter-change"><span>2026년 1분기 대비 4분기</span>
+      <b>수시물 비중 ${delta(end.demandSharePct-start.demandSharePct)}%p</b>
+      <b>1년물 일평균 ${delta(end.dailyNew1yEok-start.dailyNew1yEok)}억 원</b></div>` : ''}
     <p>1년물 모집을 줄일 때 수시물로 그만큼 채우지 못하면 발행어음 총잔액도 줄어들 수 있습니다.</p>
-    <p class="rr-source">당사 분기별 집계 · 4분기는 잠정치입니다. STEP 07·08의 ${decemberFunding.demandPct}%는 11월 말과 12월 10일 각각의 수시물 비중입니다.</p>
+    <p class="rr-source">* 2026년 4분기는 잠정치입니다. STEP 07·08의 ${decemberFunding.demandPct}%는 11월 말과 12월 10일 각각의 수시물 비중입니다.</p>
+    <details class="rr-disclosure rr-funding-detail" id="rr-quarterly-ratio">
+      <summary>전체 수신 평잔 대비 1년물 일평균 신규 조달 비율 보기</summary>
+      ${comparison}
+      <div class="rr-quarter-grid">
+        ${table('발행어음 전체 수신 평잔 · 억 원','balance',r=>r.avgBalanceEok,'',0)}
+        ${table('수신 평잔 대비 일평균 신규 조달 비율','ratio',ratio,'%',3,ratioScale)}
+      </div>
+      <p class="rr-source">비율(%) = 1년물 일평균 신규 조달액 ÷ 같은 분기 발행어음 전체 수신 평잔 × 100</p>
+    </details>
   </details>`;
 }
 
@@ -1682,7 +1713,7 @@ export function renderRateResponseReport(D) {
     <section class="panel rr-section" data-rr-panel="6" id="rr-sec-6">
       <div class="panel-head"><div><div class="eyebrow">STEP 07 · 선택지 ③의 유동성 기준과 운용 효과</div><h2 tabindex="-1">수시물의 10%를 유지하면서 외화자산을 얼마나 인정할 수 있을까?</h2></div><span class="badge green">07 / 09</span></div>
       ${renderBufferSnapshot()}
-      <details class="rr-disclosure rr-funding-detail" id="rr-buffer-rules">
+      <details class="rr-disclosure rr-funding-detail" id="rr-buffer-rules" open>
         <summary>수시물 10%와 원화 7%의 근거 · 법정 유동성 기준</summary>
         ${renderLiquidityBasis()}
       </details>
