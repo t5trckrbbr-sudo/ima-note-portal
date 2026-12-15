@@ -1,4 +1,4 @@
-// Both reports live in #content, one at a time.
+// Reports live in #content, one at a time.
 export function reportNavigation(stepTitles) {
   return `<div class="rr-topbar">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">

@@ -1,0 +1,164 @@
+/* 리스크점검 · Trading성 펀드 */
+.tf-report {
+  --tf-ink:#102942;
+  --tf-blue:#09599b;
+  --tf-teal:#006f61;
+  --tf-muted:#53697d;
+  --tf-rule:#dbe5ee;
+  --tf-pale:#f4f8fc;
+  --tf-loss:#ae3f2c;
+  color:var(--tf-ink);
+}
+.tf-report :is(.tf-section,.tf-title)[hidden] {display:none}
+.tf-title {background:#102944; color:white; padding:clamp(1.25rem,3vw,2.1rem); border-radius:12px}
+.tf-title span {color:#add0ef;font-weight:650;letter-spacing:.04em;font-size:.83rem}
+.tf-title h1 {font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.4;color:white;letter-spacing:-.035em;margin:.55rem 0}
+.tf-title p {color:#d5e5f2;margin:0;font-size:.96rem}
+.tf-report .tf-section {min-width:0;container:tf / inline-size;margin:0;padding:clamp(1rem,1.9vw,1.7rem)}
+.tf-section h2 {font-size:1.28rem;color:var(--tf-ink);line-height:1.45;letter-spacing:-.025em;margin:0 0 1rem}
+.tf-section h3 {font-size:1.02rem;line-height:1.45;margin:0;color:var(--tf-ink);font-weight:700}
+.tf-section .tf-subheading {padding-top:1.35rem;border-top:1px solid var(--tf-rule);margin-top:1.5rem;font-size:1.1rem;color:var(--tf-blue)}
+.tf-caption {display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1rem;justify-content:space-between;margin:1.5rem 0 .65rem}
+.tf-caption span,.tf-figure figcaption small {font-size:.83rem;color:var(--tf-muted);font-weight:500}
+.tf-text {display:grid;gap:.6rem;margin:1rem 0}
+.tf-text:last-child {margin-bottom:0}
+.tf-text p {font-size:.99rem;line-height:1.78;color:#203950;margin:0;position:relative;padding-left:1rem}
+.tf-text strong {font-weight:750;color:#064e87}
+.tf-text p::before {content:"";display:block;position:absolute;left:0;top:.74em;width:.34rem;height:.34rem;background:#3c739e;border-radius:50%}
+.tf-notes {margin:.65rem 0 0}
+.tf-notes p,.tf-figure .tf-note {margin:.25rem 0 0;color:var(--tf-muted);font-size:.84rem;line-height:1.65}
+.tf-figure .tf-note {margin-top:.65rem}
+.tf-section .tf-detail {border:0;border-block:1px solid var(--tf-rule);padding:0;margin:1rem 0 0}
+.tf-section .tf-detail summary {cursor:pointer;color:var(--tf-blue);font-size:.94rem;line-height:1.5;padding:.88rem .2rem;font-weight:700}
+.tf-section .tf-detail[open] {padding-bottom:1rem}
+.tf-detail summary:hover {color:var(--tf-ink)}
+.tf-section :is(summary,.tf-scroll,.tf-plot):focus-visible {outline:3px solid #4485bf;outline-offset:2px}
+.tf-bottom {margin-top:1.4rem}
+
+/* 잔고, 손익, 듀레이션과 유동성 등급 */
+.tf-figure {margin:1rem 0;padding:1rem 1.1rem;background:#fff;border:1px solid var(--tf-rule);border-radius:.7rem;font-variant-numeric:tabular-nums}
+.tf-figure figcaption {display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1rem;justify-content:space-between;margin:0 0 .8rem;font-weight:700;color:var(--tf-ink);font-size:1.04rem}
+.tf-figure :is(.tf-balance,.tf-profit,.tf-exposure) {
+  display:grid;align-items:center;text-align:right;gap:1rem;min-width:0;
+  padding:.72rem .5rem;border-bottom:1px solid #e9eff5;
+  font-size:.92rem;line-height:1.5;
+}
+.tf-balance {grid-template-columns:5.5rem minmax(0,1fr) 6.2rem 8.6rem}
+.tf-profit {grid-template-columns:6.7rem 5.6rem 5.6rem minmax(0,1fr)}
+.tf-exposure {grid-template-columns:7.4rem repeat(2,minmax(0,1fr));column-gap:1.6rem}
+.tf-figure :is(.tf-balance,.tf-profit,.tf-exposure)>:first-child {text-align:left;font-weight:650}
+.tf-figure .tf-key {background:var(--tf-pale);color:var(--tf-muted);font-weight:650;font-size:.83rem}
+.tf-figure .tf-balance:last-child {background:#edf6ff;color:#054a87;border-radius:0 0 .3rem .3rem}
+.tf-figure .tf-balance>b:last-child,.tf-figure .tf-profit b,.tf-exposure .tf-value:last-child b {color:var(--tf-teal)}
+.tf-value {display:grid;grid-template-columns:minmax(0,1fr) 4rem;align-items:center;gap:.55rem;min-width:0}
+.tf-profit .tf-value {grid-template-columns:minmax(0,1fr) 4.3rem}
+.tf-track {position:relative;display:block;width:100%;height:.63rem;border-radius:3px;background:#eaf0f6}
+.tf-track>i {position:absolute;left:0;top:0;height:100%;border-radius:2px;background:var(--tf-blue)}
+.tf-balance .tf-value b,.tf-exposure .tf-value b {color:var(--tf-blue)}
+.tf-profit .tf-track>i,.tf-exposure .tf-value:last-child .tf-track>i {background-color:var(--tf-teal)}
+.tf-profit .tf-loss .tf-track>i {background:var(--tf-loss)}
+.tf-figure .tf-profit .tf-loss b {color:var(--tf-loss)}
+.tf-track em,.tf-profit .tf-track::after {position:absolute;content:"";top:-.23rem;height:1.09rem;left:50%;border-left:1.5px solid #28435a}
+.tf-tick {border-left:2px solid #28435a;margin:0 .45rem 0 .15rem}
+.tf-figure .tf-over,.tf-figure .tf-exposure .tf-over b {color:#965008}
+.tf-figure .tf-exposure .tf-over .tf-track>i {background:#c87116}
+.tf-plot {overflow:auto}
+.tf-plot img {display:block;width:100%;min-width:640px;height:auto}
+.tf-bm {margin:.95rem 0 1.15rem;padding:.95rem 1.1rem;border-left:3px solid var(--tf-blue);background:var(--tf-pale)}
+.tf-bm h4 {font-size:.96rem;margin:0 0 .5rem}
+.tf-bm ol {display:grid;gap:.25rem 1.7rem;padding-left:1.2rem;margin:0;font-size:.91rem;line-height:1.6}
+.tf-bm li::marker {color:var(--tf-blue);font-weight:700}
+.tf-process {padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.9rem;margin:.5rem 0 .25rem}
+.tf-process li {position:relative;line-height:1.58;border-top:3px solid var(--tf-blue);padding:.85rem .95rem;background:#f1f6fc}
+.tf-process li+li::before {content:"→";position:absolute;left:-1.9rem;top:50%;width:1.9rem;text-align:center;transform:translateY(-50%);font-size:1.2rem;color:#617d97}
+.tf-process li:last-child {background:#eef8f5;border-color:var(--tf-teal)}
+.tf-process span {display:block;color:var(--tf-blue);font-size:.81rem;font-weight:700;margin:0 0 .45rem}
+.tf-process li:last-child span {color:var(--tf-teal)}
+.tf-process b {font-size:.94rem}
+.tf-legend {display:grid;gap:.45rem;margin:.5rem 0 1rem}
+.tf-legend p {margin:0;font-size:.87rem;color:#37516c}
+.tf-legend p::before {content:"";display:inline-block;width:1.5rem;border-top:2px dashed var(--tf-blue);margin:0 .6rem .22rem 0}
+.tf-legend p+p::before {border-color:var(--tf-teal)}
+
+/* 원문 표. 모바일에서 항목명과 첫 행을 고정하고 표 안에서 가로로 이동합니다. */
+.tf-scroll {max-width:100%;overflow:auto;max-height:min(65vh,43rem);border-block:1px solid #d3e0eb;isolation:isolate}
+.tf-scroll+.tf-scroll {margin-top:.8rem}
+.tf-table {
+  width:100%;border-spacing:0;border-collapse:separate;table-layout:auto;
+  font-size:.82rem;line-height:1.55;color:#223d56;
+}
+.tf-table :is(th,td) {
+  text-align:right;vertical-align:middle;padding:.52rem .48rem;
+  font-size:inherit;font-weight:500;border:none;border-bottom:1px solid #e5edf4;
+  word-break:keep-all;white-space:nowrap;background:white;
+}
+.tf-table tr:last-child>* {border-bottom:none}
+.tf-table thead {position:sticky;top:0;z-index:3}
+.tf-table thead th {font-weight:700;background:#e9f0f8;color:#294862;white-space:normal;overflow-wrap:normal}
+.tf-table thead th[colspan] {text-align:center}
+.tf-table tbody th {text-align:left;background:#f7f9fc;color:#254563;font-weight:600}
+.tf-table .tf-first {position:sticky;left:0;text-align:left;z-index:1;box-shadow:1px 0 0 #e1ebf3}
+.tf-table tbody .tf-indent th {font-size:.95em;padding-left:1.25rem;font-weight:500;color:var(--tf-muted)}
+.tf-table tbody .tf-marked>* {background:#eef6ff;color:#124977;font-weight:700}
+.tf-table tbody .tf-divider>* {background:#e1ebf5;font-weight:700}
+.tf-table .tf-end {border-right:1.5px solid #b7cadd}
+.tf-table .tf-index {background:#e4eee9;color:#14584f}
+.tf-table tbody td.tf-negative {color:#a43b27}
+.tf-table td:is(.tf-pos,.tf-neg) {background:color-mix(in srgb,var(--tf-blue) var(--tf-heat),white)}
+.tf-table td.tf-neg {background:color-mix(in srgb,#b44621 var(--tf-heat),white)}
+.tf-table td.tf-rose {background:#ffe5df;color:#9b311d;font-weight:700}
+.tf-table td.tf-gold {background:#fff3cc;color:#804610;font-weight:700}
+.tf-table .tf-asset {background-color:#e7f3ef}
+.tf-table .tf-clo {background-color:#f2eaf7}
+.tf-table .tf-mbs {background-color:#fff0e2}
+.tf-table .tf-corr {background-color:#bee4f6;color:#103a62;font-weight:700}
+.tf-table .tf-match {background-color:#e8f5fc}
+.tf-table tbody :is(.tf-shadow,.tf-manager)>* {border-block:1px dashed var(--tf-frame)}
+.tf-table .tf-shadow {--tf-frame:var(--tf-blue)}
+.tf-table .tf-manager {--tf-frame:var(--tf-teal)}
+.tf-table tbody :is(.tf-shadow,.tf-manager) th {color:var(--tf-frame);border-left:2px solid var(--tf-frame)}
+.tf-table:is([data-tf-table="1"],[data-tf-table="10"]) td {white-space:normal;text-align:center;overflow-wrap:normal}
+.tf-table:is([data-tf-table="1"],[data-tf-table="10"]) thead th:not(:first-child) {text-align:center}
+.tf-table[data-tf-table="1"] {table-layout:fixed;font-size:.8rem}
+.tf-table[data-tf-table="1"] th:first-child {width:6.3rem}
+.tf-table[data-tf-table="2"] tbody th {white-space:normal}
+.tf-table[data-tf-table="16"] tbody th {max-width:12.5rem;white-space:normal}
+.tf-table.tf-rules :is(th,td) {font-size:.88rem;text-align:left;white-space:normal;line-height:1.65;padding:.7rem}
+.tf-table.tf-rules tr>*:first-child {width:21%}
+.tf-table.tf-rules tr>*:nth-child(2) {width:27%}
+.tf-table.tf-rules td:nth-child(2) {color:var(--tf-blue);font-weight:700}
+@media(hover:hover) {
+  .tf-table tbody tr:hover>* {box-shadow:inset 0 0 0 50rem rgba(12,82,141,.045)}
+}
+@container tf (max-width:42rem) {
+  .tf-section .tf-figure {padding:.82rem .6rem}
+  .tf-figure :is(.tf-balance,.tf-profit,.tf-exposure) {padding:.65rem .35rem;gap:.5rem;font-size:.83rem}
+  .tf-figure .tf-key {font-size:.78rem}
+  .tf-balance {grid-template-columns:4.2rem minmax(0,1fr) 4.2rem 5.6rem}
+  .tf-profit {grid-template-columns:5.5rem 4.1rem 4.1rem minmax(0,1fr)}
+  .tf-exposure {grid-template-columns:5.7rem repeat(2,minmax(0,1fr))}
+  .tf-process {grid-template-columns:1fr;gap:1.6rem}
+  .tf-process li+li::before {content:"↓";left:calc(50% - 1rem);top:-1rem}
+  .tf-process span {margin-bottom:.18rem}
+  .tf-figure .tf-value {display:flex;flex-direction:column-reverse;align-items:flex-end;gap:.4rem}
+  .tf-track {height:.45rem}
+  .tf-track em,.tf-profit .tf-track::after {height:.88rem}
+}
+@container tf (max-width:27rem) {
+  .tf-figure :is(.tf-balance,.tf-profit,.tf-exposure) {gap:.28rem;font-size:.77rem}
+  .tf-figure .tf-key {font-size:.73rem;word-break:normal}
+  .tf-balance {grid-template-columns:3.25rem minmax(0,1fr) 3.1rem 4.1rem}
+  .tf-profit {grid-template-columns:3.7rem 3.1rem 3.1rem minmax(0,1fr)}
+  .tf-exposure {grid-template-columns:4.3rem repeat(2,minmax(0,1fr));column-gap:.65rem}
+  .tf-table[data-tf-table="16"] tbody th {max-width:8rem}
+}
+@media print {
+  .tf-report .tf-section {break-inside:auto;overflow:visible}
+  .tf-scroll,.tf-plot {max-height:none;overflow:visible}
+  .tf-table,.tf-plot img {min-width:0!important}
+  .tf-table,.tf-table.tf-rules {font-size:7pt}
+  .tf-table :is(th,td),.tf-table.tf-rules :is(th,td) {padding:3px;white-space:normal;font-size:inherit}
+  .tf-table tr,.tf-figure {break-inside:avoid}
+  .tf-report .tf-table .tf-first,.tf-table thead {position:static}
+  .tf-report .tf-bottom {display:none}
+}
