@@ -1,3 +1,4 @@
+import {riskByline} from './risk-byline.js';
 import { reportNavigation, bindReportNavigation } from './report-navigation.js';
 
 // Linear storyline & slide-mode report for '#rate-response':
@@ -1549,6 +1550,7 @@ export function renderRateResponseReport(D) {
     <section class="rr-hero">
       <div class="rr-hero-eyebrow">한국투자증권 · 2027년 상반기 리스크점검</div>
       <h1>금리 환경에 따른 발행어음 대응</h1>
+      ${riskByline('rate-env-response')}
     </section>
     <figure id="rr-rate-overview" class="rr-overview" aria-labelledby="rr-overview-caption">
       <figcaption id="rr-overview-caption" class="sr-only">발행어음 마진을 압박하는 두 요인과 세 가지 대응</figcaption>

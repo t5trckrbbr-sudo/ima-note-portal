@@ -1,3 +1,4 @@
+import {riskByline} from './risk-byline.js';
 import {reportNavigation, bindReportNavigation} from './report-navigation.js';
 import {tables, spans, highlights, paragraphs as p} from './trading-funds-data.js';
 
@@ -199,9 +200,10 @@ export function renderTradingFunds(){
   return `<div class="rr-page tf-report" id="trading-funds-report">
     ${reportNavigation(sections)}
     <header class="tf-title">
-      <span>리스크관리부 검토보고서 &nbsp; · &nbsp; 발행어음 편입자산 관리</span>
+      <span>리스크관리부 검토안 &nbsp; · &nbsp; 발행어음 편입자산 관리</span>
       <h1>${esc(p[0])}</h1>
-      <p>운용부서 전결로 편입한 Income 펀드 7개 &nbsp; · &nbsp; 2026.12.14 검토안</p>
+      <p>운용부서 전결로 편입한 Income 펀드 7개</p>
+      ${riskByline('trading-funds')}
     </header>
     ${section(0,1,overview())}
     ${section(1,15,`${paragraphs(16)}

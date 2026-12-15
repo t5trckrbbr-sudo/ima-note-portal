@@ -1,3 +1,4 @@
+import {riskByline} from './risk-byline.js';
 // The prior quarter's combined funding balance sets the obligation for the next quarter.
 export function renderVenturePlan(D) {
   const rate = D.opportunityCostAssumptions.newFundingMandatePct;
@@ -13,6 +14,7 @@ export function renderVenturePlan(D) {
       <div class="rr-hero">
         <div class="rr-hero-eyebrow">2027년 리스크점검 · 모험자본</div>
         <h1 id="vp-title">왜 분기 말에만 수신 속도를 조절할까?</h1>
+        ${riskByline('venture-sourcing')}
       </div>
       <p class="vp-lead">모험자본 의무액은 <strong>직전 분기 말 발행어음·IMA 합산 잔액</strong>으로 정해집니다. 분기 말에 들어온 자금이 다음 분기 초에 빠져도 그 분기의 의무액은 줄지 않습니다.</p>
       <figure class="vp-effect">

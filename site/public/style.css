@@ -1890,3 +1890,18 @@ tr[data-xray]{cursor:pointer}
 @media print {
   .rr-position,.rr-daily-bars {break-inside:avoid}
 }
+
+/* 리스크점검 목록과 상세 보고서의 작성 정보 */
+.risk-byline {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .8rem;
+  font-size:.82rem; line-height:1.6; font-weight:500; color:#53687c;
+  font-variant-numeric:tabular-nums;
+}
+.risk-byline span {white-space:nowrap}
+.risk-byline b,.risk-byline time {color:#233e59; font-weight:650; margin-left:.18rem}
+.risk-byline span + span {border-left:1px solid #c9d6e1; padding-left:.8rem}
+#risk-list [data-risk-row] > .panel-head {margin-bottom:.28rem}
+#risk-list .risk-byline {margin-bottom:.7rem}
+.tf-title .risk-byline {margin-top:.75rem; color:#c1d6e9}
+.tf-title .risk-byline :is(b,time) {color:#fff}
+.tf-title .risk-byline span + span {border-color:#58748f}

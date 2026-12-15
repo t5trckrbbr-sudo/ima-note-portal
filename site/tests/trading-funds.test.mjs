@@ -69,5 +69,5 @@ test('Balances, period P&L and proposed review thresholds are tied to the origin
   assert.equal(figs[3].match(/tf-value tf-over/g).length,3);
   assert.deepEqual([...figs[3].matchAll(/tf-value tf-over[\s\S]*?<b>([^<]+)/g)].map(m=>m[1]),['6.77','3.43','70%']);
   assert.match(figs[4],/직전 3개월간 2\.5% 이상 하락한 지수가 2개 이상[\s\S]+연초 이후 5% 이상 하락/);
-  for(const text of ['2026.12.14 검토안','USD 30mil','Low Tier 비중 60% 초과','투자 금액의 10%','투자 금액의 15%','청산 유예 가능','운용 본부장의 승인']) assert.ok(markup.includes(text),text);
+  for(const text of ['리스크관리부 검토안','작성일 <time datetime="2026-12-14">2026.12.14</time>','USD 30mil','Low Tier 비중 60% 초과','투자 금액의 10%','투자 금액의 15%','청산 유예 가능','운용 본부장의 승인']) assert.ok(markup.includes(text),text);
 });
