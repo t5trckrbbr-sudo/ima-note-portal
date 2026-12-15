@@ -1,11 +1,8 @@
-// Only explicitly attributed topics receive a byline. Keys match the saved checklist IDs.
+// Only attributed reports receive a byline. Keys match the saved checklist IDs.
 const credits = new Map([
   ['venture-sourcing',  ['황승태', '2026-12-14']],
   ['rate-env-response',['황승태', '2026-12-14']],
-  ['trading-funds',     ['이정규', '2026-12-14']],
-  ['ima-maturity',      ['황승태', '2026-12-14']],
-  ['capital-efficiency',['황승태', '2026-12-14']],
-  ['asset-concentration',['황승태', '2026-12-14']]
+  ['trading-funds',     ['이정규', '2026-12-14']]
 ]);
 
 export function riskByline(topic) {
