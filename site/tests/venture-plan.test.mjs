@@ -7,7 +7,7 @@ const D=JSON.parse(fs.readFileSync(new URL('../public/data.json',import.meta.url
 
 test('Risk topics retain the existing checkbox and the Q&A alongside the reports',()=>{
   const risk=renderDetail('pension-risk',D);
-  assert.equal(risk.match(/data-risk-row=/g).length,6);
+  assert.equal(risk.match(/data-risk-row=/g).length,7);
   const first=risk.split('data-risk-id="venture-sourcing"')[1].split('</article>')[0];
   for(const href of ['#venture-plan','#invest','?q=guide-sizing-growth#questions'])assert(first.includes(`href="${href}"`));
   assert(first.includes('data-check="venture-sourcing"'));

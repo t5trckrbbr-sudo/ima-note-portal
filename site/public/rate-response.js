@@ -375,6 +375,10 @@ function fundingAmount(eok) {
   return tril + '조 ' + (eok % 10000 ? fmt(eok % 10000,0) + '억 ' : '') + '원';
 }
 
+// The cash-buffer report uses the same measured values and illustrative balance as steps 07–08.
+export {dailyFunding, decemberFunding, currentBuffer, fundingAmount};
+const bufferReportLink = '<a class="btn" href="#cash-buffer">현금성자산 비중 이론 · 케이스 분석 보기 →</a>';
+
 function renderBufferSnapshot() {
   const {noteTril,demandPct,fxDepositEok,fxBondEok} = decemberFunding;
   const {bufferTotalPct,fxCapPct} = RATE_RESPONSE_DEFAULTS;
@@ -1719,6 +1723,7 @@ export function renderRateResponseReport(D) {
         <summary>수시물 10%와 원화 7%의 근거 · 법정 유동성 기준</summary>
         ${renderLiquidityBasis()}
       </details>
+      ${bufferReportLink}
       <h3 class="rr-sim-title">외화국채를 인정하면 원화를 얼마나 더 운용할 수 있을까?</h3>
       <p>STEP 06과 같이 수시물 비중 ${RATE_RESPONSE_DEFAULTS.baseDemandPct}%에서 시작합니다. 조달이자와 현금 보유액이 어떻게 달라지는지 비교합니다.</p>
       <div class="rr-sim-controls" aria-label="발행어음 조달·운용 시뮬레이션 입력">
@@ -1768,6 +1773,7 @@ export function renderRateResponseReport(D) {
         </div>
         <p><b>리스크관리 제안</b> 현업은 우대금리와 유동성 비용을 제하고도 이익이 남는 만기부터 전환을 검토합니다. 리스크관리 부서는 수시물 확대 여부와 별개로 인출 기록과 원화 확보 시간을 검증한 뒤 적격 외화국채를 최대 3%p까지 인정하는 방안을 검토합니다.</p>
       </details>
+      ${bufferReportLink}
     </section>
     <section class="panel rr-section" data-rr-panel="8" id="rr-sec-8">
       <div class="panel-head"><div><div class="eyebrow">STEP 09 · 전제와 원자료</div><h2>어떤 숫자를 실측했고, 어떤 숫자를 바꿔 볼 수 있나?</h2></div><span class="badge">09 / 09</span></div>

@@ -7,7 +7,12 @@ const book = JSON.parse(fs.readFileSync(new URL('../public/regulations.json', im
 
 test('the regulation library preserves dated parallel versions and title-only entries from the collection', () => {
   assert.equal(book.preparedOn, '2026-11-17');
-  assert.equal(book.articles.length, 1155);
+  assert.equal(book.articles.length, 1157);
+  const additions = book.articles.filter(a => a.source === 'regulation' && ['제5-23조의2','제7-16조'].includes(a.number));
+  assert.deepEqual(additions.map(a => a.number), ['제5-23조의2','제7-16조']);
+  assert.equal(book.articles.length - additions.length, 1155);
+  assert.match(additions[0].text,/당일 인출가능한 대출약정/);
+  assert.match(additions[1].text,/통화안정증권/);
   assert.equal(book.areas.length, 11);
   for (const source of book.sources) {
     assert.equal(book.articles.filter(article => article.source === source.id).length, source.count);

@@ -9,14 +9,14 @@ const list=renderDetail('pension-risk',data);
 const articles=[...list.matchAll(/<article data-risk-row="[^"]+" data-risk-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
 const bylines=html=>html.match(/<small class="risk-byline">[\s\S]*?<\/small>/g)||[];
 
-test('Only the three topics with a linked report display author and writing date',()=>{
-  assert.equal(articles.length,6);
+test('Only the three attributed reports display author and writing date',()=>{
+  assert.equal(articles.length,7);
   assert.equal(bylines(list).length,3);
   const noReport=['ima-maturity','capital-efficiency','asset-concentration'];
   assert.deepEqual(articles.filter(([,topic])=>noReport.includes(topic)).map(([,topic])=>topic),noReport);
   for(const [,topic,html] of articles){
     const entries=bylines(html);
-    if (noReport.includes(topic)) {
+    if (noReport.includes(topic) || topic==='cash-buffer-analysis') {
       assert.equal(entries.length,0,topic);
       assert.equal(riskByline(topic),'');
       assert.doesNotMatch(html,/작성자|작성일|이정규|황승태|2026\.12\.14/);
@@ -33,7 +33,7 @@ test('Only the three topics with a linked report display author and writing date
   assert.equal(riskByline('new-topic'),'');
 });
 
-test('All three linked reports repeat the corresponding checklist byline in the heading',()=>{
+test('All three attributed reports repeat the corresponding checklist byline in the heading',()=>{
   const reports=new Map([['venture-sourcing','venture-plan'],['rate-env-response','rate-response'],['trading-funds','trading-funds']]);
   for(const [topic,route] of reports){
     const row=articles.find(([,id])=>id===topic)[2];

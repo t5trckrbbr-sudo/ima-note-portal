@@ -20,10 +20,10 @@ const D = JSON.parse(fs.readFileSync(new URL('../public/data.json', import.meta.
 
 test('Risk Check (#pension-risk) merges funding competition & bear flattening into a single item routing to #rate-response', () => {
   const html = renderDetail('pension-risk', D);
-  assert(html.includes('전체 6'));
+  assert(html.includes('전체 7'));
   assert(html.includes('높음 3'));
   assert(html.includes('보통 2'));
-  assert(html.includes('0 / 6 점검'));
+  assert(html.includes('0 / 7 점검'));
   assert(html.includes('data-risk-id="rate-env-response"'));
   assert(html.includes('금리 환경에 따른 대응'));
   assert(html.includes('href="#rate-response"'));

@@ -9,6 +9,12 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 리스크점검 내 현금성자산 비중
+
+- [현금성자산 비중에 대한 이론적·케이스 분석](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#cash-buffer)은 `cash-buffer-analysis`로 점검 상태를 구분합니다. 작성 정보는 미지정입니다. `?view=cash-buffer#rate-response`는 기존 금리 보고서 STEP 07로 유지합니다.
+- 분기 수시물 비중은 `rateResponseEvidence.kisQuarterlyFunding`, 별도 자기자본은 `promNoteDart202609`, 일별 변동·외화 보유액과 25조 원 예시는 `rate-response.js`의 STEP 07·08과 공유합니다. 전체 수신 감소액에서 비예측 수시물 유출률을 추정하지 않습니다.
+- 6개 대안과 할인율은 검토용입니다. 당일 원화와 입금 전 외화는 구분합니다. 관련 원자료 링크와 적용 조건은 보고서 STEP 06에서 관리합니다. 변경 전 기준은 Sites 61 및 GitHub `73a1039c`입니다.
+
 ## 리스크점검 내 Trading성 펀드
 
 - [Trading성 펀드 투자 현황 및 관리 방안](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#trading-funds)은 2026.12.14 검토안이며, 리스크점검 안에서 엽니다. 3년, 60%, 벤치마크 하락과 사후 조치, 분기·연 손실한도는 제안된 기준입니다.
@@ -163,6 +169,8 @@
 | --- | --- |
 | 모험자본 조달 병목 | `#venture-plan` 및 `guide-sizing-growth` (`#questions`) |
 | 금리 환경에 따른 대응 | `#rate-response` (전용 스토리라인 보고서 · Q&A `guide-2027-funding-outlook-bear-flattening`은 검색·해설용 보존) |
+| 현금성자산 비중 | `#cash-buffer` 및 `guide-demand-note-cash-buffer` (`#questions`) |
+| Trading성 펀드 | `#trading-funds` |
 | IMA 만기 집중 | `guide-ima-maturity` (`#questions`) |
 | 자본효율과 수신 한도 | `guide-sizing-growth` (`#questions`) |
 | 부동산·단일 자산 집중 | `guide-real-estate-concentration` (`#questions`) |

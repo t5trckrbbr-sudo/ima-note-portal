@@ -1,6 +1,7 @@
 import {riskByline} from './risk-byline.js';
 import {renderImaOldNcr,bindImaOldNcr} from './ima-ncr.js';
 import {renderImaPayoffPanel,bindImaPayoffPanel} from './ima-payoff.js';
+import {renderCashBufferReport,bindCashBufferReport} from './cash-buffer.js';
 import {renderTradingFunds,bindTradingFunds} from './trading-funds.js';
 import {renderVenturePlan} from './venture-plan.js';
 import {renderRateResponseReport,bindRateResponseReport} from './rate-response.js';
@@ -18,6 +19,7 @@ const next=(id,text)=>`<a class="btn" href="#${id}" style="margin-top:20px">다�
 const riskData=[
 ['상','모험자본 조달 병목','2027년 3월 말 발행어음·IMA 합산 잔액이 계획보다 1조 원 낮으면 2분기 모험자본 의무액은 2,000억 원 줄어듭니다.','분기 말 합산 잔액과 다음 분기 모험자본 여유','원화 현금 보유 부담 완화와 분기 말 신규 수신 조정을 함께 협의','invest','guide-sizing-growth','venture-sourcing','#venture-plan'],
 ['상','금리 환경에 따른 대응','조달금리가 운용수익률보다 먼저 오르면 발행어음 마진이 좁아집니다. 운용자산 교체, 발행 속도 조절, 수시물 확대를 검토합니다.','단기금리와 실효조달금리 · 신규사 특판 · 수시물 비중과 원화 당일 지급 여력','시장성 채권 편입과 외형 조절은 기존 한도에서 관리하고, 수시물 확대 시 필요한 당일 유동성 기준을 점검','funding',null,'rate-env-response','#rate-response'],
+['검토안','현금성자산 비중에 대한 이론적·케이스 분석','뱅크런·지급준비제도 진화사, 현대 현금성 버퍼 산정 이론과 발행어음 수시물 완충자산 설계 대안을 비교합니다.','고객군별·시간대별(T+0 / T+1~2) 순유출 분포, 확정 일정 유출 비중, 적격 완충자산의 당일 원화 전환성','비예측 수시 유출 분포 검증 및 원화·국내 국공채(T+0 RP)·외화국채·고객군 차등 등 6개 대안 비교','rate-response','guide-demand-note-cash-buffer','cash-buffer-analysis','#cash-buffer'],
 ['검토안','Trading성 펀드 투자 현황 및 관리 방안','발행어음에 편입한 Income 펀드 7개의 투자 현황과 운용부서 전결로 편입한 자산의 관리 방안을 검토합니다.','펀드별 듀레이션과 유동성 등급 · 벤치마크와 기준가 변동','투자 승인 기준과 사후 점검 절차, 펀드별 손실한도 검토',null,null,'trading-funds','#trading-funds'],
 ['상','IMA 만기 집중','원문 초기 1~4호 2.60조 원이 2027.12~2028.04에 만기 도래합니다.','회차·월별 상환 예정액과 기초자산 회수 일정','만기별 현금흐름 대조와 차환 계획 점검','ima-maturity','guide-ima-maturity','ima-maturity'],
 ['중','자본효율과 수신 한도','발행어음 한도 소진과 IMA의 위험액 산정 특례를 함께 비교합니다.','자본 대비 어음 잔액·NCR·유동성 여력','투자자산 만기에 맞는 조달 수단 검토','pnl','guide-sizing-growth','capital-efficiency'],
@@ -31,6 +33,7 @@ export function renderDetail(id,D){
  if(id==='pension-risk')return risk(D);
  if(id==='rate-response')return renderRateResponseReport(D);
  if(id==='venture-plan')return renderVenturePlan(D);
+ if(id==='cash-buffer')return renderCashBufferReport(D);
  if(id==='trading-funds')return renderTradingFunds();
  if(id==='sources')return sources(D);
  return '';
@@ -161,13 +164,14 @@ function ledger(D,period){const l=D.kisVsMiraeComparison.nimLedgerSf321Eok[perio
 const riskReports={
  '#venture-plan': {label:'분기 말 수신 협의안 보기',tag:badge('현업 협의안','blue')},
  '#rate-response': {label:'금리 환경 대응 보고서 열기 →',tag:badge('스토리라인 보고서','green')},
+ '#cash-buffer': {label:'이론 · 케이스 분석 보고서 열기 →',tag:badge('이론·케이스 검토','blue')},
  '#trading-funds': {label:'Trading성 펀드 관리 방안 보기 →',tag:''}
 };
 const riskLabels={'상':'높음','중':'보통','검토안':'검토안'};
-function risk(D){return answer('수신 확대·운용수익·상환에 영향을 주는 주요 위험을 점검합니다.','모험자본, 금리 환경 대응, Trading성 펀드 관리 항목에서 관련 보고서를 열 수 있습니다. 점검 상태는 이 브라우저에 저장됩니다.')+
+function risk(D){return answer('수신 확대·운용수익·상환에 영향을 주는 주요 위험을 점검합니다.','모험자본, 금리 환경 대응, 현금성자산 비중, Trading성 펀드 관리 항목에서 관련 보고서를 열 수 있습니다. 점검 상태는 이 브라우저에 저장됩니다.')+
  panel('2027년 주요 리스크 체크리스트',`<div class="panel-head"><div class="chips" role="group" aria-label="위험도 필터"><button class="chip active" data-risk="all">전체 ${riskData.length}</button>${Object.entries(riskLabels).map(([value,label])=>`<button class="chip" data-risk="${value}">${label} ${riskData.filter(r=>r[0]===value).length}</button>`).join('')}</div><span id="risk-progress" class="badge">0 / ${riskData.length} 점검</span></div><div id="risk-list">${riskData.map((r)=>{const report=r[8];return `<article data-risk-row="${r[0]}" data-risk-id="${r[7]}" style="border-top:1px solid #e4eaf1;padding:21px 0"><div class="panel-head"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-check="${r[7]}" style="width:18px;height:18px;accent-color:#295dd8">${report?`<a href="${report}" style="color:inherit;text-decoration:none"><b>${r[1]}</b></a>`:`<b>${r[1]}</b>`}</label>${riskReports[report]?.tag||''}</div>${badge(riskLabels[r[0]],r[0]==='상'?'amber':r[0]==='중'?'blue':'green')}</div>${report ? riskByline(r[7]) : ''}<p>${r[2]}</p><div class="grid2"><div><small class="muted">모니터링</small><p>${r[3]}</p></div><div><small class="muted">확인할 행동</small><p>${r[4]}</p></div></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;margin-top:10px">${report?`<a class="btn primary" href="${report}" style="font-size:.875rem">${riskReports[report].label}</a>`:''}
 ${r[5]?`<a href="#${r[5]}" style="color:var(--teal);font-weight:600">관련 데이터 확인 →</a>`:''}
-${r[6]?`<a href="?q=${r[6]}#questions" data-qa-jump="${r[6]}" style="color:#295dd8;font-weight:600">관련 Q&A 해설 →</a>`:''}</div></article>`;}).join('')}</div><button class="btn" id="reset-checks">점검 초기화</button>`,'저장소 Module G-2의 위험도와 관리 가정 · Trading성 펀드는 리스크관리부 검토안입니다. 회차 집중 기준·수시물 버퍼 비중 등은 사내 관리 기준이며 일률적인 법정 한도가 아닙니다.')+
+${r[6]?`<a href="?q=${r[6]}#questions" data-qa-jump="${r[6]}" style="color:#295dd8;font-weight:600">관련 Q&A 해설 →</a>`:''}</div></article>`;}).join('')}</div><button class="btn" id="reset-checks">점검 초기화</button>`,'저장소 Module G-2의 위험도와 관리 가정 · 현금성자산 비중과 Trading성 펀드는 검토안입니다. 회차 집중 기준·수시물 버퍼 비중 등은 사내 관리 기준이며 일률적인 법정 한도가 아닙니다.')+
  next('sources','숫자와 규정의 근거는?');}
 function sources(D){return answer('숫자의 출처, 기준일, 해석 범위를 함께 확인하세요.','이 사이트는 ima-note-portal의 제공 데이터를 재구성했습니다. 저장소가 “검증”으로 명명한 자료이며, 사이트 제작 과정에서 모든 공시 원장을 독립적으로 재검증한 것은 아닙니다.')+
  panel('이 대시보드의 데이터 기준',`<div class="grid3">${metric('재무·발행어음·IMA','2026.3Q','OpenDART 9대 종투사 분기보고서 확정')}${metric('세부원장·자금순환','2026.2Q','FISIS 202606 · 한은 ECOS 281Y002 병기')}${metric('국고채 최종호가',D.meta.treasuryAsOf,`한국은행 ECOS 817Y002 · 2027년 수신 ${f(D.globalKpis.promNoteIma27EstTril,0)}조 전망`)}</div><div class="chips"><a class="btn" href="./source-guide.md" download>원문 기획서 내려받기 ↓</a><a class="btn" href="./data.json" download="ima-note-data.json">전체 데이터 내려받기 ↓</a><a class="btn" href="${REPO}/blob/32a997602ee354aaea36e64d0346449435340d21/SITE_BUILD_GUIDE.md" target="_blank" rel="noopener">마스터 기획서 ↗</a><a class="btn" href="${REPO}" target="_blank" rel="noopener">GitHub 저장소 ↗</a></div>`,'OpenDART 2026.3Q 확정 분기보고서(117개 원문 SHA-256 검증)와 FISIS 202606·ECOS·KOFIA 원장을 출처 경계별로 구분 표시합니다.')+
@@ -193,6 +197,7 @@ export function bindDetail(id,D,onNavigate=tab=>{location.hash=tab;}){
  if(id==='ib-funding')bindIbSynchronizedExplorer(D,onNavigate);
  if(id==='kis-mirae')document.querySelectorAll('[data-ledger]').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('[data-ledger]').forEach(x=>x.classList.toggle('active',x===el));document.getElementById('ledger-detail').innerHTML=ledger(D,el.dataset.ledger);}));
  if(id==='rate-response')return bindRateResponseReport(D);
+ if(id==='cash-buffer')return bindCashBufferReport(D);
  if(id==='trading-funds')return bindTradingFunds();
  if(id==='pension-risk'){
  const fiveRiskOrder=['venture-sourcing','funding-competition','ima-maturity','capital-efficiency','asset-concentration'];

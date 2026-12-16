@@ -15,7 +15,7 @@ test('Trading funds are one review topic in the existing risk list and share its
   assert.match(app,/isReport\?'pension-risk':id/);
   assert.match(app,/트레이딩성 펀드.+id:'trading-funds'/);
   assert.equal(list.match(/data-check="trading-funds"/g).length,1);
-  assert.match(list,/전체 6.+높음 3.+보통 2.+검토안 1/);
+  assert.match(list,/전체 7.+높음 3.+보통 2.+검토안 2/);
   const entry=list.split('data-risk-id="trading-funds"')[1].split('</article>')[0];
   assert.match(entry,/href="#trading-funds"/);
   assert.doesNotMatch(entry,/null|undefined|#questions|#rate-response/);
@@ -31,7 +31,7 @@ test('Saved checklist keys retain their meaning when a new topic is inserted',()
   globalThis.localStorage={getItem:()=>state,setItem:(_,v)=>{state=v;}};
   try {
     bindDetail('pension-risk',{});
-    assert.equal(progress.textContent,'3 / 6 점검');
+    assert.equal(progress.textContent,'3 / 7 점검');
     assert.deepEqual(checks.filter(c=>c.checked).map(c=>c.dataset.check),['rate-env-response','ima-maturity','asset-concentration']);
     assert.equal(JSON.parse(state).checked['trading-funds'],false);
     state='[false,true,false,true,false,true]';
