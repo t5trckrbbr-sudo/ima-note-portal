@@ -14,14 +14,18 @@ const title='현금성자산 비중에 대한 이론적·케이스 분석';
 const text=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 const has=(source,items)=>items.forEach(item=>assert.ok(source.includes(item),item));
 
-test('Cash buffer is a separate unsigned review inside the original checklist, preserving all previous IDs',()=>{
+test('Cash buffer has matching author and date on the report and checklist, preserving all previous IDs',()=>{
   const ids=[...list.matchAll(/data-risk-id="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(ids,['venture-sourcing','rate-env-response','cash-buffer-analysis','trading-funds','ima-maturity','capital-efficiency','asset-concentration']);
   has(list,['전체 7','높음 3','보통 2','검토안 2','href="#venture-plan"','href="#rate-response"','href="#trading-funds"']);
   const row=list.split('data-risk-id="cash-buffer-analysis"')[1].split('</article>')[0];
   has(row,[title,'href="#cash-buffer"','이론·케이스 검토','이론 · 케이스 분석 보고서 열기 →','data-check="cash-buffer-analysis"','href="#rate-response"','?q=guide-demand-note-cash-buffer#questions']);
-  assert.equal(riskByline('cash-buffer-analysis'),'');
-  assert.doesNotMatch(row+html,/risk-byline|작성자|작성일|황승태|이정규/);
+  const credit=riskByline('cash-buffer-analysis');
+  has(credit,['작성자 <b>황승태</b>','작성일 <time datetime="2026-12-16">2026.12.16</time>']);
+  for(const part of [row,html]) {
+    assert.equal(part.split(credit).length,2);
+    assert.doesNotMatch(part,/이정규/);
+  }
 });
 
 test('Search and report map keep the parent nav and the existing STEP 07 deep link distinct',()=>{

@@ -9,32 +9,33 @@ const list=renderDetail('pension-risk',data);
 const articles=[...list.matchAll(/<article data-risk-row="[^"]+" data-risk-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
 const bylines=html=>html.match(/<small class="risk-byline">[\s\S]*?<\/small>/g)||[];
 
-test('Only the three attributed reports display author and writing date',()=>{
+test('Only the four attributed reports display author and writing date',()=>{
   assert.equal(articles.length,7);
-  assert.equal(bylines(list).length,3);
+  assert.equal(bylines(list).length,4);
   const noReport=['ima-maturity','capital-efficiency','asset-concentration'];
   assert.deepEqual(articles.filter(([,topic])=>noReport.includes(topic)).map(([,topic])=>topic),noReport);
   for(const [,topic,html] of articles){
     const entries=bylines(html);
-    if (noReport.includes(topic) || topic==='cash-buffer-analysis') {
+    if (noReport.includes(topic)) {
       assert.equal(entries.length,0,topic);
       assert.equal(riskByline(topic),'');
-      assert.doesNotMatch(html,/작성자|작성일|이정규|황승태|2026\.12\.14/);
+      assert.doesNotMatch(html,/작성자|작성일|이정규|황승태|2026\.12\.(14|16)/);
       assert.ok(html.includes(`data-check="${topic}"`));
       assert.match(html,/관련 데이터 확인/);
       continue;
     }
     assert.equal(entries.length,1,topic);
     assert.ok(entries[0].includes(`작성자 <b>${topic==='trading-funds'?'이정규':'황승태'}</b>`),topic);
-    assert.ok(entries[0].includes('작성일 <time datetime="2026-12-14">2026.12.14</time>'));
+    const date=topic==='cash-buffer-analysis'?'2026-12-16':'2026-12-14';
+    assert.ok(entries[0].includes(`작성일 <time datetime="${date}">${date.replaceAll('-', '.')}</time>`),topic);
     assert.ok(html.indexOf('</label>') < html.indexOf(entries[0]));
     assert.ok(html.indexOf(entries[0]) < html.indexOf('<p>'));
   }
   assert.equal(riskByline('new-topic'),'');
 });
 
-test('All three attributed reports repeat the corresponding checklist byline in the heading',()=>{
-  const reports=new Map([['venture-sourcing','venture-plan'],['rate-env-response','rate-response'],['trading-funds','trading-funds']]);
+test('Each attributed report repeats the corresponding checklist byline in the heading',()=>{
+  const reports=new Map([['venture-sourcing','venture-plan'],['rate-env-response','rate-response'],['cash-buffer-analysis','cash-buffer'],['trading-funds','trading-funds']]);
   for(const [topic,route] of reports){
     const row=articles.find(([,id])=>id===topic)[2];
     const report=renderDetail(route,data);

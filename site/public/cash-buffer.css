@@ -22,7 +22,10 @@
 .cb-report svg {font:inherit;fill:var(--cb-ink)}
 .cb-overview {background:white;border-radius:.8rem;overflow:hidden;border:1px solid var(--cb-line)}
 .cb-mast {padding:clamp(1.25rem,3vw,2rem);background:#0f2b47;color:#fff}
-.cb-mast span {color:#a7d6fa;font-size:.9rem;font-weight:650}
+.cb-mast > span {color:#a7d6fa;font-size:.9rem;font-weight:650}
+.cb-report .cb-mast .risk-byline {margin:.5rem 0 .75rem;color:#c1d6e9}
+.cb-mast .risk-byline :is(b,time) {color:#fff}
+.cb-mast .risk-byline span + span {border-color:#58748f}
 .cb-mast h1 {font-size:clamp(1.38rem,2.45vw,1.88rem);margin:.5rem 0;line-height:1.4;letter-spacing:-.04em;color:white}
 .cb-mast p {font-size:1rem;color:#dfedf9}
 .cb-flow {padding:1rem;margin:0}

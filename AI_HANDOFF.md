@@ -11,7 +11,7 @@
 
 ## 리스크점검 내 현금성자산 비중
 
-- [현금성자산 비중에 대한 이론적·케이스 분석](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#cash-buffer)은 `cash-buffer-analysis`로 점검 상태를 구분합니다. 작성 정보는 미지정입니다. `?view=cash-buffer#rate-response`는 기존 금리 보고서 STEP 07로 유지합니다.
+- [현금성자산 비중에 대한 이론적·케이스 분석](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#cash-buffer)은 `cash-buffer-analysis`로 점검 상태를 구분합니다. 작성자는 황승태, 작성일은 2026.12.16입니다. `?view=cash-buffer#rate-response`는 기존 금리 보고서 STEP 07로 유지합니다.
 - 분기 수시물 비중은 `rateResponseEvidence.kisQuarterlyFunding`, 별도 자기자본은 `promNoteDart202609`, 일별 변동·외화 보유액과 25조 원 예시는 `rate-response.js`의 STEP 07·08과 공유합니다. 전체 수신 감소액에서 비예측 수시물 유출률을 추정하지 않습니다.
 - 6개 대안과 할인율은 검토용입니다. 당일 원화와 입금 전 외화는 구분합니다. 관련 원자료 링크와 적용 조건은 보고서 STEP 06에서 관리합니다. 변경 전 기준은 Sites 61 및 GitHub `73a1039c`입니다.
 

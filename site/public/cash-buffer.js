@@ -1,4 +1,5 @@
 import {reportNavigation, bindReportNavigation} from './report-navigation.js';
+import {riskByline} from './risk-byline.js';
 import {RATE_RESPONSE_DEFAULTS, dailyFunding, decemberFunding, currentBuffer, fundingAmount} from './rate-response.js';
 
 const steps = [
@@ -26,6 +27,7 @@ function overview() {
     <div class="cb-mast">
       <span>한국투자증권 · 발행어음 수시물 유동성 검토</span>
       <h1>현금성자산 비중에 대한 이론적·케이스 분석</h1>
+      ${riskByline('cash-buffer-analysis')}
       <p>수시물의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 확보해도 고객이 인출하는 시각에 원화가 부족할 수 있습니다.</p>
     </div>
     <figure class="cb-flow">
