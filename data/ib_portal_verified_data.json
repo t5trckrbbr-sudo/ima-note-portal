@@ -2,6 +2,8 @@
   "meta": {
     "title": "초대형 IB 발행어음 · IMA 및 9대 증권사 조달전략 검증 데이터셋",
     "sourceBasis": "OPENDART_2026Q3_FSS_FISIS_202606_BOK_ECOS_KTB_20261211_KOFIA_MTM_20261113",
+    "fisisCheckedOn": "2026-12-16",
+    "fisisNotice": "https://fisis.fss.or.kr/page/notice-detail.jsp?seq=20140089",
     "fisisBaseMonth": "202606",
     "kofiaLatestDate": "2026-11-13",
     "unitNote": "조달·자본 잔액은 조 원(tril), 이자손익·기회비용은 억 원(eok), 비율·금리는 %(pct)",
@@ -9,7 +11,7 @@
     "treasuryAsOf": "2026-12-11",
     "householdCreditQuarter": "2026Q3",
     "financialAccountsQuarter": "2026Q2",
-    "checkedOn": "2026-12-14"
+    "checkedOn": "2026-12-16"
   },
   "globalKpis": {
     "promNoteIma26Q2ExactTril": 58.54,
@@ -2014,6 +2016,40 @@
       ],
       "url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11066953&menuNo=201264"
     },
+    "bankDisclosure202609": [
+      {
+        "name": "국민은행",
+        "kfbCode": 115,
+        "juneEok": 3850605,
+        "septemberEok": 3908990,
+        "junePdfPage": 64,
+        "septemberPdfPage": 44
+      },
+      {
+        "name": "신한은행",
+        "kfbCode": 117,
+        "juneEok": 3403398,
+        "septemberEok": 3452494,
+        "junePdfPage": 70,
+        "septemberPdfPage": 39
+      },
+      {
+        "name": "하나은행",
+        "kfbCode": 114,
+        "juneEok": 3262937,
+        "septemberEok": 3320926,
+        "junePdfPage": 69,
+        "septemberPdfPage": 47
+      },
+      {
+        "name": "우리은행",
+        "kfbCode": 112,
+        "juneEok": 3085208,
+        "septemberEok": 3131990,
+        "junePdfPage": 63,
+        "septemberPdfPage": 44
+      }
+    ],
     "majorBankLoans": {
       "source": "금융감독원 FISIS SA047 여신종별 원화대출금",
       "unit": "원",
@@ -4844,6 +4880,18 @@
       "consolNcrPct": 3974.1,
       "intExp26H1FisisEok": 2904,
       "effRate26H1FisisPct": 2.66,
+      "customerDepositsKrw": 17022918634087,
+      "profit9MKrw": {
+        "openingEquity": 11162255640302,
+        "operatingIncome": 1988732945271,
+        "netIncome": 1477482933722,
+        "administration": 1186749031548,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 21690420,
+        "rpAvgMil": 21186055
+      },
       "standaloneAssetsKrw": 124488810401849,
       "standaloneEquityKrw": 13552201403982,
       "consolNetCapitalMil": 13413464,
@@ -4885,6 +4933,17 @@
       "consolNcrPct": 3108.1,
       "intExp26H1FisisEok": 2461,
       "effRate26H1FisisPct": 4.53,
+      "customerDepositsKrw": 14385219584297,
+      "profit9MKrw": {
+        "openingEquity": 6692754353611,
+        "operatingIncome": 1405879910957,
+        "netIncome": 706071353018,
+        "administration": 1011100735384,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "rpAvgMil": 9129280
+      },
       "standaloneAssetsKrw": 85011907195781,
       "standaloneEquityKrw": 8864284187829,
       "consolNetCapitalMil": 7438350,
@@ -4926,6 +4985,19 @@
       "consolNcrPct": 3661.5,
       "intExp26H1FisisEok": 1366,
       "effRate26H1FisisPct": 2.75,
+      "customerDepositsKrw": 20367286000000,
+      "profit9MKrw": {
+        "openingEquity": 10413911000000,
+        "operatingIncome": 1436980000000,
+        "netIncome": 955014000000,
+        "administration": 533343000000,
+        "separatePersonnel": 1057014000000
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 10274340,
+        "rpAvgMil": 26224919
+      },
+      "regLeveragePct": 773.7,
       "standaloneAssetsKrw": 121243431000000,
       "standaloneEquityKrw": 10586355000000,
       "consolNetCapitalMil": 13120482,
@@ -4967,6 +5039,26 @@
       "consolNcrPct": 3060.0,
       "intExp26H1FisisEok": 1105,
       "effRate26H1FisisPct": 2.61,
+      "customerDepositsKrw": 14865815000000,
+      "profit9MKrw": {
+        "openingEquity": 8612873000000,
+        "operatingIncome": 1665169000000,
+        "netIncome": 1185204000000,
+        "administration": 1238038000000,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 8651700,
+        "rpAvgMil": 13232400,
+        "publishedRatesPct": {
+          "promNote": 3.15,
+          "rp": 2.6,
+          "bonds": 3.78,
+          "loans": 3.43,
+          "call": 3.16,
+          "deposits": 0.4
+        }
+      },
       "standaloneAssetsKrw": 90618048000000,
       "standaloneEquityKrw": 10098479000000,
       "consolNetCapitalMil": 9697191,
@@ -5008,6 +5100,27 @@
       "consolNcrPct": 2267.5,
       "intExp26H1FisisEok": 150,
       "effRate26H1FisisPct": 3.29,
+      "customerDepositsKrw": 22887088345603,
+      "profit9MKrw": {
+        "openingEquity": 6082191664160,
+        "operatingIncome": 1679390552330,
+        "netIncome": 1336410955539,
+        "administration": 749082240677,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 1442748,
+        "rpAvgMil": 15571642,
+        "publishedRatesPct": {
+          "promNote": 3.11,
+          "rp": 2.73,
+          "bonds": 3.66,
+          "loans": 3.14,
+          "call": 2.71,
+          "deposits": 0.55
+        }
+      },
+      "liquidity3MPct": 116.0,
       "standaloneAssetsKrw": 84211489782719,
       "standaloneEquityKrw": 7620112783180,
       "consolNetCapitalMil": 5953929,
@@ -5049,6 +5162,18 @@
       "consolNcrPct": 1745.3,
       "intExp26H1FisisEok": 94,
       "effRate26H1FisisPct": 3.42,
+      "customerDepositsKrw": 4499370698553,
+      "profit9MKrw": {
+        "openingEquity": 6101443061276,
+        "operatingIncome": 465379017557,
+        "netIncome": 316342341242,
+        "administration": 262458458290,
+        "separatePersonnel": 315727064163
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 856151,
+        "rpAvgMil": 13489229
+      },
       "standaloneAssetsKrw": 69418546358809,
       "standaloneEquityKrw": 7112387489467,
       "consolNetCapitalMil": 5860263,
@@ -5090,6 +5215,26 @@
       "consolNcrPct": 2189.2,
       "intExp26H1FisisEok": 11,
       "effRate26H1FisisPct": 3.14,
+      "customerDepositsKrw": 7237997000000,
+      "profit9MKrw": {
+        "openingEquity": 5682362000000,
+        "operatingIncome": 850373000000,
+        "netIncome": 610756000000,
+        "administration": 772268000000,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 189190,
+        "rpAvgMil": 12867439,
+        "publishedRatesPct": {
+          "promNote": 3.7,
+          "rp": 2.4,
+          "bonds": 3.8,
+          "loans": 3.3,
+          "call": 2.9,
+          "deposits": 0.9
+        }
+      },
       "standaloneAssetsKrw": 56320586000000,
       "standaloneEquityKrw": 5927317000000,
       "consolNetCapitalMil": 5502862,
@@ -5131,6 +5276,27 @@
       "consolNcrPct": 2598.7,
       "intExp26H1FisisEok": null,
       "effRate26H1FisisPct": null,
+      "customerDepositsKrw": 19730061750402,
+      "profit9MKrw": {
+        "openingEquity": 7644514334642,
+        "operatingIncome": 1619991550137,
+        "netIncome": 1202232917056,
+        "administration": 446326258068,
+        "separatePersonnel": 521076086255
+      },
+      "fundingInQ3Report": {
+        "promNoteAvgMil": 7635,
+        "rpAvgMil": 17138348,
+        "publishedRatesPct": {
+          "promNote": 3.5,
+          "rp": 2.3,
+          "bonds": 3.3,
+          "loans": 3.1,
+          "call": 2.7,
+          "deposits": 0.9
+        }
+      },
+      "regLeveragePct": 631.21,
       "standaloneAssetsKrw": 77255835197712,
       "standaloneEquityKrw": 8467539386644,
       "consolNetCapitalMil": 7156441,
@@ -5172,6 +5338,25 @@
       "consolNcrPct": 1604.8,
       "intExp26H1FisisEok": null,
       "effRate26H1FisisPct": null,
+      "customerDepositsKrw": 9769899873529,
+      "profit9MKrw": {
+        "openingEquity": 7535276527786,
+        "operatingIncome": 862380816928,
+        "netIncome": 694548158125,
+        "administration": 846298763217,
+        "separatePersonnel": 0
+      },
+      "fundingInQ3Report": {
+        "rpAvgMil": 19385211,
+        "publishedRatesPct": {
+          "rp": 2.57,
+          "bonds": 3.82,
+          "loans": 3.96,
+          "call": 2.64,
+          "deposits": 0.77
+        }
+      },
+      "regLeveragePct": 848.4,
       "standaloneAssetsKrw": 80969187073796,
       "standaloneEquityKrw": 8466439196197,
       "consolNetCapitalMil": 6503738,

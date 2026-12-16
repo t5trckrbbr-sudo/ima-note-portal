@@ -156,10 +156,10 @@ function renderFundingChainRows(D) {
     const deltaModel = oppRow?.delta ?? deltaActual;
     const capPct = item.capRatio26Q3Pct ?? (fisisNote ? fisisNote.capRatioPct : 0);
     const effNote = fRow?.effRates26H1?.promNote;
-    const p = item.profitability || {};
+    const latest = D.promNoteDart202609.find(r=>r.key===item.key);
     const q3CfsLabel = item.q3_26CfsCtrlNetIncEok != null
       ? `${fmt(item.q3_26CfsCtrlNetIncEok, 0)}억<br><small class="muted">9M ${fmt(item.m9_26CfsCtrlNetIncEok, 0)}억</small>`
-      : (p.h126AnnRoePct ? `${fmt(p.h126AnnRoePct, 1)}%` : '—');
+      : '—';
 
     const detailRow = isOpen ? `<tr class="drill-detail-row">
       <td colspan="7">
@@ -174,8 +174,10 @@ function renderFundingChainRows(D) {
             ${item.key === 'samsung' ? renderSamsungMediaFacts(D) : ''}
           </div>
           <div class="drill-col">
-            <div class="drill-step-tag">02 · 9월 말 조달 구조와 상반기 대체 조달원가</div>
+            <div class="drill-step-tag">02 · 9월 말 조달 잔액과 상반기 실효금리</div>
             <p class="drill-prose">${item.capRatioWhy}</p>
+            <div class="drill-kv"><span>9월 말 RP 매도 / 예수부채</span><b>${fmt(latest.rpSoldTril)}조 / ${fmt(firmQuarterMetrics(latest).depositsTril)}조</b></div>
+            <p class="drill-subnote">FISIS · 6월 말 차입 구성과 상반기 실효금리</p>
             ${miniMixBar(fRow)}
             <div class="drill-rate-pills">
               ${rateLabels.map(([rk, rlabel]) => {
@@ -183,14 +185,14 @@ function renderFundingChainRows(D) {
                 return `<span class="rate-pill ${rk === 'promNote' ? 'highlight' : ''}">${rlabel} <b>${rv === null || rv === undefined ? '미발행(26.2Q)' : fmt(rv) + '%'}</b></span>`;
               }).join('')}
             </div>
-            <p class="drill-subnote">${item.altFundingNote}</p>
+            <p class="drill-subnote">2026년 상반기 · ${item.altFundingNote}</p>
           </div>
           <div class="drill-col">
-            <div class="drill-step-tag">03 · 전사 운용·영업 수익성 대조 (OpenDART '26.3Q · FISIS)</div>
+            <div class="drill-step-tag">03 · 전사 수익성 (OpenDART 2026.3Q)</div>
             <div class="drill-kv"><span>선순위 신용등급 · 연결 NCR</span><b>${item.creditRating} · NCR ${item.consolNcr26Q3Pct ? fmt(item.consolNcr26Q3Pct, 1) + '%' : '—'}</b></div>
             <div class="drill-kv"><span>'26.3Q 별도 영업익 / 순이익</span><b>${item.q3_26OpIncEok != null ? fmt(item.q3_26OpIncEok, 0) + '억 / ' + fmt(item.q3_26NetIncEok, 0) + '억' : '—'}</b></div>
             <div class="drill-kv"><span>'26.3Q 연결 지배 (9M 누적)</span><b>${item.q3_26CfsCtrlNetIncEok != null ? fmt(item.q3_26CfsCtrlNetIncEok, 0) + '억 (' + fmt(item.m9_26CfsCtrlNetIncEok, 0) + '억)' : '—'}</b></div>
-            <p class="drill-prose">${p.takeaway}</p>
+            <p class="drill-prose">${profitSummary(latest)}</p>
             <div class="drill-actions">
               <button type="button" class="btn primary" data-jump-ib="${item.key}">9사 조달·수익성 동기화 비교 →</button>
               <button type="button" class="btn" data-jump-invest="${item.key}">이 회사 모험자본 비용 시뮬레이션 →</button>
@@ -421,7 +423,16 @@ export function bindMoneyMoveSafetyPanel(D, onNavigate) {
    3. #ib-funding — 9대 증권사 상호 연동 엔티티 렌즈 (방안 B: 조달믹스 + 실효금리 + 수익성)
    ========================================================================== */
 export function firmQuarterMetrics(r) {
+  const p = r.profit9MKrw;
+  // 일부 회사는 인건비를 관리비와 별도 계정으로 공시한다.
+  const expenses = p.administration + p.separatePersonnel;
+  const netOperating = p.operatingIncome + expenses;
+  const averageEquity = (p.openingEquity + r.standaloneEquityKrw) / 2;
   return {
+    depositsTril:r.customerDepositsKrw / 1e12,
+    netOperating9MEok:netOperating / 1e8,
+    costRatio9MPct:expenses / netOperating * 100,
+    roe9MAnnualPct:p.netIncome / averageEquity * (12 / 9) * 100,
     leverage:r.standaloneAssetsKrw / r.standaloneEquityKrw,
     coverage:r.consolNetCapitalMil / r.consolRiskMil * 100,
     interestEok:(r.interestQ3Krw.income-r.interestQ3Krw.expense)/1e8,
@@ -429,32 +440,76 @@ export function firmQuarterMetrics(r) {
   };
 }
 
+function profitSummary(r) {
+  const q = firmQuarterMetrics(r);
+  return `1~9월 별도 순이익 ${fmt(r.netInc9MEok,1)}억 원 · 연환산 ROE ${fmt(q.roe9MAnnualPct,1)}% · 판관비율 ${fmt(q.costRatio9MPct,1)}%`;
+}
+
+const reportRate = value => value == null ? '—' : fmt(value)+'%';
+const avgTril = mil => mil == null ? '—' : fmt(mil/1e6,3)+'조';
+const filingLink = r => `<a target="_blank" rel="noopener noreferrer" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${r.rceptNo}">${r.firm} ↗</a>`;
+
+function renderFundingDisclosures(firms) {
+  return `<details class="rr-disclosure" id="ib-q3-funding">
+    <summary>3분기 보고서 · 발행어음·RP 평잔과 이자율, 규제 레버리지 보기</summary>
+    <div class="table-wrap"><table class="data-table">
+      <caption>2026년 3분기 보고서의 자금조달 실적 · 회사별 공시 기준</caption>
+      <thead><tr><th scope="col">분기보고서</th><th scope="col">발행어음 평잔</th><th scope="col">어음 이자율</th>
+        <th scope="col">RP 매도 평잔</th><th scope="col">RP 이자율</th><th scope="col">9월 말 규제 레버리지</th></tr></thead>
+      <tbody>${firms.map(r=>{
+        const {promNoteAvgMil,rpAvgMil,publishedRatesPct:rates}=r.fundingInQ3Report;
+        return `<tr><th scope="row">${filingLink(r)}</th>
+          <td>${avgTril(promNoteAvgMil)}</td><td>${reportRate(rates?.promNote)}</td>
+          <td>${avgTril(rpAvgMil)}</td><td>${reportRate(rates?.rp)}</td>
+          <td>${reportRate(r.regLeveragePct)}</td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+    <p class="source">평잔은 각 사가 공시한 평균잔액입니다. 규제 레버리지는 9월 말 기준입니다. 평균 산정 방식과 이자율 기준이 회사마다 달라 아래 FISIS 실효금리와 직접 비교하기 어렵습니다. ‘—’는 해당 표에 별도 수치가 없거나 검증을 보류한 항목입니다. NH투자증권의 규제 레버리지는 공시 비율과 같은 표의 자산·자본으로 계산한 값이 달라 제외했습니다.</p>
+  </details>`;
+}
+
+function renderReportedRates(r) {
+  const {promNoteAvgMil,rpAvgMil,publishedRatesPct:rates}=r.fundingInQ3Report;
+  const categories=[['promNote','발행어음'],['rp','RP 매도'],['bonds','사채'],['loans','차입금'],['call','콜머니'],['deposits','예수금']];
+  return `<details class="rr-disclosure">
+    <summary>${r.firm} 3분기 보고서 · 자금조달 실적 보기</summary>
+    <p>발행어음 평잔 ${avgTril(promNoteAvgMil)} · RP 매도 평잔 ${avgTril(rpAvgMil)}</p>
+    ${rates ? `<div class="drill-rate-pills">${categories.map(([key,label])=>
+      `<span class="rate-pill">${label} <b>${reportRate(rates[key])}</b></span>`).join('')}</div>` :
+      '<p>자금조달 실적 표에 이자율이 따로 기재되지 않았습니다.</p>'}
+    <p class="source">${filingLink(r)} · ${rates ? '회사 공시 이자율은 위의 상반기 실효금리와 산정 기준이 다릅니다.' : '분기보고서에 기재된 평균잔액 기준입니다.'}</p>
+  </details>`;
+}
+
 function renderIbQuarter(D, active) {
+  const deposits = D.promNoteDart202609.reduce((sum,r)=>sum+r.customerDepositsKrw,0) / 1e12;
   return `<section class="panel" id="ib-quarter">
     <div class="panel-head">
-      <div><h2>9사 발행어음·RP 잔액과 이자손익</h2>
-        <p>잔액은 9월 말, 이자손익은 7~9월 전사 기준입니다. 증권사를 선택하면 아래 조달 내역도 함께 바뀝니다.</p></div>
+      <div><h2>9사 발행어음·RP·예수부채와 전사 손익</h2>
+        <p>잔액은 9월 말, 이자손익과 순이익은 7~9월 한 분기 기준입니다. 증권사를 선택하면 아래 조달 내역도 함께 바뀝니다.</p></div>
       <span class="badge blue">OpenDART · 2026.3Q</span>
     </div>
     <div class="table-wrap"><table class="data-table">
       <caption>별도 잔액 및 손익 · 마지막 열은 연결 기준</caption>
-      <thead><tr><th scope="col">증권사</th><th scope="col">발행어음</th><th scope="col">RP 매도</th><th scope="col">이자손익</th><th scope="col">순이익</th><th scope="col">영업용순자본 / 총위험액</th></tr></thead>
+      <thead><tr><th scope="col">증권사</th><th scope="col">발행어음</th><th scope="col">RP 매도</th><th scope="col">예수부채</th><th scope="col">이자손익</th><th scope="col">순이익</th><th scope="col">영업용순자본 / 총위험액</th></tr></thead>
       <tbody>${D.promNoteDart202609.map(r=>{
         const q=firmQuarterMetrics(r);
         return `<tr data-sync-row="${r.key}" class="${r.key===active?'selected':''}">
           <th scope="row"><button type="button" data-sync-firm="${r.key}">${r.firm}</button></th>
-          <td>${fmt(r.promNoteTril)}조</td><td>${fmt(r.rpSoldTril)}조</td>
+          <td>${fmt(r.promNoteTril)}조</td><td>${fmt(r.rpSoldTril)}조</td><td>${fmt(q.depositsTril)}조</td>
           <td>${fmt(q.interestEok,1)}억</td><td>${fmt(r.netInc3QEok,1)}억</td><td>${fmt(q.coverage,1)}%</td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>
+    <p class="source">9월 말 별도 예수부채 합계는 <b>${fmt(deposits)}조 원</b>입니다. 6월 말 FISIS 고객예수금과 계정 범위가 달라 두 금액으로 증감을 계산하지 않습니다.</p>
+    ${renderFundingDisclosures(D.promNoteDart202609)}
     <details class="rr-disclosure"><summary>이자손익 계산과 9사 분기보고서 보기</summary>
       <p>별도 손익계산서의 이자수익에서 이자비용을 뺐습니다. 여기에는 발행어음 외에 다른 사업의 손익도 포함됩니다. 영업용순자본을 총위험액으로 나눈 값은 공시 순자본비율(NCR)과 산식이 다릅니다.</p>
       <div class="table-wrap"><table class="data-table"><caption>전사 이자손익 · 억 원</caption>
         <thead><tr><th scope="col">분기보고서</th><th scope="col">3분기 이자수익</th><th scope="col">3분기 이자비용</th><th scope="col">3분기 이자손익</th><th scope="col">1~9월 이자손익</th></tr></thead>
         <tbody>${D.promNoteDart202609.map(r=>{
           const q=firmQuarterMetrics(r);
-          return `<tr><th scope="row"><a target="_blank" rel="noopener noreferrer" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${r.rceptNo}">${r.firm} ↗</a></th>
+          return `<tr><th scope="row">${filingLink(r)}</th>
             <td>${fmt(r.interestQ3Krw.income/1e8,1)}</td><td>${fmt(r.interestQ3Krw.expense/1e8,1)}</td><td>${fmt(q.interestEok,1)}</td><td>${fmt(q.interest9MEok,1)}</td></tr>`;
         }).join('')}</tbody>
       </table></div>
@@ -472,7 +527,7 @@ export function renderIbSynchronizedExplorer(D) {
       <div>
         <div class="eyebrow">SYNCHRONIZED ENTITY LENS · 9대 종투사 전사 조달 포트폴리오</div>
         <h2>6월 말 차입부채 472.75조 원 · 수단별 구성과 상반기 실효금리</h2>
-        <p>수단별 이자비용과 잔액을 함께 확인한 FISIS 자료는 6월까지입니다.</p>
+        <p>${D.meta.fisisCheckedOn} 조회 기준으로 세부 조달 통계는 6월까지 확인했습니다. <a href="${D.meta.fisisNotice}" target="_blank" rel="noopener noreferrer">금감원 공표 일정 ↗</a></p>
       </div>
       <span class="badge blue">FISIS · 2026.2Q</span>
     </div>
@@ -526,15 +581,20 @@ export function renderIbSynchronizedExplorer(D) {
     <div class="panel-head">
       <div>
         <div class="eyebrow">FUNDING MODEL TO ROE · 조달 구조에서 전사 영업 수익성까지</div>
-        <h2>조달 전략이 다른 9대 증권사, 실제 운용·영업 수익성(ROE)은 어떻게 다를까?</h2>
-        <p>어음 레버리지형(한국투자), 저원가 예탁금·저판관비형(키움), WM·RP형(삼성·미래), 구조화 사채 차환형(메리츠)의 전사 실적을 같은 눈금에서 대조합니다.</p>
+        <h2>9대 증권사 전사 수익성 · 2026년 1~9월</h2>
+        <p>자본과 발행어음은 9월 말 잔액, 손익은 1~9월 누적입니다. ROE만 연환산했습니다.</p>
       </div>
-      <span class="badge green">FISIS 별도 · DART 연결 병기</span>
+      <span class="badge green">OpenDART · 별도</span>
     </div>
-    <div class="table-wrap" id="ib-sync-profit-table">
-      ${renderIbProfitabilityTable(D, activeChain.key)}
+    <div id="ib-sync-profit-table">
+      <div class="table-wrap">${renderIbProfitabilityTable(D, activeChain.key)}</div>
+      <details class="rr-disclosure">
+        <summary>2025년 연간·2026년 상반기 실적 보기</summary>
+        <p class="source">FISIS SF307 별도 기준으로 일부 회사는 DART 연결 실적을 병기했습니다. 상반기 ROE는 연환산했습니다. 자본과 어음 비율은 9월 말 기준입니다.</p>
+        <div class="table-wrap">${renderIbHistoricalTable(D, activeChain.key)}</div>
+      </details>
     </div>
-    ${srcBox('9월 말 자본·어음 비율은 OpenDART 2026.3Q입니다. FISIS 증권사 요약손익계산서(SF307, 별도 기준 2025년 연간 및 2026년 상반기 누적) 및 DART 사업보고서(연결 영업이익·당기순이익 병기). 2026.1H ROE는 반기 별도순이익 단순 연환산 수치이며, 전사 수익성 차이는 리테일·IB·트레이딩·판관비 구조가 결합된 결과로 발행어음 단독 효과를 뜻하지 않습니다.', 'kpi:kis-mirae-lev')}
+    ${srcBox('9사 별도 분기보고서 기준입니다. 순영업수익은 영업이익에 판관비를 더해 산출했습니다. 인건비를 따로 공시한 회사는 판관비에 포함했습니다. 판관비율은 판관비 ÷ 순영업수익, 연환산 ROE는 1~9월 순이익 ÷ 전년 말·9월 말 평균 자기자본 × 12/9입니다. 발행어음 외의 사업도 포함됩니다.')}
   </section>`;
 }
 
@@ -771,10 +831,10 @@ function renderIbFirmFocusCard(D, c) {
       </div>
     </div>
     <div class="grid4-metrics">
-      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>6월 말 규제 레버리지</small><strong>${fmt(r.ratios.leverageReg, 1)}%</strong><p class="muted">9월 말 별도 자산÷자본 ${fmt(q.leverage, 2)}배</p></div>
-      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>9월 말 연결 영업용순자본 ÷ 총위험액</small><strong>${fmt(q.coverage, 1)}%</strong><p class="muted">6월 말 개별 ${fmt(r.ratios.indivCapOverRisk, 1)}% · 유동성 ${fmt(r.ratios.liq3m, 1)}%</p></div>
+      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>${latest.regLeveragePct==null?'6월 말':'9월 말'} 규제 레버리지</small><strong>${latest.regLeveragePct==null?fmt(r.ratios.leverageReg,1)+'%':reportRate(latest.regLeveragePct)}</strong><p class="muted">9월 말 별도 자산÷자본 ${fmt(q.leverage, 2)}배</p></div>
+      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>9월 말 연결 영업용순자본 ÷ 총위험액</small><strong>${fmt(q.coverage, 1)}%</strong><p class="muted">6월 말 개별 ${fmt(r.ratios.indivCapOverRisk, 1)}% · ${latest.liquidity3MPct==null?'6월 말':'9월 말'} 3개월 유동성 ${fmt(latest.liquidity3MPct??r.ratios.liq3m,1)}%</p></div>
       <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>'25년 순익 / 별도 ROE</small><strong>${p.fy25NetIncEok ? fmt(p.fy25NetIncEok, 0) + '억' : '연결 ' + fmt(p.fy25CfsNetIncEok, 0) + '억'}</strong><p class="muted">${p.fy25RoePct ? '별도 ROE ' + fmt(p.fy25RoePct, 1) + '%' : '연결 ROE ' + fmt(p.fy25CfsRoePct, 1) + '%'}${p.fy25CfsRoePct && p.fy25RoePct ? ' (연결 ' + fmt(p.fy25CfsRoePct, 1) + '%)' : ''}</p></div>
-      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>'26.1H 반기 순익 / 판관비율</small><strong style="color:var(--teal)">${p.h126NetIncEok ? fmt(p.h126NetIncEok, 0) + '억' : '어음이자 ' + fmt(p.h126NoteIntEok, 0) + '억'}</strong><p class="muted">${p.h126AnnRoePct ? '연환산 ROE ' + fmt(p.h126AnnRoePct, 1) + '% · 판관비율 ' + fmt(p.h126CostIncomePct, 1) + '%' : p.basis}</p></div>
+      <div class="metric" data-xray="firm:${c.key}" tabindex="0" role="button"><small>2026년 1~9월 별도 순이익</small><strong style="color:var(--teal)">${fmt(latest.netInc9MEok,1)}억</strong><p class="muted">연환산 ROE ${fmt(q.roe9MAnnualPct,1)}% · 판관비율 ${fmt(q.costRatio9MPct,1)}%</p></div>
     </div>
     <div class="grid2" style="margin-top:18px">
       <div>
@@ -804,9 +864,10 @@ function renderIbFirmFocusCard(D, c) {
             </div>`;
           }).join('')}
         </div>
+        ${renderReportedRates(latest)}
         <div class="callout" style="margin:14px 0 0;font-size:11px">
-          <b>핵심 연결 해석</b> · ${c.altFundingNote}<br>
-          <span style="color:#455a64">${p.takeaway}</span>
+          <b>상반기 조달 구조</b> · ${c.altFundingNote}<br>
+          <span style="color:#455a64">9월 말 RP 매도 ${fmt(latest.rpSoldTril)}조 원 · 별도 예수부채 ${fmt(q.depositsTril)}조 원</span>
         </div>
       </div>
     </div>
@@ -818,6 +879,26 @@ function renderIbFirmFocusCard(D, c) {
 }
 
 function renderIbProfitabilityTable(D, activeKey) {
+  return `<table class="data-table">
+    <caption>9월 말 자본과 1~9월 전사 실적 · 별도 기준</caption>
+    <thead><tr>
+      <th scope="col">증권사</th><th scope="col">자기자본</th><th scope="col">어음/자본</th>
+      <th scope="col">순영업수익</th><th scope="col">영업이익</th><th scope="col">순이익</th>
+      <th scope="col">판관비율</th><th scope="col">연환산 ROE</th>
+    </tr></thead>
+    <tbody>${D.promNoteDart202609.map(r=>{
+      const q=firmQuarterMetrics(r);
+      return `<tr class="${r.key===activeKey?'selected':''}" data-profit-firm="${r.key}">
+        <th scope="row"><button type="button" data-sync-firm="${r.key}">${r.firm}</button></th>
+        <td>${fmt(r.equityTril)}조</td><td>${fmt(r.capRatioPct,1)}%</td>
+        <td>${fmt(q.netOperating9MEok,1)}억</td><td>${fmt(r.opInc9MEok,1)}억</td><td>${fmt(r.netInc9MEok,1)}억</td>
+        <td>${fmt(q.costRatio9MPct,1)}%</td><td>${fmt(q.roe9MAnnualPct,1)}%</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function renderIbHistoricalTable(D, activeKey) {
   const list = D.ib9FirmsCuriosityChain || [];
   return `<table class="data-table">
     <thead>
@@ -877,7 +958,9 @@ export function bindIbSynchronizedExplorer(D, onNavigate) {
     });
 
     focusEl.innerHTML = renderIbFirmFocusCard(D, activeChain);
-    profitWrap.innerHTML = renderIbProfitabilityTable(D, key);
+    profitWrap.querySelectorAll('[data-profit-firm]').forEach(row => {
+      row.classList.toggle('selected', row.dataset.profitFirm === key);
+    });
     if (tenYrVis) tenYrVis.innerHTML = renderIb10YrFundingVisual(D, key);
     if (tenYrWrap) tenYrWrap.innerHTML = renderIb10YrFundingTable(D, key);
     bindDynamic();
@@ -894,11 +977,11 @@ export function bindIbSynchronizedExplorer(D, onNavigate) {
         onNavigate('invest');
       });
     });
-    profitWrap.querySelectorAll('[data-profit-firm]').forEach(row => {
-      row.addEventListener('click', () => updateFirm(row.dataset.profitFirm, true));
-    });
   };
 
+  profitWrap.querySelectorAll('[data-profit-firm]').forEach(row => {
+    row.addEventListener('click', () => updateFirm(row.dataset.profitFirm, true));
+  });
   tenYrVis?.addEventListener('click', event => {
     const bar = event.target.closest('[data-10yr-firm]');
     if (bar) updateFirm(bar.dataset['10yrFirm'], false);

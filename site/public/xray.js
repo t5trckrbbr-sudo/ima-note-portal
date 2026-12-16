@@ -132,7 +132,6 @@ export function resolveXraySpec(specKey, D, context = {}) {
     if (!chain) return null;
     const fRow = D.ib9FirmsFunding202606[chain.fundingIdx];
     const opp = (D.opportunityCost2027 || []).find(x => x.key === (chain.costKey || chain.key));
-    const p = chain.profitability || {};
     const er = fRow?.effRates26H1 || {};
     const base26 = (chain.base26Q3NoteTril ?? chain.base26Q2NoteTril) + (chain.base26Q3ImaTril ?? chain.base26Q2ImaTril);
     const estNote = chain.est27ModelNoteTril;
@@ -148,6 +147,8 @@ export function resolveXraySpec(specKey, D, context = {}) {
     const eqDisplay = chain.equity26Q3Tril ?? fRow.equity;
     const latest = D.promNoteDart202609.find(r=>r.key===chain.key);
     const metrics = firmQuarterMetrics(latest);
+    const {promNoteAvgMil,rpAvgMil,publishedRatesPct:rates}=latest.fundingInQ3Report;
+    const rate = n => n==null?'—':fmt(n)+'%';
 
     return {
       eyebrow: `COMPANY X-RAY · ${fRow.strategyGroup}`,
@@ -159,6 +160,12 @@ export function resolveXraySpec(specKey, D, context = {}) {
         ['별도 자기자본(\'26.3Q) · 법정한도(200%)', `${fmt(eqDisplay)}조 원 / 어음한도 ${fmt(latest.legalCap200Tril)}조 원`],
         ['2026.3Q 확정 → 2027E 연말 전망', `${fmt(base26)}조 → ${fmt(est27)}조 (순증 ${increase >= 0 ? '+' : ''}${fmt(increase)}조)`],
         ['9월 말 자본과 위험액',`별도 자산 ÷ 자본 ${fmt(metrics.leverage)}배 · 연결 영업용순자본 ÷ 총위험액 ${fmt(metrics.coverage,1)}%`],
+        ['3분기 보고서 · 발행어음 / RP 매도 평잔', `${promNoteAvgMil==null?'—':fmt(promNoteAvgMil/1e6,3)+'조'} / ${fmt(rpAvgMil/1e6,3)}조`],
+        ...(rates ? [['3분기 보고서 · 어음 / RP / 사채 이자율', `${rate(rates.promNote)} / ${rate(rates.rp)} / ${rate(rates.bonds)}`]] : []),
+        ...(latest.regLeveragePct==null ? [] : [['9월 말 규제 레버리지',rate(latest.regLeveragePct)]]),
+        ...(latest.liquidity3MPct==null ? [] : [['9월 말 3개월 유동성비율',rate(latest.liquidity3MPct)]]),
+        ['9월 말 별도 예수부채',`${fmt(metrics.depositsTril)}조 원`],
+        ['1~9월 별도 실적',`순이익 ${fmt(latest.netInc9MEok,1)}억 원 · 판관비율 ${fmt(metrics.costRatio9MPct,1)}% · 연환산 ROE ${fmt(metrics.roe9MAnnualPct,1)}%`],
         ['전사 이자손익 · 별도',`3분기 ${fmt(metrics.interestEok,1)}억 원 · 1~9월 ${fmt(metrics.interest9MEok,1)}억 원`],
         ['선택한 NIM 시나리오 기준', `${periodLabel} · 어음 잔액 ${fmt(nimRow.note)}조 / IMA ${fmt(nimRow.ima)}조`],
         ['NIM 수익 계산용 어음 잔액', `${fmt(nimRow.noteIncomeBase)}조 원 (${incomeBasisLabel})`],
@@ -752,15 +759,15 @@ export function resolveXraySpec(specKey, D, context = {}) {
     'kpi:kis-mirae-lev': {
       eyebrow: 'LEVERAGE & CAPITAL ACCOUNTING · 한국투자 vs 미래에셋',
       title: '자산과 자본을 같은 기준으로 비교하면?',
-      badge: '9월 말 별도 재무제표 · 6월 말 규제 지표',
+      badge: '9월 말 분기보고서 · 6월 말 FISIS',
       formula: '회계 레버리지 = 별도 총자산 ÷ 별도 자기자본',
       rows: ['kis','mirae'].map(key=>{
         const r=D.promNoteDart202609.find(v=>v.key===key);
         const q=firmQuarterMetrics(r);
         const june=D.kisVsMiraeComparison.ncrAndLeverage202606[key];
-        return [r.firm,`9월 말 ${fmt(r.assetsTril)}조 ÷ ${fmt(r.equityTril)}조 ≈ ${fmt(q.leverage)}배 · 6월 말 규제 레버리지 ${fmt(june.regLeveragePct,1)}%`];
+        return [r.firm,`9월 말 ${fmt(r.assetsTril)}조 ÷ ${fmt(r.equityTril)}조 ≈ ${fmt(q.leverage)}배 · 6월 말 규제 레버리지 ${fmt(june.regLeveragePct,1)}% ${r.regLeveragePct==null?'':`· 9월 말 규제 레버리지 ${fmt(r.regLeveragePct,1)}% `}· 1~9월 별도 연환산 ROE ${fmt(q.roe9MAnnualPct,1)}%`];
       }).concat([['규제 레버리지', '6월 말 조정 총자산 ÷ 조정 자기자본 × 100']]),
-      source: 'OpenDART 2026.3Q 별도 재무상태표 · 금감원 FISIS 202606 SF331',
+      source: 'OpenDART 2026.3Q 별도 재무제표 · 금감원 FISIS 202606 SF331',
       caveat: '회계 배수는 원 단위 잔액으로 계산합니다. 규제 레버리지는 감독 규정에 따라 조정한 자산과 자본을 사용합니다.',
       qas: makeQaItems(['guide-kis-mirae-comparison', 'guide-mirae-note-growth', 'guide-account-separation']),
       actions: [

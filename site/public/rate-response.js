@@ -1220,7 +1220,31 @@ function renderMajorBreakdown({byBank,half}, url) {
   </details>`;
 }
 
-function renderMajorLoans(major, url) {
+// Compare Q2 and Q3 within the same disclosure series. SA047 has a different perimeter.
+function renderBankDisclosure(banks) {
+  const sum = key => banks.reduce((total,b)=>total+b[key],0);
+  const june = sum('juneEok');
+  const september = sum('septemberEok');
+  const delta = (a,b) => signed((b-a)/10000,2);
+  const amounts = (a,b) => `<td>${fmt(a/10000)}</td><td>${fmt(b/10000)}</td><td>${delta(a,b)}</td>`;
+  return `<details class="rr-disclosure rr-loan-scope" id="rr-bank-disclosure">
+    <summary>4대 은행 경영공시 · 9월 말 원화대출 ${fmt(september/10000)}조 원 · 3분기 ${delta(june,september)}조 원</summary>
+    <div class="table-wrap"><table class="data-table">
+      <caption>2026년 만기별 원화대출금 합계 · 조 원</caption>
+      <thead><tr><th scope="col">은행별 공시</th><th scope="col">6월 말</th><th scope="col">9월 말</th>
+        <th scope="col">3분기 순증</th><th scope="col">PDF 쪽수<br>상반기 / 3분기</th></tr></thead>
+      <tbody>${banks.map(b=>`<tr>
+        <th scope="row">${sourceLink('https://m.kfb.or.kr/publicdata/business_regular_view.php?code='+b.kfbCode+'&data_year=2026',b.name+' ↗')}</th>
+        ${amounts(b.juneEok,b.septemberEok)}<td>${b.junePdfPage} / ${b.septemberPdfPage}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">4대 은행 합계</th>${amounts(june,september)}<td>—</td></tr></tfoot>
+    </table></div>
+    <p>3분기 순증은 두 시점 모두 은행연합회 경영공시의 원화대출금 합계로 계산했습니다. 국민은행은 사모사채를 포함하는 등 위 FISIS 통계와 집계 범위가 다릅니다.</p>
+    <p class="rr-source">은행명 선택 → 2026년 일반현황 → 만기별 원화대출금. 합계와 순증은 억 원 단위 원자료로 계산한 뒤 반올림했습니다.</p>
+  </details>`;
+}
+
+function renderMajorLoans(major, url, disclosures) {
   const {series, prior, half, june} = major;
   const first = series.stock[0][1];
   return `<figure class="rr-data-figure rr-major" id="rr-major-loans">
@@ -1241,6 +1265,7 @@ function renderMajorLoans(major, url) {
       <p>세 항목 중 법인 잔액 비중은 2020년 말 ${loanShare(first,'corporate')}에서 2026년 6월 말 ${loanShare(june,'corporate')}로 높아졌습니다.</p>
       <p>공공·기타 ${wonAmount(june.other)}을 포함한 <b>전체 원화대출은 ${wonAmount(june.krwTotal)}</b>입니다.</p>
     </div>
+    ${renderBankDisclosure(disclosures)}
     ${renderMajorBreakdown(major,url)}
     <details class="rr-disclosure" id="rr-credit-impact">
       <summary>대기업대출이 늘면 발행어음 운용에는 어떤 영향이 있을까?</summary>
@@ -1683,7 +1708,7 @@ export function renderRateResponseReport(D) {
         <h2 tabindex="-1">4대 은행의 상반기 대출 순증 중 법인 비중 ${loanShare(loans.major.prior,'corporate')} → ${loanShare(loans.major.half,'corporate')}</h2>
       </div><span class="badge blue">04 / 09</span></div>
       <p class="rr-major-lead">2025년 상반기와 2026년 상반기를 비교하면 가계대출 순증은 <b>${wonAmount(loans.major.prior.household)}에서 ${wonAmount(loans.major.half.household)}</b>으로 줄고, 법인대출 순증은 <b>${wonAmount(loans.major.prior.corporate)}에서 ${wonAmount(loans.major.half.corporate)}</b>으로 늘었습니다.</p>
-      ${renderMajorLoans(loans.major,evidence.bankLoans.url)}
+      ${renderMajorLoans(loans.major,evidence.bankLoans.url,evidence.bankDisclosure202609)}
       ${renderHouseholdLenders(evidence)}
       ${renderLoanBalances(evidence,loans)}
       ${renderGrowthFundLoan(D?.nationalGrowthFundP5Loan2026)}
@@ -1782,7 +1807,7 @@ export function renderRateResponseReport(D) {
         <tr><th scope="row">국고채 수익률곡선</th><td>2·3분기 일평균과 ${evidence.ktb3y.latest.date} 종가 모두 금융투자협회 오후 최종호가 기준입니다.</td><td>${sourceLink(evidence.treasurySource.url,'한국은행 ECOS 817Y002')}</td></tr>
         <tr><th scope="row">과거 조달비</th><td>2026년 2분기까지 당사 발행어음 이자비용과 평균잔액으로 계산한 연환산 실효금리입니다. 기준금리 +30bp는 전망용 근사치입니다.</td><td><a href="#ib-funding">FISIS SF321·SF325 분기 원천표</a> · 한국은행 기준금리 변경 이력</td></tr>
         <tr><th scope="row">수신 경쟁</th><td>2026년 3분기 어음·IMA 합계 ${fmt(m.totalQ3,2)}조 원은 공시 잔액, 2027년 말 ${fmt(m.total27,1)}조 원과 후발 5사 발행어음 15개월 누적 순증 ${fmt(m.late5Delta,2)}조 원은 포털 전망입니다.</td><td><a href="#funding">수신 전망과 회사별 가정</a></td></tr>
-        <tr><th scope="row">4대 은행 대출</th><td>국민·신한·하나·우리은행 가계(B)·소호(A20)·법인(A−A20)의 순증과 잔액입니다. 순증 비중은 세 항목 순증 합계 기준입니다. 전체 원화대출(D)은 공공·기타(C)도 포함합니다.</td><td>${sourceLink(evidence.bankLoans.url,'금감원 FISIS SA047')}</td></tr>
+        <tr><th scope="row">4대 은행 대출</th><td>국민·신한·하나·우리은행 가계(B)·소호(A20)·법인(A−A20)의 순증과 잔액입니다. 순증 비중은 세 항목 순증 합계 기준입니다. 전체 원화대출(D)은 공공·기타(C)도 포함합니다. 가계·소호·법인 분류는 6월 말까지입니다. 9월 말 총액과 3분기 순증은 은행 경영공시의 6월·9월 잔액으로 계산했습니다.</td><td>${sourceLink(evidence.bankLoans.url,'금감원 FISIS SA047')} · ${sourceLink('https://m.kfb.or.kr/publicdata/business_regular.php','은행연합회 경영공시')}</td></tr>
         <tr><th scope="row">업권별 가계대출</th><td>2025년과 2026년 3분기 순증을 비교하고 상반기와 분기 말 잔액을 구분합니다. 집계 자료는 차주의 이동 경로를 보여주지 않습니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용 표 1·2')}</td></tr>
         <tr><th scope="row">전 금융권 대출</th><td>가계대출(판매신용 제외)과 기업대출(개인사업자 포함, 금융·보험업 제외). 상반기 순증은 6월 말과 전년 말 잔액의 차이입니다. 가계부채DB의 소호 추정치는 별도로 표시합니다.</td><td>${sourceLink(evidence.loanMarket.sources.household,'한국은행 가계신용')} · ${sourceLink(evidence.loanMarket.sources.march,'3월 금융안정 상황')} · ${sourceLink(evidence.loanMarket.sources.september,'9월 금융안정 상황')}</td></tr>
         <tr><th scope="row">은행권과 12개 은행</th><td>은행권은 6·9·11월 말, 12개 은행은 6월 말 기준입니다. 대상 은행과 포함하는 대출의 범위가 다릅니다.</td><td>${sourceLink(evidence.loanMarket.sources.banks,'한국은행 금융시장 동향')} · ${sourceLink(evidence.bankLoans.url,'FISIS SA047')}</td></tr>
@@ -1813,7 +1838,7 @@ export function bindRateResponseReport(D) {
     periodTables.forEach(table => { table.hidden = table.dataset.loanSeries !== button.dataset.loanPeriod; });
   }));
   const {syncView, inset, cleanup} = bindReportNavigation(root, get('rr-rate-overview'));
-  for (const target of [get('rr-sec-1'), get('rr-sec-3'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-quarterly-funding'), get('rr-peer-rates')]) {
+  for (const target of [get('rr-sec-1'), get('rr-sec-3'), get('rr-bank-disclosure'), get('rr-household-lenders'), get('rr-loan-balances'), get('rr-sec-4'), get('rr-sec-5'), get('rr-sec-6'), get('rr-sec-7'), get('rr-quarterly-funding'), get('rr-peer-rates')]) {
     target?.addEventListener('ima:show-report-view', () => {
       syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel), false);
       const disclosure = target.matches('details');

@@ -9,6 +9,15 @@
 - 금융 데이터 배포 사본: `site/public/data.json`. GitHub의 `data/ib_portal_verified_data.json`과 일치시킵니다.
 - GitHub와 Sites는 자동 동기화되지 않습니다. 검사·테스트·빌드 후 같은 프로젝트의 새 버전을 배포해야 합니다.
 
+## 2026년 12월 16일 3분기 공시 보완
+
+- [FISIS 수집 기록](https://github.com/t5trckrbbr-sudo/market-research-data/blob/6e1688fcfdb5daf84519935439a8b3e43abaae03/report/data_refresh/20261216_fisis_refresh.md)에서 조회 종료월은 202609, 실제 마지막 관측월은 202606입니다. SA047·SF304·SF307 원문 84건(5,400행)의 해시와 최종 관측월을 확인했습니다. 4대 은행 392개 값과 12개 은행 합계 28개는 배포 데이터와 일치합니다. [금감원 공표 안내](https://fisis.fss.or.kr/page/notice-detail.jsp?seq=20140089)는 12월 26~31일 업권별 발표 예정입니다.
+- `meta.fisisBaseMonth`와 FISIS 7개 수단·실효금리·규제비율·은행 세부 원장은 6월을 유지합니다. 공표 후 SA047, SF321·324·325, SF304·307, 규제 레버리지·유동성, 9사 전체의 실제 기준월과 누적·분기 단위를 확인하세요. 수집 저장소의 증권 패널에는 NH투자증권과 수단별 원장이 빠져 있습니다.
+- `promNoteDart202609`의 `rceptNo`로 9사 원문을 확인합니다. 별도 재무상태표의 예수부채와 작년 말·9월 말 자본, 별도 손익계산서의 1~9월 영업이익·당기순이익·판관비는 원 단위입니다. 비용은 양수로 통일하고 미래에셋·하나·삼성의 별도 인건비 계정을 더합니다. 연환산 ROE는 9개월 순이익 ÷ 기초·기말 평균 자본 × 12/9입니다.
+- `fundingInQ3Report`의 평잔은 사업의 내용 중 자금조달 실적에서 백만 원 단위로 통일했습니다(NH 원문은 억 원). 회사별 이자율은 원문에 기재한 항목만 사용합니다. NH 규제 레버리지는 기재 비율과 A/B가 일치하지 않아 보류했습니다. FISIS 실효금리와 기간을 이어 붙이지 않습니다.
+- [4대 은행 경영공시](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/?view=bank-disclosure#rate-response) `rateResponseEvidence.bankDisclosure202609`는 2026년 상반기와 3분기 일반현황 중 만기별 원화대출금 합계(억 원)입니다. 은행별 PDF 쪽수와 은행연합회 코드를 함께 저장했습니다. SA047과 별도 계열로 관리합니다.
+- 변경 전 Sites 버전 63, GitHub `f2d940cb78a4e2ad9b14335086c1c3d75ab9efc2`입니다.
+
 ## 리스크점검 내 현금성자산 비중
 
 - [현금성자산 비중에 대한 이론적·케이스 분석](https://ima-outlook-2027.mcr8jq7mcg.chatgpt.site/#cash-buffer)은 `cash-buffer-analysis`로 점검 상태를 구분합니다. 작성자는 황승태, 작성일은 2026.12.16입니다. `?view=cash-buffer#rate-response`는 기존 금리 보고서 STEP 07로 유지합니다.
