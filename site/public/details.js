@@ -3,7 +3,7 @@ import {renderReview,bindReview} from './risk-review.js';
 import {riskByline} from './risk-byline.js';
 import {renderImaOldNcr,bindImaOldNcr} from './ima-ncr.js';
 import {renderImaPayoffPanel,bindImaPayoffPanel} from './ima-payoff.js';
-import {renderCashBufferReport,bindCashBufferReport} from './cash-buffer.js';
+import {renderCashBufferReport,bindCashBufferReport,cashBufferStatus} from './cash-buffer.js';
 import {renderTradingFunds,bindTradingFunds} from './trading-funds.js';
 import {renderVenturePlan} from './venture-plan.js';
 import {renderRateResponseReport,bindRateResponseReport} from './rate-response.js';
@@ -176,7 +176,7 @@ const riskReports={
  '#risk-agenda': {label:'중장기 리스크 보고서 열기 →',tag:badge('시장 뷰','blue')},
  '#venture-plan': {label:'분기 말 수신 협의안 보기',tag:badge('현업 협의안','blue')},
  '#rate-response': {label:'금리 환경 대응 보고서 열기 →',tag:badge('스토리라인 보고서','green')},
- '#cash-buffer': {label:'이론 · 케이스 분석 보고서 열기 →',tag:badge('이론·케이스 검토','blue')},
+ '#cash-buffer': {label:'이론 · 케이스 분석 보고서 열기 →',tag:cashBufferStatus},
  '#trading-funds': {label:'Trading성 펀드 관리 방안 보기 →',tag:''}
 };
 const riskLabels={'상':'높음','중':'보통','검토안':'검토안'};

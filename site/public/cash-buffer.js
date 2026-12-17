@@ -2,6 +2,8 @@ import {reportNavigation, bindReportNavigation} from './report-navigation.js';
 import {riskByline} from './risk-byline.js';
 import {RATE_RESPONSE_DEFAULTS, dailyFunding, decemberFunding, currentBuffer, fundingAmount} from './rate-response.js';
 
+export const cashBufferStatus = '<span class="cb-review-status">검토중</span>';
+
 const steps = [
   '01 제도·규제 비교', '02 뱅크런·지준 진화사', '03 5대 산정 이론',
   '04 당사 데이터 대입', '05 6대 적용 케이스', '06 점검항목·원자료'
@@ -76,8 +78,12 @@ function overview() {
   return `<header class="cb-overview">
     <div class="cb-mast">
       <span>한국투자증권 · 발행어음 수시물 유동성 검토</span>
-      <h1>현금성자산 비중에 대한 이론적·케이스 분석</h1>
+      <div class="cb-report-title">
+        <h1>현금성자산 비중에 대한 이론적·케이스 분석</h1>
+        ${cashBufferStatus}
+      </div>
       ${riskByline('cash-buffer-analysis')}
+      <p>현재 검토 중인 안건으로, 원화 보유 비율과 외화국채 인정 범위는 아직 확정되지 않았습니다.</p>
       <p>수시물의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 확보해도 고객이 인출하는 시각에 원화가 부족할 수 있습니다.</p>
     </div>
     <aside class="cb-insight cb-alm" aria-labelledby="cb-alm-title">

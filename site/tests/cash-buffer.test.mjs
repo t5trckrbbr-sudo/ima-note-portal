@@ -19,7 +19,12 @@ test('Cash buffer has matching author and date on the report and checklist, pres
   assert.deepEqual(ids,['risk-agenda','venture-sourcing','rate-env-response','cash-buffer-analysis','trading-funds','ima-maturity','capital-efficiency','asset-concentration']);
   has(list,['전체 8','높음 3','보통 2','검토안 3','href="#venture-plan"','href="#rate-response"','href="#trading-funds"']);
   const row=list.split('data-risk-id="cash-buffer-analysis"')[1].split('</article>')[0];
-  has(row,[title,'href="#cash-buffer"','이론·케이스 검토','이론 · 케이스 분석 보고서 열기 →','data-check="cash-buffer-analysis"','href="#rate-response"','?q=guide-demand-note-cash-buffer#questions']);
+  has(row,[title,'href="#cash-buffer"','이론 · 케이스 분석 보고서 열기 →','data-check="cash-buffer-analysis"','href="#rate-response"','?q=guide-demand-note-cash-buffer#questions']);
+  const status='<span class="cb-review-status">검토중</span>';
+  assert.equal(list.split(status).length,2);
+  assert.ok(row.includes(status));
+  assert.ok(html.split('</h1>')[1].trimStart().startsWith(status));
+  assert.ok(html.includes('아직 확정되지 않았습니다'));
   const credit=riskByline('cash-buffer-analysis');
   has(credit,['작업자 <b>황승태</b>','작성일 <time datetime="2026-12-16">2026.12.16</time>']);
   for(const part of [row,html]) {

@@ -248,3 +248,8 @@
 .cb-alm-data .cb-example h3 {font-size:1.05rem}
 .cb-alm-data a {color:var(--cb-blue);text-decoration:underline}
 .cb-alm-data details:nth-child(3) th:nth-child(2) {width:18%}
+
+.cb-report-title {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin:.5rem 0}
+.cb-report-title h1 {margin:0}
+.cb-review-status {display:inline-block;padding:.2rem .6rem;border:1px solid #e9b646;border-radius:.35rem;background:#fff1c7;color:#794000;font-size:.875rem;font-weight:750;line-height:1.4;white-space:nowrap}
+.cb-mast p+p {margin-top:.5rem}
