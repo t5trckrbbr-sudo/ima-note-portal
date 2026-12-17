@@ -241,3 +241,10 @@
 .cb-alm h2 {margin:.4rem 0 .75rem;font-size:clamp(1.15rem,2.5cqi,1.45rem);line-height:1.45}
 .cb-alm p,.cb-step .cb-insight p+p {margin:.6rem 0}
 .cb-alm small {display:block;margin-top:.9rem}
+.cb-alm-data {margin:clamp(1rem,3cqi,2rem);overflow-wrap:anywhere;word-break:keep-all}
+.cb-alm-data summary {font-size:1.05rem}
+.cb-alm-data details[open] {padding-bottom:1.2rem}
+.cb-alm-data p {margin:.75rem 0}
+.cb-alm-data .cb-example h3 {font-size:1.05rem}
+.cb-alm-data a {color:var(--cb-blue);text-decoration:underline}
+.cb-alm-data details:nth-child(3) th:nth-child(2) {width:18%}

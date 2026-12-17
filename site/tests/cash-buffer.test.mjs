@@ -96,3 +96,11 @@ test('December ALM proposal distinguishes the interim KRW buffer from conditiona
   has(text,['2026.12.17','수시물의 10%로 잠정 유지','1년물 일부는 60~90일물','수시물과 90일물의 고시금리가 같다면','외화국채 인정은 보류','차환에 실패','확정 정책이나 검증된 최적값은 아닙니다']);
   has(renderDetail('rate-response',D),['장중 지급능력 검증까지 외화국채 인정을 보류']);
 });
+
+test('ALM comparisons use different horizons, eligible balances and KRW stress assumptions',()=>{
+  const interest=10000*(.0415-.031);
+  has(text,[(interest*90/365).toFixed(2)+'억 원',...[0,10].map(cost=>((4.15*365-3.1*90-cost*365/100)/275).toFixed(2)+'%'),
+    '5bp +60 +1.25','7bp +58 −24.25','10번째 11,656 +94 −3,431','최대 23,751 −12,001 −15,526',
+    '연 141억 원','연 180억 원','60.6%','HSBC Holdings','178.7%','만기 단축을 멈추는 조건']);
+  assert.equal((html.match(/https:\/\/consensus.app\/papers\//g)||[]).length,5);
+});

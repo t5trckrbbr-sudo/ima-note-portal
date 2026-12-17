@@ -22,6 +22,56 @@ const flow = [
   ['T+1~2  후속 보충', '매각 · 환전 후 원화 입금', '당일 제외']
 ];
 
+function almReview() {
+  const {totalEok, krwEok, fxEok}=currentBuffer();
+  const d=dailyFunding.decreases;
+  const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toLocaleString('ko-KR');
+  const outflows=[['감소일 평균',-d.mean],['정규분포 99% 가정',d.normal99],['15번째',-d.fifteenth],['10번째',-d.tenth],['3번째',-d.third],['최대',-d.largest]];
+  const groups=[
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/19617/000162828026069523/jpm-20260930.htm\" target=\"_blank\" rel=\"noopener noreferrer\">JPMorgan Chase</a>","113%","매일 내부 스트레스 검사를 하고 시장 이벤트가 발생하면 다시 계산해 조달계획에 반영합니다."],
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/70858/000007085826000548/bac-20260930.htm\" target=\"_blank\" rel=\"noopener noreferrer\">Bank of America</a> · <a href=\"https://www.sec.gov/Archives/edgar/data/70858/000007085826000157/bac-20251231.htm\" target=\"_blank\" rel=\"noopener noreferrer\">비상조달계획</a>","113%","충격 단계별로 조달 수단과 보고 절차를 정합니다. 만기 상환과 담보 납부가 동시에 생기는 상황을 봅니다."],
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/c-20260930.htm\" target=\"_blank\" rel=\"noopener noreferrer\">Citigroup</a>","114%","주요 법인·자회사와 국가별로 30일 스트레스를 계산합니다. 다른 법인에 이전할 수 없는 여유 자산은 구분해 공시합니다."],
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/886982/000088698226000532/gs-20260930.htm\" target=\"_blank\" rel=\"noopener noreferrer\">Goldman Sachs</a>","132%","장중 유동성을 별도로 계산합니다. 30일 모형에는 신용등급 두 단계 하락, 조달시장 위축과 추가 담보 요구를 반영합니다."],
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/895421/000089542126000293/ms-20260930.htm\" target=\"_blank\" rel=\"noopener noreferrer\">Morgan Stanley</a> · <a href=\"https://www.sec.gov/Archives/edgar/data/895421/000089542126000086/ms-20251231.htm\" target=\"_blank\" rel=\"noopener noreferrer\">내부 자금가격</a>","133%","자산 예상 보유기간 이상으로 조달 만기를 확보하는 것을 목표로 삼습니다. 자산의 만기와 금리 특성에 따라 부서별 이자비용을 배분합니다."],
+    ["<a href=\"https://www.sec.gov/Archives/edgar/data/1610520/000161052026000106/edgar3q26ubsgroup.htm\" target=\"_blank\" rel=\"noopener noreferrer\">UBS Group</a>","178.7%","평균 고유동성자산이 175억 달러 줄었지만 순유출액도 114억 달러 줄어 LCR은 1.4%p 상승했습니다. 자산과 지급액을 함께 봐야 합니다."],
+    ["<a href=\"https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2026/3q/pdfs/hsbc-holdings-plc/261103-hsbc-holdings-plc-pillar-3-disclosures-at-30-september-2026-english.pdf\" target=\"_blank\" rel=\"noopener noreferrer\">HSBC Holdings</a>","132%","스트레스 때의 외환스왑 거래 가능 규모를 통화별로 점검합니다. 법인 간 자금 이전 제약으로 평균 고유동성자산에서 1,440억 달러를 차감했습니다."]
+  ];
+  return `<div class="cb-refs cb-alm-data">
+    <details open><summary>조달비용 · 1조 원을 90일물과 수시물로 바꾸면</summary>
+      <p>12월 2일 적용 <a href="https://securities.koreainvestment.com/main/customer/notice/Notice.jsp?cmd=TF04ga000002&amp;num=48103" target="_blank" rel="noopener noreferrer">한국투자증권 고시금리</a>에서 수시·CMA와 7~90일물은 개인 연 3.10%, 법인 연 2.95%로 같습니다. 비교 기준은 개인 1년물 연 4.15%입니다. 1조 원은 계산 예시입니다.</p>
+      <div class="cb-columns">
+        <div class="cb-example"><h3>90일물 · 첫 90일 25.89억 원 절감</h3>
+          <p>1조 원 × 1.05%p × 90/365입니다. 중도해지 없이 단리로 계산하면 남은 275일의 평균 차환금리가 <b>연 4.49%</b>일 때 1년물과 비용이 같습니다. 차환비용 10억 원을 더하면 손익분기 금리는 <b>연 4.36%</b>로 낮아집니다.</p></div>
+        <div class="cb-example"><h3>수시물 · 우대 전 연 65억 원 절감</h3>
+          <p>연간 이자 105억 원을 아끼고 추가 원화 1,000억 원 보유에 따른 기회비용 40억 원을 뺍니다. 운용수익률과 현금수익률 차이는 연 4%p, 총수신은 25조 원으로 고정합니다. 수시물 비중은 47%에서 51%로 높아집니다.</p></div>
+      </div>
+      ${table('우대금리 적용 범위별 연간 세전 손익 · 억 원',['우대폭','전환액 1조 원만 우대','수시물 전체 12.75조 원 우대'],[0,2,5,7,10].map(bp=>[bp+'bp',signed(65-bp),signed(65-12.75*bp)]))}
+      <p>5bp를 전체에 적용하면 연 63.75억 원이 들어 1.25억 원만 남습니다. 손익분기 우대폭은 신규만 적용하면 65bp, 전체에 적용하면 약 5.10bp입니다. 실제 우대 대상 평잔을 확인해야 합니다.</p>
+      <p><b>대체율도 확인합니다.</b> 수신이 줄어든 만큼 순마진 100bp인 자산을 줄이고 우대·기타 비용이 없다면 손익분기 대체율은 100 ÷ (100 + 65) ≈ 60.6%입니다. 60%만 유입되면 39억 원을 절감하지만 기여이익 40억 원이 사라집니다.</p>
+    </details>
+    <details><summary>당일 지급 · 10번째로 큰 감소일에 원화 10%는 94억 원 여유, 7%는 3,431억 원 부족</summary>
+      <p>2026년 1분기부터 4분기 잠정치까지 수시물 비중은 56%에서 46%로 낮아졌고, 1년물 일평균 신규액은 133억 원에서 626억 원으로 늘었습니다. 아래 비교는 12월 10일 비중 47%를 적용한 수시물 11.75조 원 기준입니다.</p>
+      ${table('2026년 감소일 112일 · 지급 후 원화 잔액, 음수는 부족액(억 원)',['구분','일말 순감소액','원화 10%','원화 7%'],outflows.map(([label,n])=>[label,n.toLocaleString('ko-KR'),signed(totalEok-n),signed(krwEok-n)]))}
+      <p>다른 입금 없이 전체 순감소액을 한 번에 지급하는 가정입니다. 기간물 상환이 섞여 있고 장중 입출금 순서를 알 수 없습니다. 정규분포 99% 가정치 8,703억 원을 실제로 최소 15일이 초과했습니다. 이를 지급 한도로 쓰기 어렵습니다.</p>
+      <p><b>장중 원화 하한</b> · 확정 지급액은 별도 적립합니다. 나머지 지급액에서 실제 입금된 원화를 차감한 누적 순지급의 최댓값에 안전여유를 더해 수시물의 10%와 비교하고 큰 금액을 확보합니다. 시각이 불분명하면 지급부터 반영합니다.</p>
+      <p><b>외화국채 인정 한도</b> · 검증 후에도 수시물의 3%, 담보·할인·환전비 차감 후 보충 가능액, 원화 10%에서 장중 필요액과 안전여유를 뺀 잔액 중 최솟값까지만 인정합니다. 잔액이 음수이면 인정액은 0입니다.</p>
+      <p>원화 ${fxEok.toLocaleString('ko-KR')}억 원을 연 4%p 높은 수익률로 1년간 운용하면 추가 비용 전 최대 <b>연 ${Math.round(fxEok*.04)}억 원</b>입니다. 금리 보고서의 연 180억 원은 수시물 비중 60% 기준입니다. 수시물 전환 시에는 잔액이 바뀌므로 연 65억 원과 단순 합산할 수 없습니다.</p>
+      <small>자료 · 당사 분기별 수신 집계와 일간 변동 요약표, 2026.12.17 ALM 검토안 부록 A·B</small>
+    </details>
+    <details><summary>글로벌 금융그룹 7곳 · 장중 지급과 장기 조달 관리 사례</summary>
+      <p>골드만삭스처럼 장중 지급 여력을 따로 점검하고 모건스탠리처럼 운용기간에 맞춘 조달비용을 부서별 손익에 반영하는 방안입니다.</p>
+      ${table('2026년 3분기 그룹 공시 · 그룹명을 누르면 원문으로 이동',['공시','평균 LCR','관리 방식과 관측 사례'],groups)}
+      <p>HSBC는 9월 말까지 12개월 평균, 나머지는 3분기 평균입니다. 일부 절차는 2025년 연차보고서 기준입니다. LCR은 30일 스트레스 순유출액 대비 고유동성자산 비율이므로 수시물 현금 보유율과 직접 비교할 수 없습니다.</p>
+    </details>
+    <details><summary>연구 근거와 만기 단축 중단 기준</summary>
+      <p><a href="https://consensus.app/papers/brunnermeier-oehmke-the-maturity-rat-race/w:6609c674-d798-46c8-948a-d5ee5c6ea899/" target="_blank" rel="noopener noreferrer">Brunnermeier·Oehmke(2013)</a>는 채권자가 단기를 선호하면 전체 조달 만기가 지나치게 짧아질 수 있음을 보였습니다. <a href="https://consensus.app/papers/drechsler-savov-banking-on-deposits-maturity-transformation/w:892c7142-0412-427a-af33-6f4091537c19/" target="_blank" rel="noopener noreferrer">Drechsler 외(2021)</a>의 예금 연구를 적용하려면 시장금리 변화가 실제 수신금리에 얼마나 빨리 반영되는지 측정해야 합니다.</p>
+      <p><a href="https://consensus.app/papers/cipriani-eisenbach-tracing-bank-runs-in-real-time/w:ab220fa7-0c74-45e0-9950-554418a0ba2d/" target="_blank" rel="noopener noreferrer">Cipriani 외(2024)</a>의 대형 고객 인출 사례, <a href="https://consensus.app/papers/copestake-kirti-banks’-joint-exposure-to-market-and-run-risk/w:a2ad50aa-b87e-475f-8496-85328d22a564/" target="_blank" rel="noopener noreferrer">Copestake 외(2023)</a>의 자금 이탈과 자본 손실, <a href="https://consensus.app/papers/jukonis-letizia-the-impact-of-derivatives-collateralization-on/w:2c7d743b-de66-400c-8b65-90e9b415a44d/" target="_blank" rel="noopener noreferrer">Jukonis 외(2024)</a>의 증거금 연구를 참고해 인출과 추가 담보 요구가 겹치는 상황을 점검합니다. 이 논문들만으로 원화 10%의 적정성을 확정할 수 없습니다.</p>
+      <p><b>만기 단축을 멈추는 조건</b> · 추가 이자 절감액이 현금 보유·우대·차환·비상조달·헤지 비용과 수신 감소에 따른 기여이익 손실을 감당하지 못하면 중단합니다. 이익이 남더라도 장중 지급이 어렵거나 1개월·3개월 유동성 기준과 내부 여유를 지키기 어려우면 만기를 늘립니다.</p>
+    </details>
+  </div>`;
+}
+
+
 function overview() {
   return `<header class="cb-overview">
     <div class="cb-mast">
@@ -33,10 +83,11 @@ function overview() {
     <aside class="cb-insight cb-alm" aria-labelledby="cb-alm-title">
       <div class="cb-kicker">2026.12.17 · 자산부채관리(ALM) 검토안</div>
       <h2 id="cb-alm-title">원화는 수시물의 10%로 잠정 유지하고, 1년물 일부는 60~90일물로 분산 검토</h2>
-      <p>수시물과 90일물의 고시금리가 같다면 수시물로만 조달해도 금리 이점은 없습니다. 90일물은 상환일을 미리 알 수 있어 지급 일정을 분산하기 쉽습니다.</p>
+      <p>수시물과 90일물의 고시금리가 같다면 수시물로만 조달해도 금리 이점은 없습니다. 확정된 만기 상환액은 별도로 확보합니다. 90일물은 상환일을 미리 알 수 있어 지급 일정을 분산하기 쉽습니다.</p>
       <p><b>외화국채 인정은 보류합니다.</b> 원화 완충비율 10% 중 최대 3%p를 외화국채로 대체할지는 고객 인출 시각까지 원화가 실제로 입금되는지 검증한 뒤 결정합니다.</p>
       <small>근거 · 12월 17일 ALM 연구 요약(Consensus 논문 및 글로벌 금융그룹 7곳의 사례 검토). 확정 정책이나 검증된 최적값은 아닙니다.</small>
     </aside>
+    ${almReview()}
     <figure class="cb-flow">
       <svg viewBox="0 0 960 235" role="img" aria-labelledby="cb-flow-title cb-flow-desc">
         <title id="cb-flow-title">부채의 이탈 속도와 자산의 현금화 시점 비교</title>
