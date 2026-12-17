@@ -1,3 +1,4 @@
+import {riskCreditFields} from './risk-byline.js';
 const passages = [
   "증권업 수신 비즈니스 확대 + 모험자본 등 자금흐름 강제",
   "부동산 관련 비즈니스는 성장 미진하겠으나, 증권업의 본질 중 하나가 자본시장과 관련한 서비스 제공임을 고려해보면 Fee 비즈니스 중심으로 증권업 수혜가 예상됨",
@@ -10,7 +11,7 @@ const passages = [
   "적극적으로 운용비즈니스를 확대해왔다는 점, 리테일, 영업 역량 모두 업계 최고수준이라는 점 고려할 때 당사가 증권업 중 가장 큰 수혜대상임은 분명해 보임"
 ];
 const title='2026년 이후 중장기 리스크 과제 제언';
-const credit='<span>작업일 <time datetime="2025-12-29">2025년 12월 29일</time></span><span>작성자 <b>황승태</b></span>';
+const credit=riskCreditFields('risk-agenda');
 const download='<a class="rv-file" href="./risk-agenda-20251229.pptx" download>원본 PPT 내려받기 <small>11장 · 발표자 메모 포함</small></a>';
 const ext=(name,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a>';
 const fsc=ext('금융위 · 종투사 공급 실적','https://fsc.go.kr/no010101/87831');

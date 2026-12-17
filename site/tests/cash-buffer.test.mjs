@@ -21,7 +21,7 @@ test('Cash buffer has matching author and date on the report and checklist, pres
   const row=list.split('data-risk-id="cash-buffer-analysis"')[1].split('</article>')[0];
   has(row,[title,'href="#cash-buffer"','이론·케이스 검토','이론 · 케이스 분석 보고서 열기 →','data-check="cash-buffer-analysis"','href="#rate-response"','?q=guide-demand-note-cash-buffer#questions']);
   const credit=riskByline('cash-buffer-analysis');
-  has(credit,['작성자 <b>황승태</b>','작성일 <time datetime="2026-12-16">2026.12.16</time>']);
+  has(credit,['작업자 <b>황승태</b>','작성일 <time datetime="2026-12-16">2026.12.16</time>']);
   for(const part of [row,html]) {
     assert.equal(part.split(credit).length,2);
     assert.doesNotMatch(part,/이정규/);

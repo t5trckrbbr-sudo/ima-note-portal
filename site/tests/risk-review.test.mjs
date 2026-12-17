@@ -11,7 +11,7 @@ test('Review is linked from the first of eight checklist items and carries the c
  assert.match(list,/href="#risk-review"/);
  assert.equal((list.match(/data-risk-row=/g)||[]).length,8);
  for(const markup of [list,html]){
-  assert.match(markup,/2025년 12월 29일/);
+  assert.match(markup,/작성일 <time datetime="2025-12-29">2025\.12\.29<\/time><\/span><span>작업자 <b>황승태/);
   assert.match(markup,/황승태/);
   assert.match(markup,/risk-agenda-20251229.pptx/);
  }

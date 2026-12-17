@@ -19,16 +19,15 @@ test('Only the five attributed reports display author and writing date',()=>{
     if (noReport.includes(topic)) {
       assert.equal(entries.length,0,topic);
       assert.equal(riskByline(topic),'');
-      assert.doesNotMatch(html,/작성자|작성일|이정규|황승태|2026\.12\.(14|16)/);
+      assert.doesNotMatch(html,/작성자|작업자|작성일|이정규|황승태|2026\.12\.(14|16)/);
       assert.ok(html.includes(`data-check="${topic}"`));
       assert.match(html,/관련 데이터 확인/);
       continue;
     }
     assert.equal(entries.length,1,topic);
-    assert.ok(entries[0].includes(`작성자 <b>${topic==='trading-funds'?'이정규':'황승태'}</b>`),topic);
-    const date=topic==='cash-buffer-analysis'?'2026-12-16':'2026-12-14';
-    if(topic==='risk-agenda')assert.match(entries[0],/작업일 <time datetime="2025-12-29">2025년 12월 29일/);
-    else assert.ok(entries[0].includes(`작성일 <time datetime="${date}">${date.replaceAll('-', '.')}</time>`),topic);
+    const date=topic==='risk-agenda'?'2025-12-29':topic==='cash-buffer-analysis'?'2026-12-16':'2026-12-14';
+    const author=topic==='trading-funds'?'이정규':'황승태';
+    assert.equal(entries[0],`<small class="risk-byline"><span>작성일 <time datetime="${date}">${date.replaceAll('-', '.')}</time></span><span>작업자 <b>${author}</b></span></small>`,topic);
     assert.ok(html.indexOf('</label>') < html.indexOf(entries[0]));
     assert.ok(html.indexOf(entries[0]) < html.indexOf('<p>'));
   }
