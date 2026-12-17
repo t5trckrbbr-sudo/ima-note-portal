@@ -41,3 +41,12 @@
  .ag .agx-select button{font-size:.88rem;padding:.45rem .65rem}
 }
 @container(max-width:18rem){.agx-firm svg{display:none}.agx-net{grid-template-columns:7rem 1fr 4.5rem}.ag .agx-select button{padding-inline:.35rem}}
+.ag .agx-source{margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #d5e0eb}
+.agx-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;text-align:center;font-size:.94rem;overflow-wrap:anywhere}
+.agx-periods>div{background:#f2f6fb;border-radius:.6rem;overflow:hidden}
+.agx-periods>div>span{display:block;background:#deecfb;color:#174e86;padding:.45rem .25rem}
+.agx-periods b{display:block;margin:.65rem .25rem .25rem}
+.agx-periods>div>div{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;padding:.25rem .2rem .8rem}
+.agx-periods>div>div span{background:white;color:#075e58;border:1px solid #b5deda;border-radius:.32rem;padding:.08rem .5rem;font-weight:600}
+@container(max-width:39rem){.agx-periods{grid-template-columns:repeat(2,minmax(0,1fr));font-size:.9rem}}
+@container(max-width:17rem){.agx-periods{grid-template-columns:1fr}.agx-select{flex-wrap:wrap}}

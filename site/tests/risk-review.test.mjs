@@ -50,10 +50,31 @@ test('Full agenda opens as a native report with every body paragraph and present
  }
 });
 
+
+test('All PPT wording is visible in its own chapter before opening any reviews or numeric details',()=>{
+ const report=renderDetail('risk-agenda',data);
+ const [intro,...panels]=report.split(/<section class="ag-section" data-rr-panel="\d+">/);
+ const visible=markup=>markup.replace(/<details\b[^>]*>[\s\S]*?<\/details>/g,'')
+   .replace(/<[^>]*>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+ const parts=[intro.split('<header class="ag-cover">')[1],...panels].map(visible);
+ assert.equal(parts.length,slides.length);
+ for(const [i,{shapes,notes,table}] of slides.entries()){
+   // The presentation's repeating footer appears once on the web cover.
+   const original=shapes.slice(0,i===0?undefined:i===1?-1:-2).flat();
+   for(const line of [...original,...notes,...table.flat()]){
+     if(line)assert.ok(parts[i].includes(line),'PPT '+(i+1)+'쪽 · '+line);
+   }
+   assert.doesNotMatch(parts[i],/AI 중간 평가|원문 도식 ·|공급망을 결정하는 기준이 어떻게 달라졌나/);
+ }
+ assert.match(panels[1],/class="ag-orbit"[\s\S]*<span>AI기술 혁명<\/span>/);
+ assert.ok(panels[1].includes('File:Thesis-Antithesis-Synthesis.jpg'));
+ assert.equal((panels[1].match(/<li>/g)||[]).length,slides[2].shapes[1].length);
+});
+
 test('Visual agenda opens only valid chapters and keeps the original and review separate',()=>{
  const report=renderDetail('risk-agenda',data);
  assert.deepEqual([...report.matchAll(/data-ag-goto="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,5,6,7,8,9]);
- for(const cls of ['ag-net','ag-river','ag-funding','ag-cycle','ag-actions','agx-net','agx-pair','agc-signal','agc-pair']) assert.ok(report.includes('class="'+cls+'"'),cls);
+ for(const cls of ['ag-order','ag-river','ag-funding','ag-cycle','ag-actions','agx-net','agx-pair','agc-signal','agc-pair']) assert.ok(report.includes('class="'+cls+'"'),cls);
  assert.match(report,/설명용 가상 수치/);
  assert.match(report,/2025년 원문 가정/);
  assert.match(report,/75\.52조 원/);

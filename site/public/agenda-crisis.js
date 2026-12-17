@@ -1,3 +1,5 @@
+import {sourceRows} from './agenda-source.js';
+
 // Editorial illustrations of the two crisis types in the original proposal (slide 11).
 const rhino = `<svg viewBox="0 0 400 164" aria-hidden="true">
   <path fill="#fff0d6" d="M0 0h400v164H0z"/>
@@ -50,25 +52,29 @@ const swan = `<svg viewBox="0 0 400 164" aria-hidden="true">
 </svg>`;
 
 function governance() {
-  return `<div class="agc-pair">
-    <figure>${rhino}<figcaption>회색 코뿔소 <span>2022년 물가 충격</span></figcaption>
-      <p>위험을 알고도 손실 확정을 미루면 대응이 늦어진다.</p>
-      <b>노출 규모 축소 · 헤지 검토</b></figure>
-    <figure>${swan}<figcaption>검은백조 <span>2020년 코로나19</span></figcaption>
-      <p>충격을 미리 예상하기 어렵다면 평소에 손실을 감당할 여력을 쌓는다.</p>
-      <b>자본 축적 · 자산배분</b></figure>
+  const s = sourceRows(10);
+  const [why, reason1, reason2, detail1, detail2, solution, step1, action1, step2, ...actions] = s[10];
+  const animal = (art, name, action, context = '') => `<figure>
+    ${art}
+    <figcaption>${name.join(' ')}${context}</figcaption>
+    <b>${action[0]}</b><p>${action.slice(1).join('<br>')}</p>
+  </figure>`;
+  return `<h3>${s[2][0]}</h3>
+  <div class="agc-pair">
+    ${animal(rhino, s[3], s[7], `<span>${s[9][0]}　${s[5].join(' ')}</span>`)}
+    ${animal(swan, s[4], s[6])}
   </div>
-  <h3>경고를 실제 결정으로 잇는 방법</h3>
   <div class="agc-lines">
-    <div><b>위험 인식이 개인에 머문다</b><span>유발 사건과 사전 징후를 공유하고 위기대응위원회 안건으로 올린다.</span></div>
-    <div><b>부서별 손익 목표가 발목을 잡는다</b><span>위기 때 자산을 줄이는 부서가 불이익을 받지 않도록 사업목표 조정과 선제 대응 보상을 검토한다.</span></div>
-  </div>
-  <div class="ag-point"><b>원문 제안</b>　시장 경보가 울리기 전에도 최고위험관리책임자(CRO)의 판단으로 위기대응위원회를 열고, 부서별 자산 축소를 전사 차원에서 결정할 수 있게 한다.</div>`;
+    <div><b>${why}</b><span><strong>${reason1}</strong><br><strong>${reason2}</strong><br>${detail1}<br>${detail2}</span></div>
+    <div><b>${solution}</b><span><strong>${step1}</strong><br>${action1}<br><strong>${step2}</strong><br>${actions.join('<br>')}</span></div>
+  </div>`;
 }
 
 function warnings() {
+  const s = sourceRows(9);
+  const [usual, cycle, arrears, divider, future, ...risks] = s[13];
   return `<figure class="agc-signal">
-    <figcaption>시장이 움직이기 전에 어떤 신호를 볼 수 있을까?</figcaption>
+    <figcaption>${s[9][0]}</figcaption>
     <svg viewBox="0 0 720 132" aria-hidden="true">
       <path d="M0 29h720M0 66h720M0 103h720" fill="none" stroke="#d2e0eb"/>
       <path d="M360 0v132" stroke="#df752c" stroke-width="2" stroke-dasharray="5 6"/>
@@ -77,14 +83,22 @@ function warnings() {
       <circle cx="360" cy="96" r="8" fill="#df752c" stroke="white" stroke-width="3"/>
       <circle cx="601" cy="23" r="8" fill="#1966bf" stroke="white" stroke-width="3"/>
     </svg>
-    <div><b>사전 징후 포착</b><b>사건 발생</b><b>변동성 확대</b></div>
-    <small>시장의 반응 순서를 설명하는 개념도 · 실제 시장 데이터와 시점은 다를 수 있습니다.</small>
+    <div><b>${s[10][0]}</b><b>${s[12][0]}</b><b>${s[6][0]}</b></div>
   </figure>
   <div class="agc-lines">
-    <div><b>현행 경보지표</b><span>시장지표의 변동에 가중치를 부여해 대응 단계를 정하고, 자산을 줄이거나 유동성을 확보한다.</span></div>
-    <div><b>추가 제안 · 사전 징후 감시</b><span>당사 보유 자산에 큰 손실을 줄 시나리오 3~4개를 정한다. 어떤 사건이 위기를 촉발할지 역으로 짚고, 사전 징후를 포착하면 최고위험관리책임자(CRO)에게 보고한다.</span></div>
+    <div><b>${usual}</b><span>${cycle}　${arrears}</span></div>
+    <small>${divider}</small>
+    <div><b>${future}</b><span>${risks.join('　')}</span></div>
   </div>
-  <div class="ag-point">경기사이클과 연체율에 더해 AI 거품, 사모대출 부실, 지정학적 갈등, 인플레이션을 함께 점검한다. 시장 반응이 빠르면 변동성 확대를 확인한 뒤에는 대응이 늦을 수 있다.</div>`;
+  <h3>${s[2].join(' ')}</h3>
+  <div class="ag-grid ag-flow">
+    ${[3,4,5].map(i => `<div><b>${s[i].join(' ')}</b><p>${s[i+12].join('<br>')}</p></div>`).join('')}
+  </div>
+  <div class="ag-point">${s[18].join('<br>')}</div>
+  <h3>${s[8].join(' ')}</h3>
+  <div class="agc-lines">
+    <div><b>${s[21][0]}</b><span><strong>${s[7][0]}</strong><br>${s[7].slice(1).join('<br>')}</span></div>
+  </div>`;
 }
 export function crisisFigure(n) {
   return n === 9 ? warnings() : governance();

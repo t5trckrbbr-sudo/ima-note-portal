@@ -1,4 +1,4 @@
-// Diagrams summarise the original 2025 argument. Only the funding graphic uses amounts.
+import {sourceRows} from './agenda-source.js';
 import {slides} from './risk-agenda-data.js';
 
 const scene=[
@@ -21,48 +21,64 @@ const scene=[
 const art=i=>`<svg viewBox="0 0 156 96" aria-hidden="true" class="ag-scene"><ellipse cx="78" cy="84" rx="55" ry="5" fill="#0d488d" opacity=".08"/>${scene[i]}</svg>`;
 
 export function overviewGraphic(){
-  const steps=[
-    ['세계 질서 재편','미·중 기술 경쟁이 공급망을 바꾸고 AI 투자를 늘린다.',1],
-    ['국내 자금 이동','정부와 가계의 자금이 자본시장을 거쳐 핵심 산업으로 향한다.',2],
-    ['증권업의 기회','수신과 수수료 기회가 늘지만 우량 자산을 둘러싼 경쟁도 커진다.',3],
-    ['속도 조절','같은 테마와 만기에 투자가 몰릴 때를 대비해 대응 순서를 정한다.',5]
-  ];
-  return `<p class="ag-thesis">자금이 몰리는 곳에 <b>수익 기회</b>와 <b>집중 위험</b>이 함께 생긴다.</p>
-    <div class="ag-route" role="group" aria-label="핵심 논지에서 관련 장으로 이동">${steps.map(([name,body,idx],i)=>`
-    <button type="button" data-ag-goto="${idx}" aria-label="${name} · ${body} 관련 장 보기">
-      ${art(i)}<strong>${name}</strong><span>${body}</span></button>`).join('')}</div>
+  const s=sourceRows(1);
+  return `<p class="ag-thesis">${s[3][0]}</p>
+    <div class="ag-route" role="group" aria-label="핵심 논지에서 관련 장으로 이동">${[1,2,3,5].map((idx,i)=>{
+      const start=6+i*5;
+      return `<button type="button" data-ag-goto="${idx}">
+        ${art(i)}<strong>${s[start][0]}　${s[start+1][0]}</strong><span>${s[start+2][0]}</span></button>`;
+    }).join('')}</div>
     <small class="ag-guide">그림을 누르면 해당 장으로 이동합니다.</small>`;
 }
 
-export function supplyChain(){
-  const stages=[
-    ['세계화','비용과 효율에 따라 국가 간 분업이 확대된다.'],
-    ['미·중 무역 갈등','미국이 중국 의존도를 낮추면서 공급망이 나뉜다.'],
-    ['생산기지 재편','관세와 투자 유인책으로 핵심 생산시설의 자국 이전을 추진한다.']
-  ];
-  const nodes=[[26,35],[62,17],[51,75],[118,16],[151,49],[106,76]];
-  const edges=[[[0,1],[0,2],[0,4],[1,5],[1,3],[1,2],[2,4],[2,3],[2,5],[3,4],[4,5],[3,5]],
-    [[0,1],[1,2],[0,2],[3,4],[4,5],[5,3]],[[0,1],[0,2],[0,3],[0,4],[0,5]]];
-  return `<figure class="ag-net"><figcaption>공급망을 결정하는 기준이 어떻게 달라졌나</figcaption>
-    <ol>${stages.map(([title,copy],i)=>{
-      const points=i===2?[[89,46],[89,9],[136,32],[118,78],[60,78],[42,32]]:nodes;
-      return `<li><svg viewBox="0 0 178 94" aria-hidden="true">
-        ${i===1?'<path d="M89 6V88" stroke="#c17c42" stroke-width="2" stroke-dasharray="4 4"/>':''}
-        ${edges[i].map(([a,b])=>`<path d="M${points[a]}L${points[b]}" stroke="${i===2?'#178e86':'#699cc6'}" stroke-width="2"/>`).join('')}
-        ${points.map(([x,y],j)=>`<circle cx="${x}" cy="${y}" r="${i===2&&!j?13:8}" stroke="#fff" stroke-width="2" fill="${i===2&&!j?'#dc6c24':i===1&&j>2?'#008678':'#1966b1'}"/>`).join('')}
-      </svg><b>${title}</b><p>${copy}</p></li>`;
-    }).join('')}</ol><small>2025년 원문 해석 · 점은 생산 거점, 선은 공급 관계를 나타내며 실제 거래 규모와 무관합니다.</small></figure>
-    <p class="ag-take">AI 기술 경쟁까지 겹치면서 한국도 반도체와 전력 인프라에 자금을 어떻게 배분할지가 중요해졌다.</p>`;
+// Adapt the CC0 circular markers and spiral to the PPT's two distinct branches.
+// Only the 合2 path passes through the AI label. No edge connects 合1 to 合2.
+export function dialecticGraphic(){
+  const s=sourceRows(2);
+  const keys=['thesis','counter','first','second'];
+  const entries=keys.map((key,i)=>{
+    const [label,...lines]=s[2+i];
+    return `<div class="ag-order-entry ${key}"><dt>${label}</dt><dd>${lines.join('<br>')}</dd></div>`;
+  }).join('');
+  return `<figure class="ag-order">
+    <div class="ag-order-grid">
+      <div class="ag-orbit" role="img" aria-label="正에서 反으로, 反에서 合1과 合2로 갈라집니다. 合2로 가는 경로에 ${s[6][0]}이 있습니다.">
+        <svg viewBox="0 0 240 190" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ag-conflict"><stop stop-color="#2168ae"/><stop offset="1" stop-color="#ce4256"/></linearGradient>
+            <linearGradient id="ag-transition" x2="1" y2="1"><stop stop-color="#6652ab"/><stop offset="1" stop-color="#ce4256"/></linearGradient>
+            <linearGradient id="ag-revolution" x2="0" y2="1"><stop stop-color="#d97014"/><stop offset=".51" stop-color="#058477"/><stop offset="1" stop-color="#ce4256"/></linearGradient>
+            <g id="ag-orbits" fill="none">
+              <path stroke="url(#ag-conflict)" d="M0 190C64 237 176 237 240 190"/>
+              <path stroke="url(#ag-transition)" d="M240 190C131 179 109 11 0 0"/>
+              <path stroke="url(#ag-revolution)" d="M240 190C271 145 271 45 240 0"/>
+            </g>
+          </defs>
+          <use href="#ag-orbits" stroke-width="28" opacity=".1"/>
+          <use href="#ag-orbits" stroke-width="14"/>
+          <g fill="none" stroke="white" stroke-linecap="round" stroke-width="3">
+            <path transform="translate(153 223) rotate(-8)" d="M-7 -5L-1 0L-7 5M2 -5L8 0L2 5"/>
+            <path transform="translate(84 49) rotate(-133)" d="M-7 -5L-1 0L-7 5M2 -5L8 0L2 5"/>
+            <path transform="translate(259 52) rotate(-101)" d="M-7 -5L-1 0L-7 5M2 -5L8 0L2 5"/>
+          </g>
+        </svg>
+        ${keys.map((key,i)=>`<b class="${key}">${s[2+i][0].slice(1).split(' ')[0]}</b>`).join('')}
+        <span>${s[6][0]}</span>
+      </div>
+      <dl>${entries}</dl>
+    </div>
+    <figcaption>도식 참고 · <a href="https://commons.wikimedia.org/wiki/File:Thesis-Antithesis-Synthesis.jpg" target="_blank" rel="noopener">Eden Aviv</a> · <a href="https://commons.wikimedia.org/wiki/File:Dialettica_hegeliana.png" target="_blank" rel="noopener">Limonc</a> (CC0) · PPT 3쪽에 맞춰 재구성</figcaption>
+  </figure>`;
 }
 
 export function domesticFlow(){
   const stage=(name,sub)=>`<div><b>${name}</b><span>${sub}</span></div>`;
   const junction=`<svg viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28C52 28 38 60 100 60" stroke="#277dcb"/><path d="M0 92C52 92 38 60 100 60" stroke="#069183"/></svg>`;
-  return `<figure class="ag-river"><figcaption>원문이 제시한 두 가지 자금 유입 경로</figcaption>
-   <div class="ag-river-flow"><div>${stage('가계자산','부동산에서 금융투자로')}${stage('정부 재정','국민성장펀드 등 정책자금')}</div>
-    ${junction}${stage('자본시장','투자 자금 공급')}<svg viewBox="0 0 82 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60H82" stroke="#0f7f88"/></svg>
-    ${stage('핵심 산업','AI · 반도체 · 인프라')}</div></figure>
-   <h3>자금 이동의 배경이 된 세 지표</h3>`;
+  return `<figure class="ag-river"><figcaption>자금 이동 경로 · 보조 도식</figcaption>
+   <div class="ag-river-flow"><div>${stage('가계자산','부동산에서 자본시장으로')}${stage('정부 재정','국민성장 펀드')}</div>
+    ${junction}${stage('자본시장','')}<svg viewBox="0 0 82 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60H82" stroke="#0f7f88"/></svg>
+    ${stage('AI 등 핵심 산업','')}</div></figure>
+   `;
 }
 
 // Each obligation total is the rounded figure in the source slide, not a sum of rounded company amounts.
@@ -71,7 +87,7 @@ const trillions=value=>(eok(value)/10000).toFixed(2);
 export function fundingGraphic(){
   const rows=slides[4].table.slice(2), total=rows.at(-1);
   return `<figure class="ag-funding">
-    <figcaption>7개사 예상 수신 중 모험자본 보유의무는 얼마일까?</figcaption>
+    <figcaption>모험자본 보유의무 · 비율별 비교</figcaption>
     <small>2025년 원문 가정 · 수신 규모를 고정하고 의무비율만 바꿔 비교합니다.</small>
     <div class="ag-assume"><div>예상 수신 <b>${trillions(total[3])}조 원</b></div>
       <div class="ag-rates" role="group" aria-label="모험자본 의무비율">${slides[4].table[1].slice(4).map((r,i)=>`<button type="button" data-ag-rate="${i}" aria-pressed="${i===0}">${r}</button>`).join('')}</div>
@@ -86,11 +102,13 @@ function obligation(i){
 }
 
 export function cycleGraphic(){
+  const s=sourceRows(5);
+  const label=i=>s[i].join('<br>');
   return `<figure class="ag-cycle">
-    <figcaption>운용손익이 꺾이기 전, 언제 속도를 늦출까?</figcaption>
+    <figcaption>${label(3)} · ${label(5)}</figcaption>
     <small>원문 시나리오를 그린 개념도 · 실제 손익 추이나 예측치가 아닙니다.</small>
     <div class="ag-plot">
-      <div class="ag-stage"><b>자산 확대</b><b>수익성 정체</b><b>가격 충격</b></div>
+      <div class="ag-stage">${[6,7,8].map(i=>`<b>${label(i)}</b>`).join('')}</div>
       <svg viewBox="0 0 720 140" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="ag-fill" x2="0" y2="1"><stop stop-color="#2c8ccf" stop-opacity=".26"/><stop offset="1" stop-color="#339dcd" stop-opacity=".02"/></linearGradient></defs>
         <path d="M240 0V140M480 0V140" stroke="#a2bad1" stroke-dasharray="4 4"/>
@@ -98,21 +116,24 @@ export function cycleGraphic(){
         <path d="M0 125C120 110 143 35 240 22S392 20 480 20" stroke="#1966bf"/>
         <path d="M480 20C540 21 530 99 600 109S679 104 720 128" stroke="#ce532a"/>
       </svg>
-      <span>시간 경과</span>
+      <span>${label(4)}</span>
     </div>
-    <ol>${[['성장','IMA로 운용자산이 늘면서 자기자본이익률(ROE)이 오른다.'],['점검','자금이 몰려 운용수익률이 낮아지면 만기와 투자처를 다시 점검한다.'],['대응','AI·모험자본에 쏠린 자산의 가격이 급락하면 손실이 커질 수 있다.']].map(([head,body])=>`<li><b>${head}</b> ${body}</li>`).join('')}</ol>
-    </figure>`;
+    <ol>${[12,11,13].map(i=>`<li>${label(i)}</li>`).join('')}</ol>
+    </figure><div class="ag-point"><b>${s[10][0]}</b><br>${s[10].slice(1).join('<br>')}</div>`;
 }
 
 export function responseMap(){
   const actions=[
-    ['테마 집중','다른 기업이 같은 위험에 노출됐나?','<circle cx="17" cy="21" r="12"/><circle cx="31" cy="21" r="12"/><circle cx="24" cy="33" r="12"/>'],
-    ['만기 분산','한 시기에 상환이 몰리나?','<rect x="5" y="9" width="38" height="33" rx="5"/><path d="M5 20h38M15 5v9m18-9v9M14 28h4m6 0h4m6 0h1M14 35h4m6 0h4"/>'],
-    ['위기 징후','어떤 사건이 손실로 이어지나?','<circle cx="24" cy="24" r="20"/><path d="M4 24h10l5-11 8 22 5-11h12"/>'],
-    ['의사결정','누가 언제 자산 축소를 결정하나?','<path d="M24 14v10M9 33v-9h30v9"/><rect x="17" y="3" width="14" height="11" rx="2"/><rect x="2" y="33" width="14" height="11" rx="2"/><rect x="32" y="33" width="14" height="11" rx="2"/>']
+    '<circle cx="17" cy="21" r="12"/><circle cx="31" cy="21" r="12"/><circle cx="24" cy="33" r="12"/>',
+    '<rect x="5" y="9" width="38" height="33" rx="5"/><path d="M5 20h38M15 5v9m18-9v9M14 28h4m6 0h4m6 0h1M14 35h4m6 0h4"/>',
+    '<circle cx="24" cy="24" r="20"/><path d="M4 24h10l5-11 8 22 5-11h12"/>',
+    '<path d="M24 14v10M9 33v-9h30v9"/><rect x="17" y="3" width="14" height="11" rx="2"/><rect x="2" y="33" width="14" height="11" rx="2"/><rect x="32" y="33" width="14" height="11" rx="2"/>'
   ];
-  return `<p>운용자산이 커질 때 확인할 네 가지 질문입니다. 각 항목을 선택하면 대응 방안으로 이동합니다.</p>
-   <div class="ag-actions">${actions.map(([head,body,icon],i)=>`<button type="button" data-ag-goto="${6+i}"><svg aria-hidden="true" viewBox="0 0 48 48">${icon}</svg><span><b>${head}</b>${body}</span></button>`).join('')}</div>`;
+  return `<h3>${sourceRows(6)[17].join(' ')}</h3>
+   <div class="ag-actions">${actions.map((icon,i)=>{
+     const [num,title]=sourceRows(7+i)[0][0].split(' : ');
+     return `<button type="button" data-ag-goto="${6+i}"><svg aria-hidden="true" viewBox="0 0 48 48">${icon}</svg><span><b>${num}</b>${title}</span></button>`;
+   }).join('')}</div>`;
 }
 
 export function bindVisuals(root,nav){
