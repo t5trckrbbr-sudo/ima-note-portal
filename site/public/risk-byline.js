@@ -7,6 +7,7 @@ const credits = new Map([
 ]);
 
 export function riskByline(topic) {
+  if (topic==='risk-agenda') return '<small class="risk-byline"><span>작업일 <time datetime="2025-12-29">2025년 12월 29일</time></span><span>작성자 <b>황승태</b></span></small>';
   const credit = credits.get(topic);
   if (!credit) return '';
   const [author, date] = credit;

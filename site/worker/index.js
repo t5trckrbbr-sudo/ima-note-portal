@@ -7,7 +7,7 @@ export default {async fetch(request,env,ctx){const url=new URL(request.url);let 
  const headers={'Content-Type':asset.type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'};
  let body=null;
  if(asset.base64){
-  headers['Content-Disposition']=(asset.type==='application/pdf'||asset.type==='image/png'?'inline':'attachment')+'; filename="'+key.slice(1)+'"';
+  headers['Content-Disposition']=(asset.type==='application/pdf'||asset.type.startsWith('image/')?'inline':'attachment')+'; filename="'+key.slice(1)+'"';
   if(request.method==='GET')body=decodeDocument(asset.base64);
  }else if(request.method==='GET')body=asset.body;
  response=new Response(body,{headers});

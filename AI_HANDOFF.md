@@ -203,3 +203,6 @@
 - `.openai/hosting.json`의 project ID와 기존 audience를 유지하고, 운영 D1·DB 스키마·적용된 마이그레이션을 초기화하지 않습니다.
 - 공개 열람·로그인 없는 작성은 사용자의 명시적 선택입니다.
 - 앱 디렉터리에서 `npm run check`, `npm test`, `npm run build` 통과 후 검증한 소스를 push하고 같은 Sites 프로젝트에 새 버전을 배포합니다.
+
+## 2026.12.17 중장기 제언 1년 리뷰
+리스크점검 첫 항목 #risk-agenda와 #risk-review는 2025.12.29 황승태 원본(발표자 메모 포함)과 2026.12.17 현재의 AI 사후 평가를 구분합니다. 체크리스트 8건 중 첫 항목입니다. 웹 원문은 public/risk-agenda.js, risk-agenda.css, risk-agenda-data.js와 agenda-figure-*를 사용합니다. public/risk-review.js의 7개사 대조는 2026.9월 별도 공시 반올림 수치에 고정합니다. 금융위 규제 조달액, 9사 합계, 미래 전망치와 섞지 않습니다. 배포 시 risk-review.css, risk-review.js, risk-agenda-20251229.pptx를 함께 유지합니다.
