@@ -236,3 +236,8 @@
   .cb-table :is(td,th) {padding:.38rem}
   .cb-step tr,.cb-model,.cb-report figure {break-inside:avoid}
 }
+
+.cb-overview .cb-alm {margin:clamp(1rem,3cqi,2rem);word-break:keep-all;overflow-wrap:anywhere}
+.cb-alm h2 {margin:.4rem 0 .75rem;font-size:clamp(1.15rem,2.5cqi,1.45rem);line-height:1.45}
+.cb-alm p,.cb-step .cb-insight p+p {margin:.6rem 0}
+.cb-alm small {display:block;margin-top:.9rem}

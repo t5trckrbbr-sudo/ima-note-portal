@@ -30,6 +30,13 @@ function overview() {
       ${riskByline('cash-buffer-analysis')}
       <p>수시물의 ${RATE_RESPONSE_DEFAULTS.bufferTotalPct}%를 확보해도 고객이 인출하는 시각에 원화가 부족할 수 있습니다.</p>
     </div>
+    <aside class="cb-insight cb-alm" aria-labelledby="cb-alm-title">
+      <div class="cb-kicker">2026.12.17 · 자산부채관리(ALM) 검토안</div>
+      <h2 id="cb-alm-title">원화는 수시물의 10%로 잠정 유지하고, 1년물 일부는 60~90일물로 분산 검토</h2>
+      <p>수시물과 90일물의 고시금리가 같다면 수시물로만 조달해도 금리 이점은 없습니다. 90일물은 상환일을 미리 알 수 있어 지급 일정을 분산하기 쉽습니다.</p>
+      <p><b>외화국채 인정은 보류합니다.</b> 원화 완충비율 10% 중 최대 3%p를 외화국채로 대체할지는 고객 인출 시각까지 원화가 실제로 입금되는지 검증한 뒤 결정합니다.</p>
+      <small>근거 · 12월 17일 ALM 연구 요약(Consensus 논문 및 글로벌 금융그룹 7곳의 사례 검토). 확정 정책이나 검증된 최적값은 아닙니다.</small>
+    </aside>
     <figure class="cb-flow">
       <svg viewBox="0 0 960 235" role="img" aria-labelledby="cb-flow-title cb-flow-desc">
         <title id="cb-flow-title">부채의 이탈 속도와 자산의 현금화 시점 비교</title>
@@ -347,6 +354,12 @@ function designCases() {
   const matrix=cases.map(c=>[c.key+' · '+c.name,c.liquidity,c.exposure,c.income,c.evidence]);
   return section(4,'같은 지급 수요에 대응하는 여섯 가지 설계',`
     <p>원화 10% 유지안을 기준으로 당일 지급 여력, 비용과 실행 조건을 비교합니다. B~F의 비중과 운영 방식은 검토안입니다.</p>
+    <aside class="cb-insight">
+      <h3>12월 17일 추가 검토 · 1년물 만기를 줄일 때의 판단 기준</h3>
+      <p>1년물 일부를 60~90일물로 바꾸면 금리가 낮은 만큼 이자를 아낄 수 있지만 차환 횟수가 늘어납니다. 만기일을 나눠도 재조달 금리가 오르거나 고객이 만기 연장을 거절하면 절감액이 줄어듭니다.</p>
+      <p><b>비용 비교</b> · 같은 원금과 기간으로 1년물 이자와 단기물의 최초·차환 이자를 비교합니다. 여기에 추가 현금 보유에 따른 기회비용과 비상조달 비용을 반영합니다.</p>
+      <p><b>지급 여력</b> · 차환에 실패한 만기 상환과 수시물 인출이 겹치는 날에도 시간대별 원화 잔액이 부족하지 않은 범위에서 전환 규모를 정합니다.</p>
+    </aside>
     <div class="cb-tabs" role="tablist" aria-label="완충자산 설계 대안">
       ${cases.map(({key,name},i)=>`<button type="button" id="cb-tab-${key}" role="tab" aria-controls="cb-choice-${key}" aria-selected="${!i}" tabindex="${i?-1:0}" data-cb-case="${key}"><span>${key}</span>${name}</button>`).join('')}
     </div>

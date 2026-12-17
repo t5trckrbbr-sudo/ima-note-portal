@@ -91,3 +91,8 @@ test('Daily, point-in-time and quarterly measurements stay distinct from the 25 
   changed.promNoteDart202609.find(f=>f.firm==='한국투자증권').equityTril=13.57;
   has(renderDetail('cash-buffer',changed),['2024Q1 65%','13.57조 원']);
 });
+
+test('December ALM proposal distinguishes the interim KRW buffer from conditional FX recognition',()=>{
+  has(text,['2026.12.17','수시물의 10%로 잠정 유지','1년물 일부는 60~90일물','수시물과 90일물의 고시금리가 같다면','외화국채 인정은 보류','차환에 실패','확정 정책이나 검증된 최적값은 아닙니다']);
+  has(renderDetail('rate-response',D),['장중 지급능력 검증까지 외화국채 인정을 보류']);
+});
