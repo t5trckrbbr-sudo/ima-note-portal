@@ -1,8 +1,8 @@
 import {reportNavigation, bindReportNavigation} from './report-navigation.js';
-import {riskByline} from './risk-byline.js';
+import {riskByline,reviewStatus} from './risk-byline.js';
 import {RATE_RESPONSE_DEFAULTS, dailyFunding, decemberFunding, currentBuffer, fundingAmount} from './rate-response.js';
 
-export const cashBufferStatus = '<span class="cb-review-status">검토중</span>';
+export {reviewStatus as cashBufferStatus};
 
 const steps = [
   '01 제도·규제 비교', '02 뱅크런·지준 진화사', '03 5대 산정 이론',
@@ -80,7 +80,7 @@ function overview() {
       <span>한국투자증권 · 발행어음 수시물 유동성 검토</span>
       <div class="cb-report-title">
         <h1>현금성자산 비중에 대한 이론적·케이스 분석</h1>
-        ${cashBufferStatus}
+        ${reviewStatus}
       </div>
       ${riskByline('cash-buffer-analysis')}
       <p>현재 검토 중인 안건으로, 원화 보유 비율과 외화국채 인정 범위는 아직 확정되지 않았습니다.</p>

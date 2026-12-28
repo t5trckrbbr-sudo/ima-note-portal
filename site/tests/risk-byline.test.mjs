@@ -9,9 +9,9 @@ const list=renderDetail('pension-risk',data);
 const articles=[...list.matchAll(/<article data-risk-row="[^"]+" data-risk-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
 const bylines=html=>html.match(/<small class="risk-byline">[\s\S]*?<\/small>/g)||[];
 
-test('Only the five attributed reports display author and writing date',()=>{
-  assert.equal(articles.length,8);
-  assert.equal(bylines(list).length,5);
+test('Only the six attributed reports display author and writing date',()=>{
+  assert.equal(articles.length,9);
+  assert.equal(bylines(list).length,6);
   const noReport=['ima-maturity','capital-efficiency','asset-concentration'];
   assert.deepEqual(articles.filter(([,topic])=>noReport.includes(topic)).map(([,topic])=>topic),noReport);
   for(const [,topic,html] of articles){
@@ -25,8 +25,8 @@ test('Only the five attributed reports display author and writing date',()=>{
       continue;
     }
     assert.equal(entries.length,1,topic);
-    const date=topic==='risk-agenda'?'2025-12-29':topic==='cash-buffer-analysis'?'2026-12-16':'2026-12-14';
-    const author=topic==='trading-funds'?'이정규':'황승태';
+    const date=topic==='note-alm'?'2026-12-28':topic==='risk-agenda'?'2025-12-29':topic==='cash-buffer-analysis'?'2026-12-16':'2026-12-14';
+    const author=topic==='note-alm'?'ChatGPT':topic==='trading-funds'?'이정규':'황승태';
     assert.equal(entries[0],`<small class="risk-byline"><span>작성일 <time datetime="${date}">${date.replaceAll('-', '.')}</time></span><span>작업자 <b>${author}</b></span></small>`,topic);
     assert.ok(html.indexOf('</label>') < html.indexOf(entries[0]));
     assert.ok(html.indexOf(entries[0]) < html.indexOf('<p>'));
@@ -35,7 +35,7 @@ test('Only the five attributed reports display author and writing date',()=>{
 });
 
 test('Each attributed report repeats the corresponding checklist byline in the heading',()=>{
-  const reports=new Map([['risk-agenda','risk-agenda'],['venture-sourcing','venture-plan'],['rate-env-response','rate-response'],['cash-buffer-analysis','cash-buffer'],['trading-funds','trading-funds']]);
+  const reports=new Map([['risk-agenda','risk-agenda'],['venture-sourcing','venture-plan'],['rate-env-response','rate-response'],['cash-buffer-analysis','cash-buffer'],['note-alm','note-alm'],['trading-funds','trading-funds']]);
   for(const [topic,route] of reports){
     const row=articles.find(([,id])=>id===topic)[2];
     const report=renderDetail(route,data);

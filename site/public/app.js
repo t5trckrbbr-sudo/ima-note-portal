@@ -35,6 +35,7 @@ const riskReports = new Map([
   ['risk-agenda','2026년 이후 중장기 리스크 과제 제언'],
   ['risk-review', '2026년 이후 중장기 리스크 과제 제언 · 1년 리뷰'],
   ['cash-buffer', '현금성자산 비중에 대한 이론적·케이스 분석'],
+  ['note-alm', '발행어음 ALM · FTP와 조달만기'],
   ['rate-response', '금리 환경에 따른 대응'],
   ['venture-plan', '모험자본과 분기 말 수신 관리'],
   ['trading-funds', 'Trading성 펀드 투자 현황 및 관리 방안']
@@ -299,6 +300,7 @@ const searchItems=[
   {title:'2026년 이후 중장기 리스크 과제 제언',desc:'시장 뷰 · 시장뷰 · 2025.12.29 · 황승태 · 원문 · 테마별 집중도 · 만기 · 위기대응 · Pit-in',id:'risk-agenda'},
   {title:'2026년 이후 중장기 리스크 과제 제언 · 1년 리뷰',desc:'시장 뷰 · 시장뷰 · 2025.12.29 · 황승태 · 원본 PPT · 저금리 · 자본 배분 · 카디프생명 · Pit-in',id:'risk-review'},
   {title:'현금성자산 비중에 대한 이론적·케이스 분석',desc:'발행어음 수시물 · 뱅크런 · 지급준비율 · LCR · HQLA · MMF · Miller-Orr · Diamond-Dybvig · SVB · 국고채 RP · 외화국채 · 원화 유동성 · 완충자산',id:'cash-buffer'},
+  {title:'발행어음 ALM · FTP와 조달만기',desc:'검토중 · 자산부채관리 · 내부이전금리 · 성과급 · 위험조정수익 · 45bp · 유동성 프리미엄 · 1년물 · 만기 확대 · 차환 · 60~90일물 · ΔNII · ΔEVE',id:'note-alm'},
   {title:'Trading성 펀드 투자 현황 및 관리 방안',desc:'트레이딩성 펀드 · 발행어음 편입자산 · 운용부서 전결 · Income Fund · 듀레이션 · 유동성 Tier · Shadow Benchmark · 손실한도',id:'trading-funds'},
   {title:'모험자본과 분기 말 수신 관리',desc:'분기말 수신 조정 · 발행어음과 IMA · 1조 원 · 2,000억 원 버퍼 · 2027년 의무비율 20% · 현금성자산 · 현업 협의안',id:'venture-plan'},
   {title:'4대 은행 대출 흐름과 잔액',desc:'STEP 04 국민·신한·하나·우리은행 2020년 이후 4대 시중은행 상반기 순증 · 연간 순증 · 가계·소호·법인대출 · 기업대출 순증 · 생산적 금융 · 대기업대출',href:'?view=loan-growth#rate-response'},

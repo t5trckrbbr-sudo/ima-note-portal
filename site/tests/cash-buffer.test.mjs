@@ -16,12 +16,12 @@ const has=(source,items)=>items.forEach(item=>assert.ok(source.includes(item),it
 
 test('Cash buffer has matching author and date on the report and checklist, preserving all previous IDs',()=>{
   const ids=[...list.matchAll(/data-risk-id="([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(ids,['risk-agenda','venture-sourcing','rate-env-response','cash-buffer-analysis','trading-funds','ima-maturity','capital-efficiency','asset-concentration']);
-  has(list,['전체 8','높음 3','보통 2','검토안 3','href="#venture-plan"','href="#rate-response"','href="#trading-funds"']);
+  assert.deepEqual(ids,['risk-agenda','venture-sourcing','rate-env-response','cash-buffer-analysis','note-alm','trading-funds','ima-maturity','capital-efficiency','asset-concentration']);
+  has(list,['전체 9','높음 3','보통 2','검토안 4','href="#venture-plan"','href="#rate-response"','href="#trading-funds"']);
   const row=list.split('data-risk-id="cash-buffer-analysis"')[1].split('</article>')[0];
   has(row,[title,'href="#cash-buffer"','이론 · 케이스 분석 보고서 열기 →','data-check="cash-buffer-analysis"','href="#rate-response"','?q=guide-demand-note-cash-buffer#questions']);
   const status='<span class="cb-review-status">검토중</span>';
-  assert.equal(list.split(status).length,2);
+  assert.equal(list.split(status).length,3);
   assert.ok(row.includes(status));
   assert.ok(html.split('</h1>')[1].trimStart().startsWith(status));
   assert.ok(html.includes('아직 확정되지 않았습니다'));

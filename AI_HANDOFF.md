@@ -205,4 +205,11 @@
 - 앱 디렉터리에서 `npm run check`, `npm test`, `npm run build` 통과 후 검증한 소스를 push하고 같은 Sites 프로젝트에 새 버전을 배포합니다.
 
 ## 2026.12.17 중장기 제언 1년 리뷰
-리스크점검 첫 항목 #risk-agenda와 #risk-review는 2025.12.29 황승태 원본(발표자 메모 포함)과 2026.12.17 현재의 AI 사후 평가를 구분합니다. 체크리스트 8건 중 첫 항목입니다. 웹 원문은 public/risk-agenda.js, risk-agenda.css, risk-agenda-data.js와 agenda-figure-*를 사용합니다. public/risk-review.js의 7개사 대조는 2026.9월 별도 공시 반올림 수치에 고정합니다. 금융위 규제 조달액, 9사 합계, 미래 전망치와 섞지 않습니다. 배포 시 risk-review.css, risk-review.js, risk-agenda-20251229.pptx를 함께 유지합니다.
+리스크점검 첫 항목 #risk-agenda와 #risk-review는 2025.12.29 황승태 원본(발표자 메모 포함)과 2026.12.17 현재의 AI 사후 평가를 구분합니다. 웹 원문은 public/risk-agenda.js, risk-agenda.css, risk-agenda-data.js와 agenda-figure-*를 사용합니다. public/risk-review.js의 7개사 대조는 2026.9월 별도 공시 반올림 수치에 고정합니다. 금융위 규제 조달액, 9사 합계, 미래 전망치와 섞지 않습니다. 배포 시 risk-review.css, risk-review.js, risk-agenda-20251229.pptx를 함께 유지합니다.
+
+
+## 2026.12.28 발행어음 ALM 검토중
+
+- 리스크점검 9건 중 `#note-alm`은 현금성자산과 독립된 안건입니다. 목록·상세의 상태는 검토중으로 유지합니다. 부문 손익 배분, 실제 성과급 변화, 위험을 줄인 경제적 효과를 구분하고 1년물 확대와 단기 분산을 같은 자산 기준에서 비교합니다.
+- `public/note-alm.js`의 성과급 예시는 가상값입니다. 2026.12.03 도입안 v2와 11월 30일 기준 Book ALM Tool v2의 3년 FTP 가산 45bp는 모형 가정입니다. 1년물에서 3개월물로 옮기는 예시는 잔존만기 차이 190일과 금리 차이 25bp를 사용합니다. 금리와 재예치율 스트레스는 별개이며 결론이나 최적 비중을 정하지 않았습니다. 내부 첨부 원본을 공개 자산에 넣지 않습니다.
+- 변경 전 Sites v72, GitHub `00069ed2101e014738de3d26238b0d6041ce28cd`입니다.
