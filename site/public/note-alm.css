@@ -93,3 +93,62 @@
   .alm-report .rr-topbar a {min-height:2.5rem}
   .alm-report .alm-title h1 {font-size:1.24rem}
 }
+
+/* Maturity limits and the local funding comparison */
+.alm-report .alm-caption, .alm-refs, .alm-curve figcaption span, .alm-floors dt {
+  font-size:.875rem; color:var(--alm-slate); line-height:1.6;
+}
+.alm-refs {display:flex; flex-wrap:wrap; gap:.25rem 1.1rem; margin-top:.5rem}
+.alm-institutions {margin-top:1rem}
+.alm-institutions small {color:var(--alm-slate); font-weight:500}
+.alm-table-wrap {overflow-x:auto; margin:1rem 0 .6rem}
+.alm-table {width:100%; border-collapse:collapse; background:#fff; font-size:1rem; text-align:right}
+.alm-table caption {text-align:left; font-weight:600; font-size:.9rem; color:var(--alm-slate); margin-bottom:.5rem}
+.alm-table :is(th,td) {padding:.56rem .85rem; text-align:right; white-space:nowrap; border-bottom:1px solid #dce5ef}
+.alm-table tr>:first-child {text-align:left}
+.alm-table thead {background:#eef4fb; color:var(--alm-slate); font-size:.93rem}
+.alm-table b, .alm-floors dd {color:var(--alm-blue)}
+.alm-report .alm-more {color:#a74315}
+.alm-report .alm-less {color:#00675d}
+.alm-table :is(.alm-more,.alm-less), .alm-stress small:is(.alm-more,.alm-less) {font-weight:700}
+.alm-curve {margin:1rem 0; padding:clamp(.8rem,2cqi,1.25rem); border:1px solid #d6e2ef; border-radius:.65rem}
+.alm-curve figcaption {display:flex; justify-content:space-between; gap:.2rem 1rem; flex-wrap:wrap}
+.alm-plot {margin:1.6rem 1.45rem 2.5rem 1.65rem; height:clamp(14rem,29cqi,19rem); position:relative}
+.alm-plot svg {width:100%; height:100%; overflow:visible}
+.alm-plot span {position:absolute; white-space:nowrap; font-size:.875rem; line-height:1.3}
+.alm-axis {right:calc(100% + .6rem); transform:translateY(-50%); color:var(--alm-slate)}
+.alm-day {top:calc(100% + .6rem); transform:translateX(-50%); color:var(--alm-slate)}
+.alm-plot .alm-point {font-weight:750; transform:translate(-50%,.44rem); font-size:1rem}
+.alm-plot .alm-point.alm-more {transform:translate(-50%,calc(-100% - .45rem))}
+.alm-point::before,.alm-cross::before {content:""; position:absolute; border-radius:50%; width:.52rem; height:.52rem; background:currentColor; left:50%; transform:translateX(-50%); top:-.7rem}
+.alm-point.alm-more::before {top:calc(100% + .19rem)}
+.alm-cross {transform:translate(-100%,calc(-100% - .46rem)); color:var(--alm-ink); font-weight:700}
+.alm-cross::before {left:100%; top:calc(100% + .2rem)}
+.alm-floors {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:1rem 0 0; border:1px solid #d6e2ef; background:#d6e2ef; border-radius:.45rem; overflow:hidden}
+.alm-floors>div {padding:.75rem; background:white; text-align:center}
+.alm-floors dd {margin:.18rem 0 0; font-weight:700; font-size:1.12rem}
+.alm-funding-test .btn, .alm-sources+.alm-note {margin-top:1rem}
+@container alm (max-width:43rem) {
+  .alm-table {font-size:.9rem}
+  .alm-table :is(th,td) {padding:.5rem .45rem}
+  .alm-table thead {font-size:.875rem}
+  .alm-floors {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .alm-floors>div {padding:.6rem .25rem}
+}
+@container alm (max-width:22rem) {
+  .alm-compact :is(th,td) {padding:.52rem .16rem}
+}
+@media (max-width:640px) {
+  .alm-report .rr-pills {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+  .alm-report .rr-step-pill {white-space:normal;padding:.42rem .1rem;line-height:1.35}
+}
+@media print { .alm-table-wrap,.alm-curve,.alm-floors {break-inside:avoid} #alm-defaults {display:none} }
+@container alm (max-width:30rem) {
+  .alm-table :is(th,td) {padding:.5rem .22rem}
+  .alm-table th {white-space:normal;line-height:1.45;overflow-wrap:normal}
+  .alm-table tbody th {text-wrap:balance}
+  .alm-table thead th {text-wrap:balance}
+  .alm-table thead th:first-child {min-width:3.5rem}
+  .alm-plot .alm-cross {transform:translate(-106%,calc(-100% - .46rem))}
+  .alm-plot .alm-cross::before {left:106%}
+}

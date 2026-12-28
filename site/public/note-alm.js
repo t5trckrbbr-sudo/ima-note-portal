@@ -1,7 +1,10 @@
 import {reportNavigation, bindReportNavigation} from './report-navigation.js';
 import {riskByline, reviewStatus} from './risk-byline.js';
 
-const steps = ['성과급과 FTP', '1년물과 차환 위험'];
+import {globalLimits} from './note-alm-limits.js';
+import {fundingScenarios, bindFundingTest} from './note-alm-simulation.js';
+
+const steps = ['성과급과 FTP', '1년물과 차환 위험', '글로벌 한도 사례', '조달만기 시뮬레이션'];
 const amount = n => n.toLocaleString('ko-KR') + '억';
 const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toFixed(2) + '억 원';
 
@@ -94,7 +97,7 @@ function maturity() {
     </dl>
     <aside class="alm-note">
       <h3>어느 정도의 만기 차이를 감수할 수 있을까?</h3>
-      <p>같은 자산과 고객군에 대해 연간 총조달비용, 금리 충격에 따른 1년 순이자이익 변화(ΔNII)와 자산·부채 순현재가치 변화(ΔEVE)를 함께 비교한다. 유동성은 장중 최저 원화 잔액과 7·30·90일 최대 자금 부족액으로 확인한다.</p>
+      <p>같은 자산과 고객군에 대해 연간 총조달비용, 금리 충격에 따른 1년 순이자이익 변화(ΔNII)와 자산·부채 순현재가치 변화(ΔEVE)를 함께 비교한다. 유동성은 장중 최저 원화 잔액과 7·30·90·180일 최대 자금 부족액으로 확인한다.</p>
       <p>기존 현금성자산 안건의 원화 10% 잠정 유지와 60~90일물 분산은 함께 검증할 제안이다. 적정 조달 비중은 아직 정하지 않았다.</p>
     </aside>
     <nav class="alm-links" aria-label="관련 리스크점검 자료">
@@ -106,24 +109,27 @@ function maturity() {
   </section>`;
 }
 
-export function renderNoteAlm() {
+export function renderNoteAlm(evidence) {
   return `<div class="rr-page alm-report" id="note-alm-report">
     <header class="rr-hero">
       <div class="rr-hero-eyebrow">리스크점검 · 자산부채관리</div>
       <div class="alm-title"><h1>발행어음 ALM · FTP와 조달만기</h1>${reviewStatus}</div>
       ${riskByline('note-alm')}
-      <p>짧게 조달해 길게 운용할 때 생기는 이익을 누구의 성과로 볼까? 그 이익을 얻기 위해 어느 정도의 만기 차이를 감수할 수 있을까?</p>
+      <p>짧게 조달해 길게 운용할 때 생기는 이익을 누구의 성과로 볼까? 그 이익을 얻기 위해 어느 정도의 만기 차이를 감수할 수 있을까? 글로벌 11개 기관의 사례와 당사 90일·180일·1년물 조달안을 함께 비교한다.</p>
     </header>
     ${reportNavigation(steps)}
     ${incentives()}
     ${maturity()}
-    <footer>검토 근거 · 2026.12.03 「발행어음 ALM 체계 도입(안)」 v2의 관리 목적·금리 위험·FTP 손익 구분, 「Book ALM Tool」 v2(2026.11.30 기준) 가정 I23~I25, 부채 8·10행 및 수익성규제 C4~C7. 성과급 비교는 논의용 가정이며 만기 변경은 모형을 이용한 별도 계산이다. 실제 실적이나 확정된 보상·조달 정책을 나타내지 않는다.</footer>
+    ${globalLimits()}
+    ${fundingScenarios(evidence)}
+    <footer>검토 근거 · 2026.12.03 「발행어음 ALM 체계 도입(안)」 v2의 관리 목적·금리 위험·FTP 손익 구분, 「Book ALM Tool」 v2(2026.11.30 기준) 가정 I23~I25, 부채 8·10행 및 수익성규제 C4~C7. 당사 성과급과 만기 변경 예시는 가정에 따른 계산이다. 해외 공시의 기준과 실적은 기관별 원문을 연결했다. 당사 보상·조달 정책은 검토중이다.</footer>
   </div>`;
 }
 
-export function bindNoteAlm() {
+export function bindNoteAlm(evidence) {
   const root = document.getElementById('note-alm-report');
   const nav = bindReportNavigation(root);
+  bindFundingTest(root,evidence);
   const shock = root.querySelector('#alm-shock');
   const roll = root.querySelector('#alm-roll');
   function refresh() {
