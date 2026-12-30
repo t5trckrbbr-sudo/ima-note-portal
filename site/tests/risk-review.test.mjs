@@ -6,10 +6,10 @@ import {renderDetail} from '../public/details.js';
 import {compare} from '../public/risk-review.js';
 const data=JSON.parse(readFileSync(new URL('../public/data.json',import.meta.url)));
 const html=renderDetail('risk-review',data);
-test('Review is linked from the first of nine checklist items and carries the complete original',()=>{
+test('Review is linked from the first of ten checklist items and carries the complete original',()=>{
  const list=renderDetail('pension-risk',data);
  assert.match(list,/href="#risk-review"/);
- assert.equal((list.match(/data-risk-row=/g)||[]).length,9);
+ assert.equal((list.match(/data-risk-row=/g)||[]).length,10);
  for(const markup of [list,html]){
   assert.match(markup,/작성일 <time datetime="2025-12-29">2025\.12\.29<\/time><\/span><span>작업자 <b>황승태/);
   assert.match(markup,/황승태/);

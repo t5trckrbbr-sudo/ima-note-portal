@@ -36,6 +36,7 @@ const riskReports = new Map([
   ['risk-review', '2026년 이후 중장기 리스크 과제 제언 · 1년 리뷰'],
   ['cash-buffer', '현금성자산 비중에 대한 이론적·케이스 분석'],
   ['note-alm', '발행어음 ALM · FTP와 조달만기'],
+  ['dealer-risk', '증권사·IB 위기 사례와 한국투자증권 위기 시나리오'],
   ['rate-response', '금리 환경에 따른 대응'],
   ['venture-plan', '모험자본과 분기 말 수신 관리'],
   ['trading-funds', 'Trading성 펀드 투자 현황 및 관리 방안']
@@ -283,21 +284,28 @@ function invest(){
 function bindInvest(){const selectedFirm=explorerState.pendingInvestKey||explorerState.firmKey;if(D.opportunityCost2027.some(r=>r.key===selectedFirm))$('#firm-select').value=selectedFirm;explorerState.pendingInvestKey=null;const syncExplorer=val=>{if(val!=='all'){explorerState.firmKey=val;explorerState.expandedFirmKey=val;}};const rows=D.opportunityCost2027,defaults=getOpportunityCostDefaults(D);const update=()=>{const row=rows.find(r=>r.key===$('#firm-select').value)||rows[0];syncExplorer(row.key);refreshBreadcrumb();let opts={basis:$('#basis-select').value,spread:+$('#spread').value,pcbo:+$('#pcbo').value,cap:+$('#cap').value};let c=calcCost(row,opts),xk=row.key==='all'?'kpi:vc-mandate-20':'firm:'+row.key;['spread','pcbo'].forEach(k=>$('#'+k+'-value').textContent=opts[k]+'bp');$('#cap-value').textContent=opts.cap+'%';$('#flow').innerHTML=[['01 · 신규 수신 증가분',fmt(c.delta),'조 원',`기준 잔액 ${fmt(c.base)}조`],['02 · 추가 모험자본 의무',fmt(c.obligation),'조 원','신규 수신 × 20% + 기존 잔액 × 10%p'],['03 · 포기하는 순스프레드',fmt((opts.spread-opts.pcbo)/100,3),'%p',`${opts.spread}bp − ${opts.pcbo}bp`],['04 · 연간 기회비용',fmt(c.cost,0),'억 원',`상한 활용 시 ${fmt(c.after,0)}억 원`]].map(v=>`<div class="flow-card metric" data-xray="${xk}" tabindex="0" role="button"><b>${v[0]}</b><strong>${v[1]} <small>${v[2]}</small></strong><small>${v[3]}</small></div>`).join('');const basisName=opts.basis==='dart26q3'?"OpenDART '26.3Q 확정":opts.basis==='actual'?"FISIS '26.2Q 제공":"기존 '26.2Q 모형";$('#sim-summary').textContent=`${row.name} · ${basisName} 기준으로 연간 ${fmt(c.cost,0)}억 원, 중견·A급 ${opts.cap}% 활용 시 ${fmt(c.after,0)}억 원의 기회비용을 가정합니다.${c.cost<0?' 음수는 비교대상보다 높은 가정 수익을 뜻합니다.':''}`;$('#cost-table').innerHTML=`<table class="data-table"><thead><tr><th>회사</th><th>신규수신</th><th>추가 의무액</th><th>상한 미활용</th><th>상한 활용</th></tr></thead><tbody>${rows.map(r=>{let v=calcCost(r,opts),rk=r.key==='all'?'kpi:vc-mandate-20':'firm:'+r.key;return `<tr class="${r.key===row.key?'selected':''}"><td><button data-firm="${r.key}">${r.name}</button></td><td>${fmt(v.delta)}</td><td>${fmt(v.obligation)}</td><td><span class="xray-token" data-xray="${rk}" tabindex="0" role="button">${fmt(v.cost,0)}억</span></td><td><span class="xray-token" data-xray="${rk}" tabindex="0" role="button">${fmt(v.after,0)}억</span></td></tr>`}).join('')}</tbody></table>`;document.querySelectorAll('[data-firm]').forEach(el=>el.onclick=()=>{$('#firm-select').value=el.dataset.firm;update()})};['firm-select','basis-select','spread','pcbo','cap'].forEach(id=>$('#'+id).addEventListener('input',update));$('#reset-sim').onclick=()=>{$('#firm-select').value='all';$('#basis-select').value=defaults.basis;$('#spread').value=defaults.spread;$('#pcbo').value=defaults.pcbo;$('#cap').value=defaults.cap;update()};update();}
 function householdWealth(){return heading('01B · MACRO WEALTH & 5-COUNTRY COMPARISON','수신의 원천: 가계자산과 주요 5개국 비교','발행어음과 IMA의 토대가 되는 가계·법인 자산을 실물·금융·세부상품 시계열로 분해하고, 한·미·영·일·중 5개국 구조와 대조합니다.')+renderHouseholdWealthPage(D)+next('funding',`2027년 발행어음·IMA ${fmt(fundingMetrics().total,0)}조 전망 살펴보기`);}
 const reportViews = new Map([['rate-curve','#rr-sec-1'], ['loan-growth','#rr-sec-3'], ['bank-disclosure','#rr-bank-disclosure'], ['household-lenders','#rr-household-lenders'], ['loan-balances','#rr-loan-balances'], ['funding-mix','#rr-sec-5'], ['quarterly-funding','#rr-quarterly-funding'], ['peer-rates','#rr-peer-rates'], ['asset-strategy','#rr-sec-4'], ['cash-buffer','#rr-sec-6'], ['daily-outflow','#rr-sec-7']]);
-const almViews=new Set(['alm-liquidity','alm-cases']);
+const almViews=new Set(['alm-liquidity','alm-crisis','alm-mix','alm-reverse']);
+const dealerViews=new Set(['ks-path','alm-cases','ks-book','ks-test','ks-policy','ks-sources']);
 function matchesReportView(id,view) {
+  if(id==='dealer-risk')return dealerViews.has(view);
   return id==='note-alm' ? almViews.has(view) : id==='rate-response' && reportViews.has(view);
 }
 function showReportView(view) {
-  const selector=almViews.has(view) ? '#'+view : reportViews.get(view);
+  const selector=(almViews.has(view)||dealerViews.has(view)) ? '#'+view : reportViews.get(view);
   if (!selector) return false;
   const panel=$(selector);
   if (!panel) return false;
   panel.dispatchEvent(new Event('ima:show-report-view'));
   return true;
 }
-function route(){if(routeCleanup){routeCleanup();routeCleanup=null;}const id=pageId(location.hash.slice(1)),isReport=riskReports.has(id);const view=new URLSearchParams(location.search).get('view');if(location.search){
+function route(){
+  // Keep previously shared historical-case URLs usable after the report split.
+  if(location.hash==='#note-alm' && new URLSearchParams(location.search).get('view')==='alm-cases'){
+    history.replaceState(null,'','?view=alm-cases#dealer-risk');
+  }
+  if(routeCleanup){routeCleanup();routeCleanup=null;}const id=pageId(location.hash.slice(1)),isReport=riskReports.has(id);const view=new URLSearchParams(location.search).get('view');if(location.search){
   const u=new URL(location.href);
-  if(id==='questions'||id==='regulations'){if(reportViews.has(view)||almViews.has(view))u.searchParams.delete('view');}
+  if(id==='questions'||id==='regulations'){if(reportViews.has(view)||almViews.has(view)||dealerViews.has(view))u.searchParams.delete('view');}
   else u.search=matchesReportView(id,view)?'?view='+view:'';
   if(u.href!==location.href)history.replaceState(null,'',u);
 }refreshBreadcrumb();const activeNavId=isReport?'pension-risk':id,pageLabel=pageTitle(id);document.title=`${pageLabel} · IMA NOTE 2027`;$('#nav').innerHTML=nav.map(n=>`${n[0]==='ib-funding'||n[0]==='sources'?'<div class="nav-separator"></div>':''}<a class="nav-link ${activeNavId===n[0]?'active':''}" href="#${n[0]}" ${activeNavId===n[0]?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${n[2]}</span>${n[1]}</a>`).join('');$('#content').innerHTML=id==='map'?map():id==='questions'?heading('QUESTIONS & ANSWERS · OPEN RESEARCH','질문을 모으고, 답을 업데이트하다.','기간 공통 개념부터 2027년 전망까지. 누구나 질문하고 근거를 보탤 수 있습니다.')+renderQuestions():id==='funding'?funding():id==='household-wealth'?householdWealth():id==='invest'?invest():id==='regulations'?renderRegulationLibrary():isReport?renderDetail(id,D):heading('RESEARCH · 2027 OUTLOOK',pageLabel, '질문에 대한 답과 데이터, 그 근거를 함께 살펴보세요.')+renderDetail(id,D);if(id==='map')document.querySelectorAll('[data-map-jump]').forEach(el=>{const go=()=>{if(el.dataset.mapScroll)pendingScrollId=el.dataset.mapScroll;navigateTo(el.dataset.mapJump);};el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});if(id==='questions')routeCleanup=bindQuestions(D);if(id==='funding'){bindNim(D);bindFundingBreakdownPanel(D,navigateTo);bindMoneyMoveSafetyPanel(D,navigateTo);$('#base-rate').oninput=()=>{let r=+$('#base-rate').value;$('#rate-output').textContent=fmt(r)+'%';$('#normal-rate').textContent=fmt(r+.3)+'%';$('#promo-rate').textContent=fmt(r+.7)+'–'+fmt(r+.9)+'%'};}if(id==='household-wealth')bindHouseholdWealthPage(D,navigateTo);if(id==='invest')bindInvest();else if(id==='regulations')bindRegulationLibrary();else if(!['map','funding','household-wealth','questions'].includes(id))routeCleanup=bindDetail(id,D,navigateTo);$('#search-results').hidden=true;if(matchesReportView(id,view) && showReportView(view)){pendingScrollId='';}else if(pendingScrollId){const sid=pendingScrollId;pendingScrollId='';if(!pulseScrollTo(sid))window.scrollTo(0,0);}else window.scrollTo(0,0);lastRoutedUrl=location.href}
@@ -305,7 +313,9 @@ const searchItems=[
   {title:'2026년 이후 중장기 리스크 과제 제언',desc:'시장 뷰 · 시장뷰 · 2025.12.29 · 황승태 · 원문 · 테마별 집중도 · 만기 · 위기대응 · Pit-in',id:'risk-agenda'},
   {title:'2026년 이후 중장기 리스크 과제 제언 · 1년 리뷰',desc:'시장 뷰 · 시장뷰 · 2025.12.29 · 황승태 · 원본 PPT · 저금리 · 자본 배분 · 카디프생명 · Pit-in',id:'risk-review'},
   {title:'현금성자산 비중에 대한 이론적·케이스 분석',desc:'발행어음 수시물 · 뱅크런 · 지급준비율 · LCR · HQLA · MMF · Miller-Orr · Diamond-Dybvig · SVB · 국고채 RP · 외화국채 · 원화 유동성 · 완충자산',id:'cash-buffer'},
-  {title:'글로벌 증권사·IB 위기와 생존',desc:'발행어음 ALM · 검토중 · 유동성 위기 · 파산·영업 중단·매각 19곳 · 생존 비교 3곳 · 베어스턴스 · 리먼브러더스 · 메릴린치 · 페레그린 · MF글로벌 · 크레디트스위스 · 모건스탠리 · 골드만삭스 · 나이트캐피털 · 동서증권',href:'?view=alm-cases#note-alm'},
+  {title:'증권사·IB 위기 사례와 한국투자증권 위기 시나리오',desc:'검토중 · 역사적 부도 사례 · 부도 가능성 · 위기 경로 · 인수금융 · 발행어음 · 유동성 · 차환 · 지급불능',id:'dealer-risk'},
+  {title:'한국투자증권 원화 지급 시뮬레이션',desc:'가상 충격 · 발행어음 이탈 · 채권 순현금화율 · 전단채 · 증거금 · 현금 수요 · 한투 스트레스 테스트',href:'?view=ks-test#dealer-risk'},
+  {title:'글로벌 증권사·IB 위기와 생존',desc:'역사적 부도 사례 · 검토중 · 유동성 위기 · 파산·영업 중단·매각 19곳 · 생존 비교 3곳 · 베어스턴스 · 리먼브러더스 · 메릴린치 · 페레그린 · MF글로벌 · 크레디트스위스 · 모건스탠리 · 골드만삭스 · 나이트캐피털 · 동서증권',href:'?view=alm-cases#dealer-risk'},
   {title:'한은 스트레스 테스트 · 9개사 단기조달 비교',desc:'검토중 · 발행어음 ALM · 한국은행 금융안정보고서 · 한국투자증권 단기조달 의존도 · 만기 미스매치 · 비매칭 차입 · 조정유동성비율 · 9대 증권사',href:'?view=alm-liquidity#note-alm'},
   {title:'발행어음 ALM · FTP와 조달만기',desc:'검토중 · 자산부채관리 · 내부이전금리 · 성과급 · 위험조정수익 · 45bp · 유동성 프리미엄 · 1년물 · 만기 확대 · 차환 · 60~90일물 · ΔNII · ΔEVE · 글로벌 한도 사례 · 만기 미스매치 · 조달갭 · 생존기간 · 조달만기 시뮬레이션 · 180일물 · 6개월물 · 재예치율 · 글로벌 수익성 · RAROC · RoRAC · RoRWA · EVA · 위험조정 자본수익률 · 경제이익 · 경제자본 · 산탄데르 · JP모건 · DBS · 뱅크오브아메리카 · 역스트레스 · 순보유비율 · 중도해지율',id:'note-alm'},
   {title:'Trading성 펀드 투자 현황 및 관리 방안',desc:'트레이딩성 펀드 · 발행어음 편입자산 · 운용부서 전결 · Income Fund · 듀레이션 · 유동성 Tier · Shadow Benchmark · 손실한도',id:'trading-funds'},

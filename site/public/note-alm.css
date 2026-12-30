@@ -82,11 +82,11 @@
   .alm-controls input {display:none}
 }
 .alm-report .rr-topbar .chips {margin:0}
-.workspace:has(#note-alm-report) #crumb {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workspace:has(#note-alm-report,#dealer-risk-report) #crumb {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:700px) {
-  .workspace:has(#note-alm-report) .breadcrumb :is(.trail-root,.trail-link,span,#crumb) {display:none}
-  .workspace:has(#note-alm-report) .breadcrumb {flex:none;margin-right:.5rem}
-  .workspace:has(#note-alm-report) .trail-back-btn {margin:0}
+  .workspace:has(#note-alm-report,#dealer-risk-report) .breadcrumb :is(.trail-root,.trail-link,span,#crumb) {display:none}
+  .workspace:has(#note-alm-report,#dealer-risk-report) .breadcrumb {flex:none;margin-right:.5rem}
+  .workspace:has(#note-alm-report,#dealer-risk-report) .trail-back-btn {margin:0}
   .alm-report .rr-topbar .badge {display:none}
   .alm-report .rr-topbar .chip {white-space:normal;padding:.45rem .55rem;flex:1}
   .alm-report .rr-topbar .chips {width:100%;flex-wrap:nowrap}

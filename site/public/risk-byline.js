@@ -4,6 +4,7 @@ const credits = new Map([
   ['venture-sourcing',  ['황승태', '2026-12-14']],
   ['rate-env-response',['황승태', '2026-12-14']],
   ['cash-buffer-analysis', ['황승태', '2026-12-16']],
+  ['dealer-risk',        ['ChatGPT', '2026-12-30']],
   ['note-alm',           ['ChatGPT', '2026-12-28']],
   ['trading-funds',     ['이정규', '2026-12-14']]
 ]);

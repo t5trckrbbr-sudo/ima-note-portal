@@ -208,12 +208,15 @@ test('Dealer cases separate the final constraint, pre-emptive sales and survivor
 test('Actual liquidity paths, modeled coverage, and ALM hypotheses stay distinct',()=>{
   const panel=dealerReview();
   assert.equal(panel.match(/data-ac-id=/g).length,22);
-  assert.ok(html.includes(panel));
-  assert.match(html,/data-rr-step="5">IB 위기와 생존/);
-  assert.match(source('app.js'),/글로벌 증권사·IB 위기와 생존.*\?view=alm-cases#note-alm/);
+  const dealer=renderDetail('dealer-risk',data);
+  assert.ok(dealer.includes(panel));
+  assert.ok(!html.includes(panel));
+  assert.match(dealer,/data-rr-step="1">IB 위기와 생존/);
+  assert.match(html,/data-rr-step="5">당사 지급 시험/);
+  assert.match(source('app.js'),/글로벌 증권사·IB 위기와 생존.*\?view=alm-cases#dealer-risk/);
   assert.match(list,/글로벌 증권사·IB 위기 19곳과 생존 3곳/);
   assert.deepEqual(pools.map(c=>(c.end*100/c.start).toFixed(1)),['16.1','3.4','42.3','47.5']);
-  for(const text of ['검토중','19곳','16곳 중 8곳','업계 전체','스트레스 시나리오','78%','매입확약','결제 시각','중복 반영하지','7·30·90·180일','data-ac-jump="alm-mix"','data-ac-jump="alm-reverse"']){
+  for(const text of ['검토중','19곳','16곳 중 8곳','업계 전체','스트레스 시나리오','78%','매입확약','결제 시각','중복 반영하지','7·30·90·180일','?view=alm-mix#note-alm','?view=alm-reverse#note-alm']){
     assert.ok(panel.includes(text),text);
   }
   assert.doesNotMatch(panel,/file:|\.xlsx|\.pptx|\/workspace\/|sandbox:/i);

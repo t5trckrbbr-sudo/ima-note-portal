@@ -106,8 +106,8 @@ function library(){
 }
 
 export function dealerReview(){
-  return `<section class="panel rr-section ac-report" data-rr-panel="5" aria-labelledby="alm-cases">
-    <div class="alm-topic">글로벌 증권사·IB 사례 · 검토중</div>
+  return `<section class="panel rr-section ac-report" data-rr-panel="1" aria-labelledby="alm-cases">
+    <div class="alm-topic">02  ·  글로벌 증권사·IB 사례 · 검토중</div>
     <h2 id="alm-cases">증권사는 왜 무너졌고, 살아남은 회사는 무엇이 달랐나?</h2>
     <p><b>위기 ${failed.length}곳 중 ${counts.cash}곳은 지급할 현금이 부족했다.</b> 위기가 시작된 이유는 달랐다. 자산 손실이나 회계 부실로 신뢰가 흔들리면 고객이 돈을 빼고 대주는 차환을 거절한다. 이때 자산까지 팔리지 않으면 결제할 돈을 구할 시간이 급격히 줄어든다.</p>
     ${overview()}
@@ -121,7 +121,7 @@ export function dealerReview(){
       <p><b>검토 방법</b> · 같은 조달총액에서 1년물 확대, 만기 분산, 현금 추가 보유를 비교한다. 현금을 늘리면 그만큼 운용자산을 줄이고 포기한 수익도 비용에 넣는다. 시장 전체가 경색되는 경우와 당사만 차환을 거절당하는 경우를 나눠 시험한다.</p>
       <p>법인·통화별로 <b>시작 가용현금 + 결제 시각까지의 누적 유입 − 누적 지급</b>을 계산한다. 같은 자산을 매각 대금과 담보대출에 중복 반영하지 않는다. 장중과 7·30·90·180일 최대 부족액을 확인한 뒤, 지급과 자본 기준을 충족하는 안들의 총비용을 비교한다.</p>
       <p><b>FTP와 성과평가</b> · 내부적으로 유동성 비용을 부과해도 회사의 현금은 늘지 않는다. 그 결과로 조달만기가 분산됐는지, 결제 전에 확보할 수 있는 금액이 늘었는지, 최대 부족액이 줄었는지를 확인한다. 적정 1년물 비중은 검토중이다.</p>
-      <div class="alm-actions"><button type="button" class="btn" data-ac-jump="alm-mix">조달만기 비교</button><button type="button" class="btn" data-ac-jump="alm-reverse">역스트레스 시험</button></div>
+      <div class="alm-actions"><button type="button" class="btn primary" data-ks-step="3">당사 지급 시험</button><a class="btn" href="?view=alm-mix#note-alm">조달만기 비교</a><a class="btn" href="?view=alm-reverse#note-alm">역스트레스 시험</a></div>
     </aside>
     ${library()}
   </section>`;
@@ -158,13 +158,4 @@ export function bindDealerReview(root,nav){
     field.focus({preventScroll:true});
     window.scrollBy({top:library.getBoundingClientRect().top-nav.inset(),behavior:'instant'});
   });
-  for(const button of area.querySelectorAll('[data-ac-jump]')){
-    const target=root.querySelector('#'+button.dataset.acJump);
-    if(!target){button.hidden=true;continue;}
-    button.addEventListener('click',()=>{
-      nav.syncView(Number(target.closest('[data-rr-panel]').dataset.rrPanel));
-      target.tabIndex=-1;
-      target.focus({preventScroll:true});
-    });
-  }
 }

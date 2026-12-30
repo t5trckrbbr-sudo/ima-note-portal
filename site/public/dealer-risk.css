@@ -1,0 +1,95 @@
+/* Dealer cases and the separate won settlement exercise. */
+.ks-section {word-break:keep-all;overflow-wrap:anywhere}
+.ks-section [hidden] {display:none!important}
+.ks-section :is(a,input,button,summary,.ks-scroll):focus-visible {outline:3px solid #b4600c;outline-offset:3px}
+.ks-flow {margin:1.3rem 0 1rem;background:#f1f6fc;border-radius:.7rem;padding:clamp(.8rem,2.5cqi,1.45rem)}
+.ks-flow figcaption {font-size:1.08rem;font-weight:700;text-align:center;line-height:1.5}
+.ks-flow figcaption span {display:block;color:var(--alm-blue);font-size:.875rem;margin-bottom:.3rem}
+.ks-branches,.ks-outcomes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;position:relative}
+.ks-branches {padding:1.5rem 0}
+.ks-branches>div,.ks-outcomes>div {background:#fff;border:1px solid #d4e2f0;position:relative;border-radius:.45rem;padding:.8rem 1rem}
+.ks-branches>div:before,.ks-branches>div:after {content:"";position:absolute;left:50%;bottom:100%;height:.8rem;width:2px;background:#86aacb}
+.ks-branches>div:after {bottom:auto;top:100%;height:1.5rem}
+.ks-branches:before {content:"";height:2px;position:absolute;left:16%;right:16%;top:.7rem;background:#86aacb}
+.ks-branches b {color:#075399}
+.alm-report .ks-flow p {margin:.2rem 0 0;line-height:1.6}
+.ks-clock {background:#153b63;color:white;border-radius:.4rem;text-align:center;font-size:1.05rem;font-weight:700;padding:.63rem .9rem}
+.ks-outcomes {grid-template-columns:1fr 1fr;margin-top:1rem}
+.ks-outcomes>div {border-color:#bfdfd9;background:#e3f4f0}
+.ks-outcomes b {color:#075e53}
+.ks-outcomes>div+div {border-color:#edd3bb;background:#fff3e8}
+.ks-outcomes>div+div b {color:#93420c}
+.ks-points {margin:1rem 0}
+.ks-points>div {display:grid;grid-template-columns:23% 1fr;gap:1rem;border-top:1px solid #d9e4ee;padding:1rem 0}
+.ks-points dt {color:#09548e;font-weight:700}
+.ks-points dd {margin:0}
+.ks-points dt a {display:inline-block}
+.ks-dual,.ks-bridge>div,.ks-effects>div {display:grid;grid-template-columns:4rem 1fr minmax(5rem,auto);gap:.8rem;align-items:start;margin-top:1rem;font-variant-numeric:tabular-nums}
+.ks-dual>div {padding-top:.35rem}
+.ks-split,.ks-scale {height:.92rem;display:flex;background:#d9e5ef;overflow:hidden;border-radius:.18rem}
+.ks-split i,.ks-out {background:#115b99}
+.ks-split i+i,.ks-in {background:#0b8074}
+.ks-dual small {display:block;margin-top:.2rem}
+.ks-bridge,.ks-effects {margin:1rem 0;background:#f2f6fb;padding:1rem 1.15rem;border-radius:.55rem}
+.ks-bridge figcaption,.ks-effects figcaption {font-weight:700}
+.ks-bridge figcaption small {display:inline-block;margin-left:.55rem;font-weight:400}
+.ks-bridge>div,.ks-effects>div {grid-template-columns:6rem minmax(3rem,1fr) 7.7rem;align-items:center;margin:.6rem 0}
+.ks-effects>div {grid-template-columns:9rem minmax(3rem,1fr) 8rem}
+.ks-bridge b,.ks-effects b {text-align:right}
+.ks-effects small {display:block;margin-top:.85rem}
+.ks-section small,.ks-math {color:#465e75}
+.ks-inputs {background:#f1f6fc;border-radius:.6rem;margin:1rem 0;padding:1.2rem}
+.ks-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 2rem}
+.ks-input {display:grid;gap:.2rem;align-content:start;min-width:0}
+.ks-input label,.ks-tool {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.1rem .5rem}
+.ks-input label {font-weight:650}
+.ks-input output {color:#07559b;font-weight:750;font-variant-numeric:tabular-nums}
+.ks-input input {width:100%;min-width:0;min-height:2rem;cursor:pointer;margin:0;accent-color:#06569d}
+.ks-input input[type=number] {border:1px solid #96aec6;padding:.45rem .55rem;border-radius:.4rem;font:inherit;background:white;color:#132e48;cursor:text}
+.ks-input input[aria-invalid=true] {border-color:#a5340a}
+.ks-input small,.ks-tool small {line-height:1.5}
+.ks-more {margin:.9rem 0 0;border-top:1px solid #cddcea}
+.ks-more summary {padding:.85rem 0;cursor:pointer;color:var(--alm-blue);font-weight:650;font-size:1rem}
+.ks-tool .btn {background:white}
+.ks-more[open]+.ks-tool {margin-top:1rem}
+.ks-error,.ks-deficit,.ks-headline strong.ks-deficit {color:#9e420b}
+.ks-surplus,.ks-headline strong.ks-surplus {color:#006557}
+.ks-headline {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;border-block:1px solid #d3dfeb;padding:1rem 0}
+.ks-headline>div {display:grid;gap:.1rem}
+.ks-headline span {font-size:.93rem;color:#405b74}
+.ks-headline strong {font-size:clamp(1.17rem,2.6cqi,1.48rem);line-height:1.45;letter-spacing:-.035em;color:#0b508d}
+.ks-scroll {max-width:100%;overflow:auto;margin:.85rem 0 1.3rem}
+.ks-grid {width:100%;white-space:nowrap;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
+.ks-grid caption {font-size:.9rem;color:#475d72;text-align:left;padding:.45rem 0}
+.ks-grid :is(td,th) {font-size:inherit;border-bottom:1px solid #d4e1ed;padding:.55rem .82rem;text-align:right}
+.ks-grid th:first-child {text-align:left}
+.ks-grid thead,.ks-grid .ks-total {background:#edf4fb;font-weight:700}
+.ks-grid td.ks-deficit {background:#fff2e8;font-weight:700}
+.ks-grid td.ks-surplus {background:#ecf8f5;font-weight:700}
+.ks-section .ks-capital {margin-top:1.3rem}
+.ks-section .ks-capital h3 {margin:0}
+.ks-section #ks-feedback {font-size:.91rem;font-weight:700;margin:0 0 1rem;line-height:1.5;padding-bottom:.7rem;border-bottom:1px solid #cdddeb;font-variant-numeric:tabular-nums}
+@container alm (max-width:45rem){
+ .ks-branches,.ks-outcomes {grid-template-columns:1fr;gap:.6rem}
+ .ks-branches {padding:.85rem 0}
+ .ks-branches:before,.ks-branches>div:before,.ks-branches>div:after {display:none}
+ .ks-branches>div {border-left:3px solid #3779ad}
+ .ks-headline {grid-template-columns:1fr;gap:.65rem}
+ .ks-headline>div {display:flex;justify-content:space-between;align-items:baseline;gap:.35rem;flex-wrap:wrap}
+ .ks-inputs {padding:1rem}
+ .ks-controls {grid-template-columns:1fr;gap:.86rem}
+ .ks-points>div {grid-template-columns:1fr;gap:.2rem;padding:.75rem 0}
+ .ks-grid {font-size:.9rem}
+ .ks-grid :is(td,th) {padding:.48rem .5rem}
+}
+@container alm (max-width:32rem){
+ .ks-dual {grid-template-columns:2.2rem 1fr auto;gap:.5rem}
+ .ks-bridge>div,.ks-effects>div {grid-template-columns:1fr auto;gap:.25rem}
+ .ks-scale {grid-row:2;grid-column:1/-1}
+ .ks-tool {gap:.7rem}
+ .ks-tool .btn {width:100%}
+ .ks-grid :is(td,th) {padding:.48rem .3rem}
+ .ks-grid th:first-child {white-space:normal;min-width:4.2rem}
+ .ks-grid.ks-ladder th:first-child {min-width:6.2rem}
+}
+@media print {.ks-flow,.ks-bridge,.ks-effects,.ks-split,.ks-scale {print-color-adjust:exact}.ks-scroll {overflow:visible}.ks-grid {font-size:10pt}}
