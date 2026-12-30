@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {renderDetail} from '../public/details.js';
 import {compareTerms} from '../public/note-alm.js';
+import {fundingPeers,liquidityReview} from '../public/note-alm-liquidity.js';
 import {reviewStatus} from '../public/risk-byline.js';
 
 import {loanReturn,retentionValue,outflowStress} from '../public/note-alm-returns.js';
@@ -23,8 +24,8 @@ test('ALM is a separate review item and searchable report with two questions',()
   assert.match(source('app.js'),/\['note-alm', '발행어음 ALM/);
   assert.match(source('app.js'),/내부이전금리.*id:'note-alm'/);
   assert.match(source('index.html'),/href="note-alm.css"/);
-  assert.equal(html.match(/data-rr-panel=/g).length,7);
-  assert.equal(html.match(/data-rr-step=/g).length,7);
+  assert.equal(html.match(/data-rr-panel=/g).length,8);
+  assert.equal(html.match(/data-rr-step=/g).length,8);
   for(const link of ['#pension-risk','#cash-buffer','?view=funding-mix#rate-response','?view=daily-outflow#rate-response']) {
     assert.ok(html.includes('href="'+link+'"'));
   }
@@ -107,7 +108,7 @@ test('Permanent parallel shock and independent five-point conversions use the or
 
 test('Added analysis keeps report navigation and published performance metrics separate',()=>{
   const panels=[...html.matchAll(/data-rr-panel="(\d+)"/g)].map(m=>m[1]);
-  assert.deepEqual(panels,['0','1','2','3','4','5','6']);
+  assert.deepEqual(panels,['0','1','2','3','4','5','6','7']);
   assert.deepEqual([...html.matchAll(/data-rr-step="(\d+)"/g)].map(m=>m[1]),panels);
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
@@ -157,4 +158,29 @@ test('Interpretation of concentrated outflows changes the alert without changing
   near(outflowStress(90,c.threshold).overlay.margin,0);
   near(outflowStress(90,d.threshold).total.margin,0);
   assert.deepEqual([c.threshold.toFixed(2),a.outflow-b.outflow],['13.90',264]);
+});
+
+test('BOK sector test stays separate from the nine September company disclosures and slide navigation',()=>{
+  const panel=liquidityReview();
+  assert.ok(html.includes(panel));
+  for(const text of ['검토중','48개사','403.3조 원','465.4조 원','62.1조 원','115.4%','100%를 밑돌았다','회사별 결과를 공개하지 않았다','2026년 9월 말','55.1%','121.6%','29.1%p','141.9%p','두 차례 차환','비율은 그대로','7·30·90·180일','11068040','20261113001340']) assert.ok(panel.includes(text),text);
+  assert.match(html,/data-rr-step="4">한은·9사 비교/);
+  assert.match(source('app.js'),/한은 스트레스 테스트.*\?view=alm-liquidity#note-alm/);
+  assert.equal(new Set([...panel.matchAll(/fileName=rs([\d-]+).pdf/g)].map(m=>m[1])).size,9);
+  assert.equal(panel.match(/#page=\d+/g).length,19);
+});
+test('Separate financing definitions reconcile to DART note 18 and the two 3-month denominators',()=>{
+  const kis=fundingPeers[0];
+  assert.equal(kis.short,26200+64428+21800+244714);
+  assert.equal(kis.unmatched,424302);
+  assert.equal(kis.equity,135522);
+  assert.equal(kis.assets-kis.liabilities-kis.contingent,33682);
+  assert.match(html,/24.47조 원\(68.5%\)/);
+  assert.deepEqual(fundingPeers.map(r=>[r.name,...[r.share,r.leverage,r.coverage,r.adjusted].map(v=>Number(v.toFixed(1)))]),[
+    ['한국투자',84.2,263.5,117.4,105.2], ['KB',71.9,220.1,119,104.6],
+    ['키움',63.8,121.6,116.3,107.2], ['NH투자',59.7,147.9,121.6,107.5],
+    ['신한투자',55.1,102.7,124.1,108.4], ['하나',54.5,99.9,119.9,104.4],
+    ['삼성',54,70.6,117.7,105.4], ['미래에셋',53.4,164.1,115.1,112.9],
+    ['메리츠',28.3,40.5,118.4,97.7]
+  ]);
 });

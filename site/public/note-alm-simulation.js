@@ -138,9 +138,9 @@ function carryPanel(model) {
 
 export function fundingScenarios(evidence) {
   const model=fundingModel(evidence);
-  if(!model) return '<section class="panel rr-section" data-rr-panel="5"><h2>조달만기 시뮬레이션</h2><p>2026년 4분기 잠정 평잔과 12월 2일 고시금리를 확인할 수 없어 계산을 보류했다.</p></section>';
+  if(!model) return '<section class="panel rr-section" data-rr-panel="6"><h2>조달만기 시뮬레이션</h2><p>2026년 4분기 잠정 평잔과 12월 2일 고시금리를 확인할 수 없어 계산을 보류했다.</p></section>';
   const {balance,rates,due,cost}=model;
-  return `<section class="panel rr-section" data-rr-panel="5" aria-labelledby="alm-mix">
+  return `<section class="panel rr-section" data-rr-panel="6" aria-labelledby="alm-mix">
     <div class="alm-topic">당사 조달만기 시뮬레이션 · 검토중</div>
     <h2 id="alm-mix">1년물을 줄여도 90일 만기 부담이 작아지는 이유는?</h2>
     <p>A안에서 90일물과 1년물을 각각 15%p씩 줄이고 180일물로 옮긴 것이 C안이다. <b>1년물은 30%에서 15%로 줄어도 180일 이상 비중은 30%에서 45%로 늘어난다.</b> 90일 안에 만기가 오는 단기물이 줄지만, 180일에는 6개월물이 전부 돌아온다.</p>

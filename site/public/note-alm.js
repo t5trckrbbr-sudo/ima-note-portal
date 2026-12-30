@@ -1,11 +1,12 @@
 import {reportNavigation, bindReportNavigation} from './report-navigation.js';
 import {riskByline, reviewStatus} from './risk-byline.js';
 
+import {liquidityReview} from './note-alm-liquidity.js';
 import {globalLimits} from './note-alm-limits.js';
 import {fundingScenarios, bindFundingTest} from './note-alm-simulation.js';
 import {globalReturns,returnTests,reverseTest,bindReturnTests} from './note-alm-returns.js';
 
-const steps = ['성과급과 FTP', '글로벌 수익성', '거래·수신 손익', '1년물과 차환', '글로벌 한도', '조달만기 비교', '역스트레스'];
+const steps = ['성과급과 FTP', '글로벌 수익성', '거래·수신 손익', '1년물과 차환', '한은·9사 비교', '글로벌 한도', '조달만기 비교', '역스트레스'];
 const amount = n => n.toLocaleString('ko-KR') + '억';
 const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toFixed(2) + '억 원';
 
@@ -121,13 +122,14 @@ export function renderNoteAlm(evidence) {
       <div class="alm-title"><h1>발행어음 ALM · FTP와 조달만기</h1>${reviewStatus}</div>
       ${riskByline('note-alm')}
       <p>짧게 조달해 길게 운용할 때 생기는 이익을 누구의 성과로 볼까? 그 이익을 얻기 위해 어느 정도의 만기 차이를 감수할 수 있을까? 수신·운용·자금부서의 기여를 나눠 비용을 한 번씩 반영하고, 위기 때 지급 여력을 지키면서 회사에 얼마가 남는지 비교한다.</p>
-      <p class="alm-update"><time datetime="2026-12-30">2026.12.30 추가 검토</time> 글로벌 은행의 위험조정 수익성과 당사 조달·운용 시뮬레이션</p>
+      <p class="alm-update"><time datetime="2026-12-30">2026.12.30 추가 검토</time> 글로벌 은행의 위험조정 수익성과 당사 조달·운용 시뮬레이션, 한은 스트레스 테스트와 9개사 단기조달 비교</p>
     </header>
     ${reportNavigation(steps)}
     ${incentives()}
     ${globalReturns()}
     ${returnTests()}
     ${maturity()}
+    ${liquidityReview()}
     ${globalLimits()}
     ${fundingScenarios(evidence)}
     ${reverseTest()}
@@ -138,6 +140,10 @@ export function renderNoteAlm(evidence) {
 export function bindNoteAlm(evidence) {
   const root = document.getElementById('note-alm-report');
   const nav = bindReportNavigation(root);
+  const liquidity = root.querySelector('#alm-liquidity');
+  liquidity.addEventListener('ima:show-report-view', () => {
+    nav.syncView(Number(liquidity.closest('[data-rr-panel]').dataset.rrPanel));
+  });
   bindFundingTest(root,evidence);
   bindReturnTests(root);
   const shock = root.querySelector('#alm-shock');

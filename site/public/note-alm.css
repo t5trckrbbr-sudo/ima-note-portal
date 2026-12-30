@@ -194,3 +194,35 @@
   .alm-report .rr-step-nav .rr-step-pill {flex:1 1 22%;font-size:.875rem;padding:.35rem .12rem;word-break:keep-all}
 }
 @media print { .alm-actions {display:none} }
+
+/* The two peer measures have independent zero-based scales and medians. */
+.alm-peers {
+  width:100%; table-layout:fixed; border-collapse:collapse;
+  margin:1.1rem 0 .6rem; color:var(--alm-ink); font-variant-numeric:tabular-nums;
+}
+.alm-peers caption {text-align:left; font-size:.9rem; color:var(--alm-slate); margin-bottom:.5rem}
+.alm-peers :is(th,td) {padding:.48rem .9rem; border-bottom:1px solid #dce5ef; text-align:left; white-space:normal}
+.alm-peers thead th {font-size:.94rem; line-height:1.5; background:#eef4fb; word-break:keep-all}
+.alm-peers thead th:first-child {width:7rem}
+.alm-peers small {display:block; color:var(--alm-slate); font-weight:500}
+.alm-peers tr.alm-own>* {background:#e9f6f3; color:var(--alm-teal)}
+.alm-peers td>div {display:grid; align-items:center; gap:.6rem; grid-template-columns:1fr 4rem; text-align:right}
+.alm-peers td span {position:relative; height:.66rem; background:#e5edf5; border-radius:.16rem}
+.alm-peers td span::after {content:""; position:absolute; top:-.22rem; bottom:-.22rem; left:var(--mid); width:2px; background:#3c526a; box-shadow:0 0 0 1px #ffffffb3}
+.alm-peers td i {display:block; height:100%; background:#6395c1; border-radius:inherit}
+.alm-peers .alm-own td i {background:#087769}
+.alm-mismatch {margin-top:1.35rem}
+.alm-bok .alm-stress strong {font-size:clamp(1.12rem,3.5cqi,1.5rem)}
+.alm-bok .alm-stress>div:last-child strong {color:var(--alm-teal)}
+@container alm (max-width:40rem) {
+  .alm-peers :is(th,td) {padding:.56rem .4rem; font-size:.94rem}
+  .alm-peers thead th {font-size:.875rem; text-wrap:balance}
+  .alm-peers thead th:first-child {width:4.7rem}
+  .alm-peers td>div {grid-template-columns:1fr; gap:.3rem; line-height:1.4}
+  .alm-peers td span {grid-row:2; height:.45rem}
+  .alm-peers td span::after {top:-.14rem; bottom:-.14rem}
+  .alm-bok .alm-stress {grid-template-columns:1fr}
+  .alm-bok .alm-stress>div {display:flex; justify-content:space-between; align-items:baseline; gap:.3rem; flex-wrap:wrap; padding:.6rem .8rem}
+  .alm-bok .alm-stress>div+div {border-left:0; border-top:1px solid #d6e2ef}
+}
+@media print { .alm-peers {break-inside:avoid; print-color-adjust:exact} }

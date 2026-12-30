@@ -23,7 +23,7 @@ function sources(...keys) {
 }
 
 export function globalLimits() {
-  return `<section class="panel rr-section" data-rr-panel="4" aria-labelledby="alm-limits">
+  return `<section class="panel rr-section" data-rr-panel="5" aria-labelledby="alm-limits">
     <div class="alm-topic">글로벌 금융기관 11곳 · 공시 기준 2025.12~2026.10</div>
     <h2 id="alm-limits">자산이 돌아오기 전에 갚아야 할 돈을 어디까지 허용할까?</h2>
     <p>단기 조달에 얼마나 의존하는지, 시장이 막혀도 얼마나 버틸지, 금리 변동으로 이익이 얼마나 줄어도 되는지를 나눠 본다. 각 기관의 한도와 실제 장부 수치는 구분해서 읽어야 한다.</p>
