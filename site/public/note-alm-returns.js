@@ -177,7 +177,7 @@ export function returnTests() {
 }
 
 export function reverseTest() {
-  return `<section class="panel rr-section" data-rr-panel="7" aria-labelledby="alm-reverse">
+  return `<section class="panel rr-section" data-rr-panel="8" aria-labelledby="alm-reverse">
     <div class="alm-topic">유동성 역스트레스 · 2026.11.30 예시 장부</div>
     <h2 id="alm-reverse">어떤 이탈이 겹치면 30일 지급 여력이 부족해질까?</h2>
     <p>복합위기 가용액 18,415억 원을 30일 순유출 16,820.86억 원으로 나누면 <b>109.48%</b>다. 100% 하한까지는 1,594.14억 원의 여유가 있고 110% 경보선을 맞추려면 87.95억 원이 더 필요하다. 둘 다 도입안의 내부 기준이다.</p>

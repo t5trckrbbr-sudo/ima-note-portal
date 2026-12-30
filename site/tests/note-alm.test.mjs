@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {renderDetail} from '../public/details.js';
 import {compareTerms} from '../public/note-alm.js';
+import {dealerReview,findDealerCases,pools} from '../public/note-alm-cases.js';
 import {fundingPeers,liquidityReview} from '../public/note-alm-liquidity.js';
 import {reviewStatus} from '../public/risk-byline.js';
 
@@ -24,8 +25,8 @@ test('ALM is a separate review item and searchable report with two questions',()
   assert.match(source('app.js'),/\['note-alm', '발행어음 ALM/);
   assert.match(source('app.js'),/내부이전금리.*id:'note-alm'/);
   assert.match(source('index.html'),/href="note-alm.css"/);
-  assert.equal(html.match(/data-rr-panel=/g).length,8);
-  assert.equal(html.match(/data-rr-step=/g).length,8);
+  assert.equal(html.match(/data-rr-panel=/g).length,9);
+  assert.equal(html.match(/data-rr-step=/g).length,9);
   for(const link of ['#pension-risk','#cash-buffer','?view=funding-mix#rate-response','?view=daily-outflow#rate-response']) {
     assert.ok(html.includes('href="'+link+'"'));
   }
@@ -108,7 +109,7 @@ test('Permanent parallel shock and independent five-point conversions use the or
 
 test('Added analysis keeps report navigation and published performance metrics separate',()=>{
   const panels=[...html.matchAll(/data-rr-panel="(\d+)"/g)].map(m=>m[1]);
-  assert.deepEqual(panels,['0','1','2','3','4','5','6','7']);
+  assert.deepEqual(panels,['0','1','2','3','4','5','6','7','8']);
   assert.deepEqual([...html.matchAll(/data-rr-step="(\d+)"/g)].map(m=>m[1]),panels);
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
@@ -183,4 +184,37 @@ test('Separate financing definitions reconcile to DART note 18 and the two 3-mon
     ['삼성',54,70.6,117.7,105.4], ['미래에셋',53.4,164.1,115.1,112.9],
     ['메리츠',28.3,40.5,118.4,97.7]
   ]);
+});
+
+test('Dealer cases separate the final constraint, pre-emptive sales and survivors',()=>{
+  const all=findDealerCases();
+  assert.equal(new Set(all.map(c=>c.id)).size,22);
+  assert.deepEqual(['cash','mixed','other','survived'].map(k=>findDealerCases('',k).length),[10,5,4,3]);
+  const subset=all.filter(c=>c.kind!=='survived'&&!['bear','mer','cs'].includes(c.id));
+  assert.equal(subset.length,16);
+  assert.equal(subset.filter(c=>c.kind==='cash').length,8);
+  assert.equal(new Set(all.map(c=>c.market)).size,7);
+  assert.deepEqual(all.map(c=>c.date),all.map(c=>c.date).sort());
+  for(const c of all){
+    assert.ok(c.trigger && c.path && c.result && c.sources.length,c.firm);
+    for(const [label,url] of c.sources) assert.ok(label && new URL(url).protocol==='https:');
+  }
+  assert.deepEqual(findDealerCases('mF global').map(c=>c.id),['mf']);
+  assert.deepEqual(findDealerCases('크레디트 스위스','cash').map(c=>c.id),['cs']);
+  assert.equal(findDealerCases('리먼브러더스','survived').length,0);
+  assert.equal(findDealerCases('2008.09','survived').length,2);
+});
+
+test('Actual liquidity paths, modeled coverage, and ALM hypotheses stay distinct',()=>{
+  const panel=dealerReview();
+  assert.equal(panel.match(/data-ac-id=/g).length,22);
+  assert.ok(html.includes(panel));
+  assert.match(html,/data-rr-step="5">IB 위기와 생존/);
+  assert.match(source('app.js'),/글로벌 증권사·IB 위기와 생존.*\?view=alm-cases#note-alm/);
+  assert.match(list,/글로벌 증권사·IB 위기 19곳과 생존 3곳/);
+  assert.deepEqual(pools.map(c=>(c.end*100/c.start).toFixed(1)),['16.1','3.4','42.3','47.5']);
+  for(const text of ['검토중','19곳','16곳 중 8곳','업계 전체','스트레스 시나리오','78%','매입확약','결제 시각','중복 반영하지','7·30·90·180일','data-ac-jump="alm-mix"','data-ac-jump="alm-reverse"']){
+    assert.ok(panel.includes(text),text);
+  }
+  assert.doesNotMatch(panel,/file:|\.xlsx|\.pptx|\/workspace\/|sandbox:/i);
 });
