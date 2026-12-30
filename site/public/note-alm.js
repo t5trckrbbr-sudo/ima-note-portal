@@ -3,8 +3,9 @@ import {riskByline, reviewStatus} from './risk-byline.js';
 
 import {globalLimits} from './note-alm-limits.js';
 import {fundingScenarios, bindFundingTest} from './note-alm-simulation.js';
+import {globalReturns,returnTests,reverseTest,bindReturnTests} from './note-alm-returns.js';
 
-const steps = ['성과급과 FTP', '1년물과 차환 위험', '글로벌 한도 사례', '조달만기 시뮬레이션'];
+const steps = ['성과급과 FTP', '글로벌 수익성', '거래·수신 손익', '1년물과 차환', '글로벌 한도', '조달만기 비교', '역스트레스'];
 const amount = n => n.toLocaleString('ko-KR') + '억';
 const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toFixed(2) + '억 원';
 
@@ -68,7 +69,7 @@ function stressResults(bp, renewal) {
 }
 
 function maturity() {
-  return `<section class="panel rr-section" data-rr-panel="1" aria-labelledby="alm-term">
+  return `<section class="panel rr-section" data-rr-panel="3" aria-labelledby="alm-term">
     <div class="alm-topic">조달비용과 유동성</div>
     <h2 id="alm-term">1년물 비중을 늘리면 추가 조달비용만큼 위험이 줄어드는가?</h2>
     <p>3년 고정금리 자산을 1년물로 조달하면 3개월물보다 금리를 다시 정하는 횟수는 줄지만, 원금 회수 전 두 차례 차환이 필요하다. 금리가 내리거나 자산이 조기 상환되면 높은 금리로 조달한 자금이 남을 수 있다. 같은 날 만기가 몰리면 한 번에 다시 구해야 할 돈도 커진다.</p>
@@ -89,6 +90,10 @@ function maturity() {
         <p>90일 내 추가 순유출 = 1,000억 원 × (1 − 재예치율). 금리와 인출은 별도 시험이다. 순유출은 다시 확보할 원금이므로 이자 손실과 합산하지 않는다. 실제 신규 발행금리, 반복 차환, 대체 조달비용, 중도해지 차이는 반영하지 않았다.</p>
       </details>
     </div>
+    <details class="alm-sources"><summary>도입안 전체 장부에서 발행어음만 50bp 더 지급하면?</summary>
+      <p>도입안 5쪽과 예시 장부의 기준 순이자이익은 연 1,194억 원이다. 시장금리가 전반적으로 100bp 오르면 1년 순이자이익은 161.09억 원 줄지만, 시장금리가 그대로인 채 발행어음만 50bp 더 주면 209.46억 원 줄어든다. 운용금리는 오르지 않고 조달비만 늘기 때문이다.</p>
+      <p>전 구간 200bp 상승 시 자기자본 경제가치(EVE)는 608.50억 원 줄어든다. 예시 배분자본 4,000억 원의 15.21%로, 15% 감소 한도를 8.50억 원 초과한다. 이 세 충격은 독립된 시험이다. 앞의 1,000억 원 전환 사례와 합산하지 않는다.</p>
+    </details>
     <h3>1년물 확대와 비교할 대안</h3>
     <dl class="alm-questions">
       <div><dt>1년물 일부를 <br>60~90일물로</dt><dd>만기일을 나눠 조달할 때 절감하는 이자와 늘어나는 차환 부담을 비교한다. 단기금리만 뛰거나 경쟁사 특판으로 발행금리만 오를 때도 절감 효과가 남을까?</dd></div>
@@ -115,14 +120,18 @@ export function renderNoteAlm(evidence) {
       <div class="rr-hero-eyebrow">리스크점검 · 자산부채관리</div>
       <div class="alm-title"><h1>발행어음 ALM · FTP와 조달만기</h1>${reviewStatus}</div>
       ${riskByline('note-alm')}
-      <p>짧게 조달해 길게 운용할 때 생기는 이익을 누구의 성과로 볼까? 그 이익을 얻기 위해 어느 정도의 만기 차이를 감수할 수 있을까? 글로벌 11개 기관의 사례와 당사 90일·180일·1년물 조달안을 함께 비교한다.</p>
+      <p>짧게 조달해 길게 운용할 때 생기는 이익을 누구의 성과로 볼까? 그 이익을 얻기 위해 어느 정도의 만기 차이를 감수할 수 있을까? 수신·운용·자금부서의 기여를 나눠 비용을 한 번씩 반영하고, 위기 때 지급 여력을 지키면서 회사에 얼마가 남는지 비교한다.</p>
+      <p class="alm-update"><time datetime="2026-12-30">2026.12.30 추가 검토</time> 글로벌 은행의 위험조정 수익성과 당사 조달·운용 시뮬레이션</p>
     </header>
     ${reportNavigation(steps)}
     ${incentives()}
+    ${globalReturns()}
+    ${returnTests()}
     ${maturity()}
     ${globalLimits()}
     ${fundingScenarios(evidence)}
-    <footer>검토 근거 · 2026.12.03 「발행어음 ALM 체계 도입(안)」 v2의 관리 목적·금리 위험·FTP 손익 구분, 「Book ALM Tool」 v2(2026.11.30 기준) 가정 I23~I25, 부채 8·10행 및 수익성규제 C4~C7. 당사 성과급과 만기 변경 예시는 가정에 따른 계산이다. 해외 공시의 기준과 실적은 기관별 원문을 연결했다. 당사 보상·조달 정책은 검토중이다.</footer>
+    ${reverseTest()}
+    <footer>검토 근거 · 2026.12.03 「발행어음 ALM 체계 도입(안)」 v2의 관리 목적·금리 위험·FTP 손익 구분, 「Book ALM Tool」 v2(2026.11.30 기준) 가정 I23~I25, 부채 8·10행 및 수익성규제 C4~C16과 신규자산점검. 당사 성과급과 만기 변경 예시는 가정에 따른 계산이다. 해외 공시의 기준과 실적은 기관별 원문을 연결했다. 당사 보상·조달 정책은 검토중이다.</footer>
   </div>`;
 }
 
@@ -130,13 +139,14 @@ export function bindNoteAlm(evidence) {
   const root = document.getElementById('note-alm-report');
   const nav = bindReportNavigation(root);
   bindFundingTest(root,evidence);
+  bindReturnTests(root);
   const shock = root.querySelector('#alm-shock');
   const roll = root.querySelector('#alm-roll');
   function refresh() {
     const bp = shock.valueAsNumber, pct = roll.valueAsNumber;
     root.querySelector('#alm-bp').value = bp + 'bp';
     root.querySelector('#alm-pct').value = pct + '%';
-    root.querySelector('.alm-stress').innerHTML = stressResults(bp,pct);
+    root.querySelector('[aria-labelledby="alm-term"] .alm-stress').innerHTML = stressResults(bp,pct);
   }
   shock.addEventListener('input',refresh);
   roll.addEventListener('input',refresh);

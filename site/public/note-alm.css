@@ -152,3 +152,45 @@
   .alm-plot .alm-cross {transform:translate(-106%,calc(-100% - .46rem))}
   .alm-plot .alm-cross::before {left:106%}
 }
+
+/* Profit attribution and the December 30 sensitivity tests */
+.alm-report .rr-hero .alm-update {font-size:.93rem;line-height:1.6}
+.alm-update time {font-weight:700;margin-right:.5rem}
+.alm-earnings {display:flex;margin:1.2rem 0 .6rem;border-radius:.4rem;overflow:hidden}
+.alm-earnings span {text-align:center;color:white;font-weight:650;padding:.6rem 0;background:var(--alm-blue);flex:9366}
+.alm-earnings span+span {flex:6160;background:var(--alm-teal);border-left:2px solid white}
+.alm-eva-parts {display:grid;grid-template-columns:minmax(0,9366fr) minmax(0,6160fr)}
+.alm-eva-parts>div {display:grid;align-content:start}
+.alm-eva-parts strong {color:var(--alm-blue);font-size:1.45rem}
+.alm-eva-parts>div+div strong {color:var(--alm-teal)}
+.alm-eva-parts small {color:var(--alm-slate)}
+.alm-actions {margin-top:1rem;display:flex;flex-wrap:wrap;gap:.6rem}
+.alm-actions .btn {min-height:2.6rem;white-space:normal}
+.alm-carry .alm-controls {grid-template-columns:repeat(3,minmax(0,1fr))}
+.alm-carry-plot {display:grid;gap:.6rem;margin-top:1.1rem}
+.alm-carry-plot>div {display:grid;grid-template-columns:5.6rem 1fr 6.5rem;gap:.65rem;align-items:center;font-size:.94rem}
+.alm-carry-plot b {text-align:right;font-variant-numeric:tabular-nums}
+.alm-carry-plot span+span {border-radius:.2rem;overflow:hidden;background:#dce7f2}
+.alm-carry-plot i {display:block;height:.85rem;background:var(--alm-teal)}
+.alm-carry-plot div+div i {background:#c5681d}
+.alm-live .alm-table td {font-variant-numeric:tabular-nums}
+.alm-report .rr-step-nav .rr-pills {flex-wrap:wrap;overflow:visible}
+.alm-report .rr-step-nav .rr-step-pill {min-height:2.25rem}
+@container alm (max-width:43rem) {
+  .alm-carry .alm-controls {grid-template-columns:1fr}
+  .alm-eva-parts {grid-template-columns:1fr;gap:.6rem}
+  .alm-eva-parts>div {grid-template-columns:1fr auto;align-items:center;gap:0 .4rem}
+  .alm-eva-parts small {grid-column:1/-1}
+  .alm-carry-plot>div {grid-template-columns:1fr auto;gap:.3rem}
+  .alm-carry-plot span+span {grid-column:1/-1;grid-row:2}
+}
+@container alm (max-width:26rem) {
+  .alm-live .alm-table-wrap {margin-inline:-.65rem}
+  .alm-live .alm-table.alm-compact :is(th,td) {white-space:normal;padding:.45rem .15rem;font-size:.875rem}
+  .alm-live .alm-table thead th:first-child {min-width:0}
+}
+@media (max-width:640px) {
+  .alm-report .rr-step-nav .rr-pills {display:flex;gap:.28rem}
+  .alm-report .rr-step-nav .rr-step-pill {flex:1 1 22%;font-size:.875rem;padding:.35rem .12rem;word-break:keep-all}
+}
+@media print { .alm-actions {display:none} }

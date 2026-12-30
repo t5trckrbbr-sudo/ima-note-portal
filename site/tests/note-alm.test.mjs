@@ -5,7 +5,8 @@ import {renderDetail} from '../public/details.js';
 import {compareTerms} from '../public/note-alm.js';
 import {reviewStatus} from '../public/risk-byline.js';
 
-import {fundingModel} from '../public/note-alm-simulation.js';
+import {loanReturn,retentionValue,outflowStress} from '../public/note-alm-returns.js';
+import {fundingModel,carryCost} from '../public/note-alm-simulation.js';
 const data = JSON.parse(readFileSync(new URL('../public/data.json',import.meta.url)));
 const html = renderDetail('note-alm',data);
 const list = renderDetail('pension-risk',{});
@@ -22,8 +23,8 @@ test('ALM is a separate review item and searchable report with two questions',()
   assert.match(source('app.js'),/\['note-alm', '발행어음 ALM/);
   assert.match(source('app.js'),/내부이전금리.*id:'note-alm'/);
   assert.match(source('index.html'),/href="note-alm.css"/);
-  assert.equal(html.match(/data-rr-panel=/g).length,4);
-  assert.equal(html.match(/data-rr-step=/g).length,4);
+  assert.equal(html.match(/data-rr-panel=/g).length,7);
+  assert.equal(html.match(/data-rr-step=/g).length,7);
   for(const link of ['#pension-risk','#cash-buffer','?view=funding-mix#rate-response','?view=daily-outflow#rate-response']) {
     assert.ok(html.includes('href="'+link+'"'));
   }
@@ -102,4 +103,58 @@ test('Permanent parallel shock and independent five-point conversions use the or
   assert.deepEqual(model.conversions.map(r=>[r.days,r.premium.toFixed(1),Math.round(r.relief),r.breakEven.toFixed(2)]),
     [[90,'125.3',1199,'4.49'],[180,'65.7',403,'4.69'],[270,'23.9',138,'4.72']]);
   assert.ok(html.includes('38.4bp 상승') && html.includes('270일 (3.95%)'));
+});
+
+test('Added analysis keeps report navigation and published performance metrics separate',()=>{
+  const panels=[...html.matchAll(/data-rr-panel="(\d+)"/g)].map(m=>m[1]);
+  assert.deepEqual(panels,['0','1','2','3','4','5','6']);
+  assert.deepEqual([...html.matchAll(/data-rr-step="(\d+)"/g)].map(m=>m[1]),panels);
+  const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.match(source('app.js'),/RAROC.*역스트레스.*id:'note-alm'/);
+  for(const text of ['2026.12.30','산탄데르','19.89%','15,526 ÷ 평균 경제자본 78,052','15,500 ÷ 평균 위험가중자산 634,020','2.44%','6,160','27.83%','JP모건','DBS','전액 상쇄','1,103.76억','−2.00억 원','연 순보유비율','24.66bp','109.48%','111.22%','99.78%','101.47%']) assert.ok(html.includes(text),text);
+  for(const link of ['san-20251231.htm','jpm-20251231.htm','dbs-ar-2025.pdf#page=35','bac-20251231.htm','sr1603a1.pdf']) assert.ok(html.includes(link));
+});
+const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-7,value+' != '+expected);
+test('First-year loan separates the risk-adjusted margin, capital charge and binding liquidity gate',()=>{
+  const base=loanReturn(45,120);
+  for(const [k,n] of Object.entries({ftp:3.55,spread:2.1,profit:18,capitalCost:14.4,raroc:15,economicProfit:3.6,minRate:5.74,maxPremium:81})) near(base[k],n);
+  near(loanReturn(81,120).economicProfit,0);
+  near(loanReturn(45,150).economicProfit,0);
+  assert.ok(loanReturn(0,250).maxPremium<0);
+  assert.match(html,/54.96%에서 56.49%/);
+  assert.match(html,/예시 한도 45%/);
+});
+test('Rate paid across the entire balance versus funding saved only on incremental retention',()=>{
+  assert.deepEqual(retentionValue(10,2000),{paid:10,avoided:8,net:-2,minimum:2500});
+  assert.equal(retentionValue(10,2500).net,0);
+  assert.equal(retentionValue(40,10000).net,0);
+  assert.equal(retentionValue(10,0).net,-10);
+});
+test('The 180-day buffer uses unrounded original maturities and the selected holding period',()=>{
+  const base=carryCost(model,60,100,365,25);
+  near(base.saved,17.904975);
+  near(base.buffer,7260.09945205);
+  near(base.net,-.24527363);
+  assert.deepEqual([base.runoff30,base.runoff90,base.runoff180].map(Math.round),[-1177,-3532,7260]);
+  assert.equal(base.threshold.toFixed(2),'24.66');
+  near(carryCost(model,60,100,365,base.threshold).net,0);
+  assert.equal(carryCost(model,60,100,30,25).net.toFixed(2),'16.41');
+  near(carryCost(model,60,50,365,25).cost,base.cost/2);
+  for(const [r,share] of [[100,100],[60,0]]) {
+    const v=carryCost(model,r,share,365,25);
+    assert.equal(v.threshold,null);
+    near(v.net,base.saved);
+  }
+});
+test('Interpretation of concentrated outflows changes the alert without changing liquid assets',()=>{
+  const {overlay:a,total:b}=outflowStress(75,12);
+  near(a.outflow,16820.86);near(a.margin,1594.14);near(a.warning,-87.946);
+  assert.deepEqual([a,b].map(v=>v.coverage.toFixed(2)),['109.48','111.22']);
+  const {overlay:c,total:d}=outflowStress(90,14);
+  assert.deepEqual([c,d].map(v=>v.coverage.toFixed(2)),['99.78','101.47']);
+  near(c.margin,-40.86);near(d.margin,267.14);
+  near(outflowStress(90,c.threshold).overlay.margin,0);
+  near(outflowStress(90,d.threshold).total.margin,0);
+  assert.deepEqual([c.threshold.toFixed(2),a.outflow-b.outflow],['13.90',264]);
 });

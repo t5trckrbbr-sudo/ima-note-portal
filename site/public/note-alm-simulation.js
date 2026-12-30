@@ -95,11 +95,52 @@ function fundingTest(model,renewal,cash) {
     <dl class="alm-floors">${[0,10,20,30].map(pct=>`<div><dt>180일물 ${pct}%</dt><dd>${boundary(pct)}</dd></div>`).join('')}</dl>`;
 }
 
+// Incremental liquidity carrying cost only. It is not a shock to rollover rates.
+export function carryCost(model,renewal,share,days,netBp) {
+  const saved=model.cost('A')-model.cost('C');
+  const difference=day=>model.due(day).delta*(100-renewal)/100;
+  const buffer=difference(180)*share/100;
+  const exposure=buffer*days/365;
+  const cost=exposure*netBp/10000;
+  return {saved,buffer,cost,net:saved-cost,threshold:exposure>0?saved*10000/exposure:null,
+    runoff30:difference(30),runoff90:difference(90),runoff180:difference(180)};
+}
+const carryInputs=[
+  ['share','추가 확보 비율',0,100,5,100,'%'],
+  ['days','보유기간',1,365,1,365,'일'],
+  ['bp','연 순보유비율',0,100,1,25,'bp']
+];
+function carryResults(model,renewal,share,days,bp) {
+  const v=carryCost(model,renewal,share,days,bp);
+  const money=n=>(Math.abs(n)<.005?'':n<0?'−':'+')+Math.abs(n).toFixed(2)+'억 원';
+  const barMax=Math.max(v.saved,v.cost);
+  return `<p>위의 재예치율 <b>${renewal}%</b>를 적용하면 C안의 미재예치 원금은 A안에 비해 30일 <b>${signed(v.runoff30)}억 원</b>, 90일 <b>${signed(v.runoff90)}억 원</b>, 180일 <b>${signed(v.runoff180)}억 원</b>이다.</p>
+    <div class="alm-carry-plot">
+      ${[['이자 절감',v.saved],['추가 보유비',v.cost]].map(([title,n])=>`<div><span>${title}</span><span aria-hidden="true"><i style="width:${100*n/barMax}%"></i></span><b>${n.toFixed(2)}억 원</b></div>`).join('')}
+    </div>
+    <div class="alm-stress">
+      <div><span>추가로 확보할 금액</span><strong>${eok(v.buffer)}억 원</strong><small>180일 차액의 ${share}% 가정</small></div>
+      <div><span>C안의 연간 손익 차이</span><strong class="${v.net<0?'alm-more':'alm-less'}">${money(v.net)}</strong><small>이자 절감액에서 ${days}일 보유비 차감</small></div>
+      <div><span>손익분기 연 순보유비율</span><strong>${v.threshold===null?'해당 없음':v.threshold.toFixed(2)+'bp'}</strong><small>${v.threshold===null?'추가 보유액이 없다':'이자 절감액과 보유비가 같아지는 지점'}</small></div>
+    </div>`;
+}
+function carryPanel(model) {
+  return `<div class="alm-example alm-carry">
+    <h3>추가 유동성을 확보해도 C안이 더 저렴할까?</h3>
+    <p>180일 미재예치 원금 차액 중 일부를 추가로 확보하면 그 자금을 조달한 비용과 운용수익의 차이만큼 보유비가 든다. 기본값은 차액 전부를 1년간 확보하는 강한 가정이다. 실제 필요액은 자산 회수와 가용 현금까지 반영한 최대 누적 부족액으로 판단한다.</p>
+    <div class="alm-controls">${carryInputs.map(([key,label,min,max,step,value,unit])=>`<label>${label}<output for="alm-carry-${key}">${value}${unit}</output>
+      <input id="alm-carry-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}</div>
+    <div id="alm-carry-out" aria-live="polite" aria-atomic="true">${carryResults(model,rollDefault,...carryInputs.map(f=>f[5]))}</div>
+    <div class="alm-actions"><button class="btn" type="button" id="alm-month">30일만 보유</button><button class="btn" type="button" id="alm-carry-reset">보유 가정 복원</button></div>
+    <p class="alm-caption">순보유비 = 추가 확보액 × 연 순보유비율 × 보유일수 ÷ 365. 30일 가용 원화는 앞선 단기 제약에만 쓴다. 재예치율은 두 계산에 함께 적용한다. 차환금리 38.4bp 상승 시험과는 별개이며 이미 FTP나 실제 이자에 반영된 비용은 다시 차감하지 않는다.</p>
+  </div>`;
+}
+
 export function fundingScenarios(evidence) {
   const model=fundingModel(evidence);
-  if(!model) return '<section class="panel rr-section" data-rr-panel="3"><h2>조달만기 시뮬레이션</h2><p>2026년 4분기 잠정 평잔과 12월 2일 고시금리를 확인할 수 없어 계산을 보류했다.</p></section>';
+  if(!model) return '<section class="panel rr-section" data-rr-panel="5"><h2>조달만기 시뮬레이션</h2><p>2026년 4분기 잠정 평잔과 12월 2일 고시금리를 확인할 수 없어 계산을 보류했다.</p></section>';
   const {balance,rates,due,cost}=model;
-  return `<section class="panel rr-section" data-rr-panel="3" aria-labelledby="alm-mix">
+  return `<section class="panel rr-section" data-rr-panel="5" aria-labelledby="alm-mix">
     <div class="alm-topic">당사 조달만기 시뮬레이션 · 검토중</div>
     <h2 id="alm-mix">1년물을 줄여도 90일 만기 부담이 작아지는 이유는?</h2>
     <p>A안에서 90일물과 1년물을 각각 15%p씩 줄이고 180일물로 옮긴 것이 C안이다. <b>1년물은 30%에서 15%로 줄어도 180일 이상 비중은 30%에서 45%로 늘어난다.</b> 90일 안에 만기가 오는 단기물이 줄지만, 180일에는 6개월물이 전부 돌아온다.</p>
@@ -148,6 +189,7 @@ export function fundingScenarios(evidence) {
       <p>누적 만기도래액은 만기별 잔액에 ‘경과일 ÷ 약정일수’와 1 중 작은 값을 곱해 합산한다. 30일 필요 원금은 이 중 재예치되지 않는 금액이다. 기간물마다 같은 재예치율을 썼다. 기본 가용액 1조 원에 맞추려면 A안은 최소 ${((1-cashDefault/due(30).a)*100).toFixed(2)}%, C안은 ${((1-cashDefault/due(30).c)*100).toFixed(2)}%를 재예치해야 한다.</p>
       <p>1년물 하한은 남은 기간물이 모두 90일물일 때의 부족액을 1년물로 전환할 때 줄어드는 필요 원금으로 나눠 구한다. 270일물은 이번 비교에서 제외했다. 연간 이자는 만기별 잔액에 고시금리를 곱해 합산했다. 금리가 바뀌는 경우에는 차환 비용도 달라진다. 앞의 1,000억 원 전환 예시는 별도의 잔존만기와 금리를 적용한다.</p>
     </details>
+    ${carryPanel(model)}
     <details class="alm-sources"><summary>1년물 비중을 5%p 늘린다면 어느 만기에서 옮기는 게 나을까?</summary>
       <p>총수신의 5%인 ${eok(balance*.05)}억 원을 각 만기에서 1년물(4.15%)로 옮기는 세 가지 독립된 예시다. 전환 전 물량이 충분하다고 가정한다.</p>
       <div class="alm-table-wrap" tabindex="0" role="region" aria-label="1년물로 전환할 때의 비용과 차환 부담"><table class="alm-table">
@@ -170,12 +212,30 @@ export function bindFundingTest(root,evidence) {
   const model=fundingModel(evidence);
   if(!model) return;
   const roll=root.querySelector('#alm-renewal'), cash=root.querySelector('#alm-cash');
+  const sliders=carryInputs.map(([key])=>root.querySelector('#alm-carry-'+key));
+  function updateCarry() {
+    const values=sliders.map(el=>el.valueAsNumber);
+    sliders.forEach((el,i)=>{
+      const text=values[i]+carryInputs[i][6];
+      root.querySelector('output[for="'+el.id+'"]').value=text;
+      el.setAttribute('aria-valuetext',text);
+    });
+    root.querySelector('#alm-carry-out').innerHTML=carryResults(model,roll.valueAsNumber,...values);
+  }
+  for (const slider of sliders) slider.addEventListener('input',updateCarry);
+  root.querySelector('#alm-month').addEventListener('click',()=>{sliders[1].value=30;updateCarry();});
+  root.querySelector('#alm-carry-reset').addEventListener('click',()=>{
+    for (const slider of sliders) slider.value=slider.defaultValue;
+    updateCarry();
+  });
   const refresh=()=>{
     const r=roll.valueAsNumber, c=cash.valueAsNumber;
     root.querySelector('#alm-renewed').value=r+'%';
     root.querySelector('#alm-cash-amount').value=eok(c)+'억 원';
     root.querySelector('#alm-constraint').innerHTML=fundingTest(model,r,c);
+    updateCarry();
   };
+  refresh();
   roll.addEventListener('input',refresh);
   cash.addEventListener('input',refresh);
   root.querySelector('#alm-defaults').addEventListener('click',()=>{
